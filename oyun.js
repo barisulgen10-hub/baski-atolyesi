@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '5.3', TARIH = '29 Aralık 2026, 21:24';   // surumle.sh yazar
+  const SURUM = '5.4', TARIH = '30 Aralık 2026, 00:07';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -283,7 +283,7 @@
     odul({ n, para, tl: ucret, giz, kisi }) {
       const a = M.ODUL[n], sz = K.SURPRIZ[giz], g = sz?.giy, ad = a.esya ? K.ESYA[a.esya][0] : a.giz ? sz ? (g ? K.GIY[g] : K.ESYA[sz.esya])[0] : '10 elmas' : kisi || a.ozel[0][0];
       const soz = a.esya ? para ? `Sende zaten vardı, ${tl(K.ESYA[a.esya][1])} kasana girdi.` : K.ESYA[a.esya][2] : a.giz ? sz ? sz.y : 'Bütün sürprizleri buldun! Bu sefer elmas geldi.' : `Özel müşterin oldu! İki kat ödüyor: ${tl(ucret)}. Siparişi listede.`;
-      return `<h2 id="kartbaslik">${a.is}. sipariş tamam!</h2>${sz ? `<canvas id="onizle" width="220" height="284" role="img" aria-label="${esc(ad)}"></canvas>` : `<svg class="kutu" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30h48v26H8z" fill="#2F6FB5"/><path d="M5 20h54v11H5z" fill="#5E95CF"/><path d="M27 20h10v36H27z" fill="#F0A233"/><path d="M32 20C20 0 8 10 18 20zM32 20C44 0 56 10 46 20z" fill="none" stroke="#F0A233" stroke-width="4.5" stroke-linejoin="round"/></svg>`}<b>${esc(ad)}</b><p>${soz}</p><button type="button" class="dugme" data-is="${g ? 'odulgiy' : 'odulal'}" ${g ? `data-v="${g}"` : ''}>${g ? 'Hemen giy' : 'Harika'}</button>${g ? '<button type="button" class="sade" data-is="odulal">Sonra</button>' : ''}`;
+      return CARPI + `<h2 id="kartbaslik">${a.is}. sipariş tamam!</h2>${sz ? `<canvas id="onizle" width="220" height="284" role="img" aria-label="${esc(ad)}"></canvas>` : `<svg class="kutu" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30h48v26H8z" fill="#2F6FB5"/><path d="M5 20h54v11H5z" fill="#5E95CF"/><path d="M27 20h10v36H27z" fill="#F0A233"/><path d="M32 20C20 0 8 10 18 20zM32 20C44 0 56 10 46 20z" fill="none" stroke="#F0A233" stroke-width="4.5" stroke-linejoin="round"/></svg>`}<b>${esc(ad)}</b><p>${soz}</p><button type="button" class="dugme" data-is="${g ? 'odulgiy' : 'odulal'}" ${g ? `data-v="${g}"` : ''}>${g ? 'Hemen giy' : 'Harika'}</button>${g ? '<button type="button" class="sade" data-is="odulal">Sonra</button>' : ''}`;
     },
     ipucu(k) {
       const [a, b, y, t] = IPUCU[ipSayfa], ok = (n, ad, d) => `<button type="button" class="ipok" data-is="ipgit" data-v="${n}" aria-label="${ad}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
@@ -302,7 +302,7 @@
     giris: () => bas(S.ben?.ad ? 'İlk gün, ' + esc(S.ben.ad) : 'İlk gün') + `<p>${esc(H.GIRIS(S))}</p><button type="button" class="dugme" data-is="kapat">${ik('oynat')}Başlayalım</button>`,
     sahne(k) {
       const s = H.BUL[k.id], p = H.kisi(S, s.kim), c = s.sec[k.c], yazi = v => typeof v === 'function' ? v(S) : v;
-      const ust = `<header class="konusan">${yuz(p)}<div><h2 id="kartbaslik">${esc(p.ad)}</h2><p style="margin:0">${p.kim}</p></div></header>`;
+      const ust = `<header class="konusan">${yuz(p)}<div><h2 id="kartbaslik">${esc(p.ad)}</h2><p style="margin:0">${p.kim}</p></div><button type="button" data-is="kapat" aria-label="Kapat">${X}</button></header>`;
       if (c) return ust + `<p class="soz">“${yazi(c[2])}”</p><p class="sonuc">${yazi(c[3])}</p><button type="button" class="dugme" data-is="kapat">${ik('tamam')}Tamam</button>`;
       return ust + `<p class="soz">“${s.y(S)}”</p>` + s.sec.map((c, i) => `<button type="button" class="dugme${i ? ' ikinci' : ''}" ${i ? 'style="margin-top:8px"' : ''} data-is="sahnesec" data-v="${i}" ${H.olurMu(S, c) ? '' : 'disabled'}>${c[0]}</button>`).join('') + (s.sec.every(c => H.olurMu(S, c)) ? '' : '<p>Soluk olan için paran ya da yerin yetmiyor.</p>');
     },
@@ -436,6 +436,9 @@
   };
   let odak = null;
   function kartAc(k) { odak = document.activeElement; kart = k; kartCiz(); $('kart').scrollTop = 0; const sr = $('kart').querySelector('.kay'), se = sr?.querySelector('[aria-pressed=true]'); if (se) sr.scrollLeft = se.offsetLeft - (sr.clientWidth - se.offsetWidth) / 2; $('kart').focus({ preventScroll: true }); }
+  /* Pencere yalnız çarpısıyla kapanır; dışına dokununca çarpı kendini gösterir */
+  const CARPI = '<button type="button" class="carpi" data-is="kapat" aria-label="Kapat">' + X + '</button>';
+  function carpiGoster() { const x = $('kart').querySelector('[aria-label^="Kapat"],[aria-label="Reklamı kapat"]'); if (x && !x.getAnimations?.().some(a => a.id === 'carpi')) { const a = x.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 240, iterations: 2 }); if (a) a.id = 'carpi'; } }
   function kartKapat() { if (['paket', 'reklam', 'kazanc'].includes(kart?.t)) return kartAc({ t: 'elmas', s: kart.t === 'reklam' ? 'kazan' : 'market' }); if (kart?.t === 'kimsin') return kimTamam(); if (kart?.t === 'atolyekur') { benSakla(); return kartAc({ t: 'giris' }); } if (kart?.t === 'susle') { benOku(); benSakla(); } const g = kart?.t === 'giris'; kart = null; kartCiz(); if (g) return rehberBasla(); odak?.isConnected && odak.focus({ preventScroll: true }); }
   function kartCiz() { const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'kimsin', 'atolyekur'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); $('kart').classList.toggle('orta', ['ipucu', 'odul', 'reklam'].includes(kart?.t)); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', kart?.t === 'odul'); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
 
@@ -496,7 +499,7 @@
   /* Hedefin yeri. Eski Safari, zoom verilmiş kutuların ölçüsünü küçültmeden bildirir; bir kere deneyip ona göre düzeltiriz. */
   function yeri(el) {
     if (zoomlu === null) { const d = document.createElement('div'); d.style.cssText = 'zoom:.5;width:100px;height:1px;position:absolute;visibility:hidden'; tel.append(d); zoomlu = d.getBoundingClientRect().width < 75; d.remove(); }
-    const r = el.getBoundingClientRect(), z = zoomlu ? 1 : +getComputedStyle(el.closest('#ust,#liste,#uyari,#kart') || tel).zoom || 1, t = tel.getBoundingClientRect();
+    const r = el.getBoundingClientRect(), z = zoomlu ? 1 : +getComputedStyle(el.closest('#ust,#liste,#uyari,#kart,#hizlar,#sekmeler,#gorunum,#b-faruk') || tel).zoom || 1, t = tel.getBoundingClientRect();
     return { x: r.left * z - t.left, y: r.top * z - t.top, w: r.width * z, h: r.height * z, W: t.width, H: t.height };
   }
   function rehberYer() {
@@ -588,7 +591,7 @@
     e.stopPropagation(); e.preventDefault(); if (rehber.tek && !a.dokun) return rehberBitir(); $('rehber').classList.remove('salla'); void $('rehber').offsetWidth; $('rehber').classList.add('salla');
   }, true);
   tel.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!b || b.disabled) return; IS[b.dataset.is]?.(b.dataset.v, b.dataset); SES.tik(); if (S) cizHepsi(); });
-  $('b-menu').onclick = () => { kaydet(); kartAc({ t: 'menu' }); }; $('b-dur').onclick = () => { durdu = !durdu; ust(); }; $('b-hiz').onclick = () => { S.hiz = rehber ? 3 : S.hiz === 1 ? 2 : S.hiz === 2 ? 3 : 1; if (!S.deneme) { ayar.oneri.hiz = S.hiz === 3; yaz('ayar', ayar); } ust(); }; $('perde').onclick = kartKapat;
+  $('b-menu').onclick = () => { kaydet(); kartAc({ t: 'menu' }); }; $('b-dur').onclick = () => { durdu = !durdu; ust(); }; $('b-hiz').onclick = () => { S.hiz = rehber ? 3 : S.hiz === 1 ? 2 : S.hiz === 2 ? 3 : 1; if (!S.deneme) { ayar.oneri.hiz = S.hiz === 3; yaz('ayar', ayar); } ust(); }; $('perde').onclick = carpiGoster;
   addEventListener('keydown', e => { if (e.key === 'Escape' && kart) kartKapat(); if (e.key === 'Enter' && /^ad\d$/.test(e.target.id)) IS.adkaydet(); if (e.key === 'Enter' && /^(ben|sev)ad$/.test(e.target.id)) { benOku(); e.target.blur(); } });
 
   /* ---- Döngü: 1x hızda gündüz 1 oyun saati 2,9 sn, gece 1,5 sn (M.TEMPO) ---- */
