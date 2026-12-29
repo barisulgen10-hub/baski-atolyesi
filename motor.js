@@ -141,7 +141,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   }
   /* Hikayeden gelen sipariş: kimden, kaç tabla, ücret farkı, listede kaç saat bekler, teslim süresi */
   function ozel(S, kod, a) {
-    const o = siparis(S, kod); o.adet = o.sigar * (a.tabla || 1); o.kisi = a.kisi; o.fark = a.fark || 0; o.sinif = 0; if (a.hik) o.hik = a.hik; if (a.veresiye) o.veresiye = true; if (a.soz) o.soz = a.soz;
+    const o = siparis(S, kod); o.adet = a.adet || o.sigar * (a.tabla || 1); o.kisi = a.kisi; o.fark = a.fark || 0; o.sinif = 0; if (a.hik) o.hik = a.hik; if (a.veresiye) o.veresiye = true; if (a.soz) o.soz = a.soz;
     o.gram = o.tane * o.adet; o.saat = isSaat(o); o.ucret = bedel(o); o.teslim = a.teslim || teslimSuresi(S, o) + 24; o.son = S.t + (a.bekler || 120); return o;
   }
   /* Hikaye ve görev parası: gelir yazılır; ödeme ise verilen kaleme gider. */

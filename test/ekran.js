@@ -1,10 +1,10 @@
-/* Oyunu telefon boyutunda gerçekten dokunarak dener: node test/ekran.js <çıktı klasörü> [1|2|3|4|5]. Parça verilmezse hepsi aynı anda çalışır. */
+/* Oyunu telefon boyutunda gerçekten dokunarak dener: node test/ekran.js <çıktı klasörü> [1|2|3|4|5|6]. Parça verilmezse hepsi aynı anda çalışır. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const kok = path.join(__dirname, '..'), out = process.argv[2] || '/tmp';
 const parca = process.argv[3];
 if (!parca) {
   const { spawn } = require('child_process');
-  for (const n of ['1', '2', '3', '4', '5']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
+  for (const n of ['1', '2', '3', '4', '5', '6']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
   return;
 }
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -63,7 +63,7 @@ const srv = http.createServer((q, r) => {
     for (const g of [g3, g2, g1, g0]) assert(g.dis > 180 && g.ic > 110, 'gece ışığı ' + JSON.stringify(g)); assert(a21.dis > 60 && a21.dis < 180); assert.equal(s19.dis, 0); await dok('#b-dur');
     await doldur(3, [0, 9, 12, 15, 15, 21, 4, 8, 1, 3, 17, 23]);
     await S(() => { __oyun.S.kasa = 200000; }); await dok('#sekmeler >> text=Büyüme'); await dok('[data-is=calisan]'); await p.fill('#ad0', '<b>Ali'); await cek('18-isim'); await dok('[data-is=adkaydet]'); assert.equal(await S(() => __oyun.S.calisan[0]), '<b>Ali');
-    await dok('[data-is=magaza]'); await bek(300); assert.equal(await p.textContent('#hedef span:last-child'), '100.000 TL'); await cek('19-zafer'); await dok('[data-is=kapat].dugme'); assert.equal(await S(() => __oyun.S.magaza), 1);
+    await dok('[data-is=magaza]'); await bek(400); assert(await p.locator('#dukkan').isVisible()); { const t = await S(() => __oyun.S.t); await bek(300); assert.equal(await S(() => __oyun.S.t), t, 'açılışta zaman durmadı'); } await dok('#dukkan'); await p.waitForSelector('#dukkan', { state: 'hidden' }); await bek(300); assert.equal(await p.textContent('#hedef span:last-child'), '100.000 TL'); await cek('19-zafer'); await dok('[data-is=kapat].dugme'); assert.equal(await S(() => __oyun.S.magaza), 1);
     await S(() => { const s = __oyun.S; Object.assign(s, { t: 24 * 63 - .4, hafta: { ...s.hafta, gelir: 21400, filament: 4700, cop: 380, kira: 6300, bakim: 340, is: 19, adet: 640, gram: 7130, bozulan: 2, kwh: 88, calis: 900, yer: 1500 } }); __oyun.ilerle(1); });
     await p.waitForSelector('.net', { timeout: 3000 }); await bek(300); await cek('23-hafta'); assert(await S(() => __oyun.S.rapor.no === 9 && __oyun.S.hafta.gelir < 5000)); assert(/Stajyer maaşı/.test(await p.textContent('#kart')) && await S(() => __oyun.S.rapor.hafta.maas > 0)); await dok('[data-is=kapat].dugme');
     await S(() => { __oyun.S.t = 24 * 84 - .4; __oyun.ilerle(1); }); await p.waitForSelector('[data-is=raporsec]'); await bek(300); await cek('24-ay'); await dok('[data-is=raporsec][data-v="0"]'); await dok('[data-is=kapat].dugme');
@@ -115,6 +115,7 @@ const srv = http.createServer((q, r) => {
     await S(() => { const s = __oyun.S; s.hafta.gelir = 0; s.gorev = { tip: 'teslim', hedef: 1, say: 0, no: Math.floor((__oyun.M.gun(s) - 1) / 7), odul: 700, bitti: false }; s.hik.bekle = null; const k = s.kasa; for (const e of __oyun.H.tik(s, [{ tip: 'bitti', o: { gram: 10 }, gec: false }])) if (e.tl !== 700 || s.kasa !== k + 700) throw Error('görev ödülü'); __oyun.ciz(); }); assert(await p.locator('.gorev.tamam').isVisible());
     await S(() => { __oyun.S.alan = 0; __oyun.S.yaz.length = 1; __oyun.ciz(); }); await bek(300); await cek('70-ampul'); assert(await S(() => document.querySelector('#b-ipucu').classList.contains('yeni'))); await dok('#b-ipucu'); await bek(300); await cek('71-ipucu'); assert.equal(await p.textContent('.ipkutu strong'), '3x'); await dok('.ipkutu'); await bek(150); await cek('71b-ipucu-acik'); assert(/3x’te daha hızlı büyürsün/.test(await p.textContent('.ipkutu')));
     for (let i = 1; i <= 9; i++) { await dok('[data-is=ipgit][data-v="1"]'); assert(await p.locator('.ipkutu strong').isVisible()); await dok('.ipkutu'); assert(await S(() => { const k = document.querySelector('.ipkutu'), a = document.querySelector('#kart'); return k.scrollHeight <= k.clientHeight && a.scrollHeight <= a.clientHeight; }), 'ipucu taştı ' + i); if (i === 3) await cek('71c-filament'); } assert(/^1 \/ 9/.test(await p.textContent('.ipalt span'))); await dok('[data-is=ipgit][data-v="-1"]'); assert.equal(await p.textContent('.ipkutu strong'), 'Kapalıyken'); await cek('71d-kapali'); await dok('.ipkutu'); await dok('.ipkutu'); assert.equal(await p.textContent('.ipkutu strong'), '3x', 'açık kutuya dokununca sıradakine geçmedi');
+    assert(await p.locator('#kart .anahtar').isVisible()); await dok('#kart .anahtar'); await bek(200); assert(!await p.locator('#kart').isVisible() && !await p.locator('#b-ipucu').isVisible()); await cek('71e-kapandi'); await dok('#b-menu'); await dok('[data-is=ipuclari]'); await cek('71f-menu'); await dok('#kart [data-is=kapat]'); assert(await p.locator('#b-ipucu').isVisible()); await dok('#b-ipucu');
     { const y = await S(() => { const a = document.querySelector('#kart').getBoundingClientRect(), b = document.querySelector('#telefon').getBoundingClientRect(); return [Math.abs(a.left + a.width / 2 - b.left - b.width / 2), Math.abs(a.top + a.height / 2 - b.top - b.height / 2)]; }); assert(y[0] < 3 && y[1] < 3, 'kutu ortada değil ' + y); } await dok('#kart [data-is=kapat]'); await bek(300); assert(await S(() => !document.querySelector('#b-ipucu').classList.contains('yeni')));
     // Kapalıyken: 3 saat 24 dakika sonra dönünce bir kere para verir, yedekte ve 10 dakikadan kısa arada vermez
     await dok('#b-menu'); await dok('text=Ana menü'); const don = async sa => { await S(sa => { const s = JSON.parse(localStorage['baski.devam']); s.zaman = Date.now() - sa * 36e5; localStorage['baski.devam'] = JSON.stringify(s); }, sa); await p.reload(); await dok('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); await dok('[data-is=m-kayit]'); const o = await S(() => JSON.parse(localStorage['baski.devam']).kasa); await dok('[data-is=m-ac]'); await bek(300); return S(o => Math.round(__oyun.S.kasa - o), o); };
@@ -125,8 +126,30 @@ const srv = http.createServer((q, r) => {
     assert(await S(() => { const s = JSON.parse(JSON.stringify(__oyun.M.yeni())); delete s.hik; delete s.kat3; s.sip.forEach(o => { o.ucret = o.gram * 3; delete o.sinif; }); __oyun.ac(s); return __oyun.S.hik && __oyun.S.sip.every(o => o.ucret === Math.round(o.gram * .655 * 3)); }));
     await p.setViewportSize({ width: 360, height: 600 }); await S(() => { const s = __oyun.S; s.hik.bekle = 'kadir1'; s.kasa = 500; __oyun.ciz(); }); await dok('[data-is=sahne]'); await bek(250); await cek('66-kucuk'); await dok('[data-is=sahnesec]'); await dok('#kart .dugme'); await S(() => { __oyun.S.sip.forEach(o => { if (!o.kisi) o.sinif = 2; }); __oyun.ciz(); }); await bek(200); await cek('67-veresiye'); await dok('#b-ipucu'); await bek(250); await cek('72-ipucu-kucuk'); await dok('#kart [data-is=kapat]'); await dok('#liste .satir:not(.marka)'); await bek(200); await cek('68-premium'); await dok('[data-is=ayrinti]'); await bek(200); await cek('69-ayrinti');
   };
+  /* Animasyonlar */
+  const b6 = async () => {
+    await gir(); await S(() => { __oyun.S.kasa = 60000; __oyun.S.sip.forEach(o => o.sinif = 0); }); await bek(900);
+    // Sipariş makineye uçar, yazıcının kafası oynar
+    await dok('#liste [data-is=siparis]'); await dok('[data-is=basla]'); assert(await p.locator('.fxis').count()); await cek('80-gonder'); await bek(700); assert.equal(await p.locator('.fxis').count(), 0);
+    const kare = () => S(() => document.querySelector('#tuval').toDataURL()); { await S(() => { Object.assign(__oyun.S.yaz[0].is, { bozda: null, sorunda: null }); }); const a = await kare(); await bek(120); assert.notEqual(await kare(), a, 'sahne kıpırdamıyor'); }
+    // İş bitince para uçar, kasa sayarak tam değere gelir; stajyer koliyi bırakır, kurye alıp gider
+    await S(() => { __oyun.S.yaz[0].is.kalan = .02; __oyun.S.hiz = 3; }); await p.waitForSelector('.fxpara', { timeout: 4000 }); await bek(180); await cek('81-para');
+    await p.waitForFunction(() => __oyun.sahne.paket[0] > 0, null, { timeout: 9000 }); await cek('82-paket'); await p.waitForFunction(() => __oyun.sahne.kurye?.sol >= 1, null, { timeout: 9000 }); await cek('83-kurye'); await p.waitForFunction(() => __oyun.sahne.kurye?.yuk > 0, null, { timeout: 9000 }); await bek(350); await cek('84-kurye-koli'); assert.equal(await S(() => __oyun.sahne.paket[0]), 0); await p.waitForFunction(() => !__oyun.sahne.kurye, null, { timeout: 9000 });
+    await dok('#b-dur'); await bek(700); assert.equal(await S(() => document.querySelector('#kasa').textContent.replace(/\D/g, '')), await S(() => String(Math.round(__oyun.S.kasa))));
+    // Oyun duraklatılmışken bile alınan makine yere iner
+    await dok('text=Yazıcılar'); await dok('[data-v=al]'); await dok('[data-is=yaziciya-bak]:not([disabled])'); await dok('[data-is=satinal]'); await bek(120); await cek('85-iniyor'); await bek(420); await cek('86-indi'); assert(await p.locator('.fxeksi').count()); await bek(1000); assert.deepEqual(await S(() => [__oyun.S.yaz.length, Object.keys(__oyun.sahne.yeni).length]), [2, 0]); await cek('87-kuruldu'); await dok('#b-dur');
+    // Sorunda duman çıkar, stajyer tamir eder
+    await S(() => { const s = __oyun.S, o = s.sip[0]; s.hiz = 1; __oyun.M.basla(s, o.id, 0, 'normal', 'esun'); s.yaz[0].is.sorun = 'dolasti'; __oyun.ciz(); }); await bek(900); await cek('88-duman'); await dok('[data-is=duzelt]'); await p.waitForFunction(() => __oyun.sahne.npc.some(n => n.tamir), null, { timeout: 9000 }); await bek(200); await cek('89-tamir');
+    await dok('.arsa'); await dok('[data-is=buyut]'); await bek(150); await cek('90-buyudu'); await bek(900); await cek('91-buyudu');
+    // Büyük atölyede her ofisin kolisini kurye alır
+    await doldur(3, [0, 9, 12, 15, 15, 21, 4, 8, 1, 3, 17, 23]); await S(() => { __oyun.S.hiz = 3; __oyun.sahne.paket = [2, 3, 1]; __oyun.sahne.kargoBekle = 0; }); await p.waitForFunction(() => __oyun.sahne.kurye?.yuk > 0, null, { timeout: 15000 }); await bek(300); await cek('92-buyuk'); await p.waitForFunction(() => __oyun.sahne.kurye?.ofis === 2 || __oyun.sahne.kurye?.ofis === 0, null, { timeout: 15000 }); await bek(900); await cek('93-buyuk');
+    // Mağaza açılışı kendi kendine biter ve kart gelir
+    await S(() => { const s = __oyun.S; s.kasa = 200000; __oyun.sahne.sifirla(); }); await dok('text=Büyüme'); await dok('[data-is=magaza]'); for (const [t, ad] of [[900, '94-dukkan'], [1500, '95-dukkan'], [800, '96-dukkan'], [900, '97-dukkan']]) { await bek(t); await cek(ad); } await p.waitForSelector('#dukkan', { state: 'hidden', timeout: 5000 }); assert(/mağaza/.test(await p.textContent('#kart')));
+    // Hareketi azalt ayarında efekt çıkmaz, oyun aynen yürür
+    await p.emulateMedia({ reducedMotion: 'reduce' }); await dok('#kart .dugme'); await S(() => { const s = __oyun.S; __oyun.sahne.geldi(0); s.yaz[0].is && Object.assign(s.yaz[0].is, { sorun: null, bozuk: false, bozda: null, sorunda: null, kalan: .02 }); }); await bek(900); assert.equal(await p.locator('#efekt i').count(), 0);
+  };
   try {
-    await ({ 1: b1, 2: b2, 3: b3, 4: b4, 5: b5 })[parca]();
+    await ({ 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6 })[parca]();
     console.log(`${parca}. parça: bütün adımlar geçti`);
   } catch (e) { console.log(`${parca}. parça KALDI:`, e.message.slice(0, 900)); await cek('hata' + parca); process.exitCode = 1; }
   console.log(`${parca}. parça sayfa hataları:`, hata.length, hata.slice(0, 5).join('\n')); if (hata.length) process.exitCode = 1; await b.close(); srv.close();

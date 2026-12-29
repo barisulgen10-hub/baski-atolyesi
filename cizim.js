@@ -66,9 +66,20 @@
     const p = is && !is.bozuk ? (1 - is.kalan / is.sure) * (!is.o.marka && is.o.gram >= 90 ? .62 : .24) : .3;
     b(.18, .32, .62 + p, 1.14, .1, .1, GR); b(.2, .42, .24, 1.1, 1, .06, DK);
     if (is) parca(g, x, y, z, u, is);
-    b(.62, .42, .5 + p, .3, .24, .34, body); b(.72, .5, .42 + p, .1, .1, .08, AM); b(1.02, 1.5, .05, .34, .02, .1, BL);
+    b(1.02, 1.5, .05, .34, .02, .1, BL);
     if (m.renkli) { b(.02, .1, 1.74, .74, .3, .24, GR);['#F0A233', '#2F6FB5', '#3D4D62'].forEach((c, i) => b(.1 + i * .21, .15, 1.98, .14, .2, .02, [c, c, c])); }
   }
+  /* Yazıcının hareketli kısmı: her karede yeniden çizilir. t: geçen süre, basarken kafa sağa sola gider. */
+  function kafa(g, x, y, m, is, t) {
+    const u = 1.05, z = .87, calis = is && !is.sorun && !is.bozuk, v = is && !is.bozuk ? 1 - is.kalan / is.sure : 0, s = calis ? Math.sin(t * 5.3) * .24 + Math.sin(t * 12.1) * .08 : 0;
+    if (m.kasa === 'acik') {
+      const body = GOVDE[m.govde], p = is && !is.bozuk ? v * (!is.o.marka && is.o.gram >= 90 ? .62 : .24) : .3, b = (a, c, e, d, f, h, col) => g.box(x + a * u, y + c * u, z + e * u, d * u, f * u, h * u, col);
+      b(.6 + s, .42, .5 + p, .3, .24, .34, body); b(.7 + s, .5, .42 + p, .1, .1, .08, AM); if (calis) { const [X, Y] = g.p(x + (.75 + s) * u, y + .6 * u, z + (.41 + p) * u); isilti(g, X, Y, g.k * .2); }
+    } else if (calis) {
+      const Y = y + 1.45 * u, q = (a, e) => [x + a * u, Y, z + e * u], h = .4 + v * .75, a = .75 + s; g.poly([q(a - .1, h - .05), q(a + .1, h - .05), q(a + .1, h + .13), q(a - .1, h + .13)], '#3D4D62'); const [X, Z] = g.p(...q(a, h - .08)); isilti(g, X, Z, g.k * .2);
+    }
+  }
+  function isilti(g, x, y, r) { const c = g.c, q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,236,170,.95)'); q.addColorStop(.35, 'rgba(255,190,80,.55)'); q.addColorStop(1, 'rgba(255,180,60,0)'); c.fillStyle = q; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
   function kapaliYazici(g, x, y, m, is) {
     const u = 1.05, z = .87, body = GOVDE[m.govde], b = (a, c, e, d, f, h, col) => g.box(x + a * u, y + c * u, z + e * u, d * u, f * u, h * u, col);
     b(.05, .05, 0, 1.4, 1.4, 1.5, body); const Y = y + 1.45 * u, X = x + 1.45 * u, q = (a, e) => [x + a * u, Y, z + e * u], p = (c, e) => [X, y + c * u, z + e * u];
@@ -112,7 +123,10 @@
   const zemin = s => { const a = DIS * karanlik(s); return `rgb(${[221, 228, 236].map((v, i) => Math.round(v * (1 - a) + GECE[i] * a))})`; };   // sahnenin dışıyla aynı renk
 
   class Sahne {
-    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.bitti = {}; this.sn = 0; const i = document.createElement('canvas'); this.golgeKat = { c: i, x: i.getContext('2d'), imza: '' }; }
+    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.sifirla(); this.sn = 0; const i = document.createElement('canvas'); this.golgeKat = { c: i, x: i.getContext('2d'), imza: '' }; }
+    /* Oyun değişince ya da makine satılınca sahnedeki geçici şeyler silinir. yeni: gökten inen makineler, paket: kargo bekleyen koliler, par: duman ve toz */
+    sifirla() { this.bitti = {}; this.yeni = {}; this.paket = [0, 0, 0]; this.kurye = null; this.kargoBekle = 2; this.par = []; }
+    geldi(i) { if (!window.Efekt?.az) this.yeni[i] = { t: performance.now() }; }
     boyut() {
       const r = this.tuval.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
       if (this.w === r.width && this.h === r.height && this.d === d) return; this.w = r.width; this.h = r.height; this.d = d;
@@ -129,13 +143,42 @@
     ciz(S, gor, dt) {
       this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k].join();
       this.kat.forEach((L, n) => {
-        const imza = an + S.yaz.map((y, i) => kat(i) === n ? this.durum(y) : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
+        const imza = an + S.yaz.map((y, i) => kat(i) === n ? this.durum(y) + (this.yeni[i] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
         L.x.setTransform(this.d, 0, 0, this.d, 0, 0); L.x.clearRect(0, 0, this.w, this.h); this.katman(new Iso(L.x, ox, oy, k), S, n);
       });
-      const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
-      this.yuru(S, dt); const on = this.npc.map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 }));
-      this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); for (const o of on) if (o.k === i) this.kisi(o.n); });
-      this.isik(S, an, gor); for (const o of on) this.isim(o.n);
+      const c = this.c, su = performance.now(), gd = Math.min(.1, (su - (this.su || su)) / 1000); this.su = su; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
+      this.yuru(S, dt); this.kargo(S, dt); const on = [...this.npc, ...(this.kurye ? [this.kurye] : [])].map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 }));
+      this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); this.canli(S, i, su); for (const o of on) if (o.k === i) this.kisi(o.n); });
+      this.toz(gd); this.isik(S, an, gor); for (const o of on) this.isim(o.n);
+    }
+    /* Durağan katmanın üstünde her karede oynayanlar: kafalar, inen makine, duman, çayın buharı, bekleyen koliler */
+    canli(S, n, su) {
+      const g = this.g, c = this.c;
+      if (n === 0 && !window.Efekt?.az) { const [x, y] = g.p(6.21, .42, 1.7); for (let i = 0; i < 3; i++) { const t = (this.sn * .45 + i / 3) % 1; c.fillStyle = `rgba(255,255,255,${.5 * Math.sin(t * Math.PI)})`; c.beginPath(); c.arc(x + Math.sin(t * 5 + i * 2) * g.k * .07, y - t * g.k * .75, g.k * (.05 + t * .09), 0, 7); c.fill(); } }
+      S.yaz.forEach((Y, i) => {
+        if (kat(i) !== n) return; const [x, y] = YER[i], m = M.MODELLER[Y.m], is = Y.is, d = this.yeni[i];
+        if (d) {   // yeni makine yukarıdan iner, masaya değince hafif seker
+          const t = (su - d.t) / 1000, h = t < .5 ? 5 * (1 - (t / .5) ** 2) : t < .75 ? .35 * Math.sin((t - .5) / .25 * Math.PI) : 0, q = new Iso(c, g.ox, g.oy - h * g.k, g.k); g.disk(x + .8, y + .8, .88, .8 * Math.max(.25, 1 - h / 6), GOLGE);
+          (m.kasa === 'acik' ? acikYazici : kapaliYazici)(q, x, y, m, is); kafa(q, x, y, m, is, 0); if (t >= .5 && !d.toz) { d.toz = true; const [X, Z] = g.p(x + .8, y + .8, .9); for (let j = 0; j < 14; j++) { const a = j / 14 * 6.28; this.par.push({ x: X + Math.cos(a) * g.k * .9, y: Z + Math.sin(a) * g.k * .45, vx: Math.cos(a) * 46, vy: Math.sin(a) * 20 - 8, r: g.k * .13, o: .55, t: 0, f: '255,255,255' }); } } if (t > .95) delete this.yeni[i]; return;
+        }
+        kafa(g, x, y, m, is, this.sn * (S.hiz > 1 ? 1.35 : 1));
+        if (is && (is.sorun || is.bozuk) && !window.Efekt?.az) { const [X, Z] = g.p(x + .8, y + .8, 1.9); for (let j = 0; j < 4; j++) { const t = (this.sn * .5 + j / 4) % 1; c.fillStyle = `rgba(74,91,112,${.42 * (1 - t)})`; c.beginPath(); c.arc(X + Math.sin(t * 6 + j) * g.k * .14, Z - t * g.k * 1.2, g.k * (.09 + t * .2), 0, 7); c.fill(); } }
+      });
+      [[0, .98, 2.95], [0, W1 + 1.03, 2.95], [2, W1 + 1.03, 9.95]].forEach(([q, x, y], i) => { if (q === n) for (let j = 0; j < Math.min(4, this.paket[i]); j++) { const X = x + (j % 2) * .06, Z = j * .3; g.box(X, y, Z, .46, .42, .3, AM); g.box(X, y + .16, Z + .3, .46, .09, .005, ['#EEF2F6', '#EEF2F6', '#EEF2F6']); } });
+    }
+    toz(dt) { const c = this.c; this.par = this.par.filter(p => (p.t += dt) < p.o); for (const p of this.par) { p.x += p.vx * dt; p.y += p.vy * dt; c.fillStyle = `rgba(${p.f},${.8 * (1 - p.t / p.o)})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + p.t / p.o), 0, 7); c.fill(); } }
+    /* Kurye: koli birikince sağdaki açık kenardan girer, hepsini alıp çıkar. */
+    kargo(S, dt) {
+      const w = S.alan >= 2 ? W1 + W2 : W1; let o = this.kurye;
+      if (!o) {
+        if ((this.kargoBekle -= dt) > 0) return; const i = this.paket.indexOf(Math.max(...this.paket)); if (!this.paket[i]) return;
+        const y = i === 2 ? 10.2 : S.alan ? 3.3 : 2.3, bx = i ? W1 + 1.85 : 1.8, by = i === 2 ? 10.25 : 3.25; this.kurye = { kurye: true, ofis: i, x: w - .15, y, yol: [[bx, y], [bx, by]], don: [[bx, y], [w - .15, y]], t: 0, yuk: 0, sol: 0, bekle: 0 }; return;
+      }
+      o.t += dt; o.yuruyor = false; if (o.git) { o.sol -= dt * 3; if (o.sol <= 0) { this.kurye = null; this.kargoBekle = 3; } return; } if (o.sol < 1) { o.sol = Math.min(1, o.sol + dt * 3); }
+      if (o.bekle > 0) { o.bekle -= dt; if (o.bekle <= 0) { o.yuk = Math.min(3, Math.max(1, this.paket[o.ofis])); this.paket[o.ofis] = 0; o.yol = o.don; } return; }
+      let kal = dt * 3.4 * (S.hiz > 1 ? 1.6 : 1); o.yuruyor = true;
+      while (kal > 0 && o.yol.length) { const [x, y] = o.yol[0], d = Math.hypot(x - o.x, y - o.y); if (d <= kal) { o.x = x; o.y = y; o.yol.shift(); kal -= d; } else { o.x += (x - o.x) / d * kal; o.y += (y - o.y) / d * kal; kal = 0; } }
+      if (!o.yol.length) { if (o.yuk) o.git = true; else o.bekle = .5; }
     }
     // [ampulün yeri, ışığın ortası]: ampul makine işaretlerinin arkasında kalmasın diye boş koridorda durur
     /* Büyütülecek alanın ekrandaki köşeleri ve artının yeri */
@@ -186,7 +229,7 @@
       if (n === 3 && a >= 3) { golge(g, x2 + .4, 12, 4.95, 1.75, .87, 0, [W1, D2, W1 + W2, D2 * 2]); masa(g, x2 + .4, 12); }
       const yer = M.ALAN[a].yer;
       for (let i = 0; i < yer; i++) if (kat(i) === n) {
-        const [x, y] = YER[i], Y = S.yaz[i];
+        const [x, y] = YER[i], Y = this.yeni[i] ? null : S.yaz[i];
         if (!Y) { g.cizgi([[x, y + .05, .88], [x + 1.55, y + .05, .88], [x + 1.55, y + 1.6, .88], [x, y + 1.6, .88], [x, y + .05, .88]], '#2F6FB5', 1.6, [5, 4]); continue; }
         const m = M.MODELLER[Y.m], mx = x - .35 - (i % 2 ? 2.35 : 0); golge(g, x + .05, y + .05, 1.5, 1.5, m.kasa === 'acik' ? .5 : 1.3, .87, [mx, y - .05, mx + 4.95, y + 1.7]); (m.kasa === 'acik' ? acikYazici : kapaliYazici)(g, x, y, m, Y.is);
         if (Y.is && (Y.is.sorun || Y.is.bozuk)) g.cizgi([[x - .08, y + 1.68, .88], [x + 1.65, y + 1.68, .88], [x + 1.65, y - .05, .88]], '#F0A233', 4);
@@ -208,29 +251,34 @@
         const a = kor(o.y), b = kor(y); o.yol.push([o.x, a]); if ((o.y >= D2) !== (y >= D2)) o.yol.push([13.72, a], [13.72, b]); o.yol.push([x, b], [x, y]);
       };
       for (const o of this.npc) {
-        o.ad = S.calisan[o.n]; o.t += dt; o.yuruyor = false; if (o.bekle > 0) { o.bekle -= dt; continue; }
+        o.ad = S.calisan[o.n]; o.t += dt; o.yuruyor = false; if (o.bekle > 0) { o.bekle -= dt; continue; } o.tamir = o.cay = false;
         if (o.yol.length) {
           let kal = dt * 2.6 * (S.hiz > 1 ? 1.6 : 1); o.yuruyor = true;
           while (kal > 0 && o.yol.length) { const [x, y] = o.yol[0], d = Math.hypot(x - o.x, y - o.y); if (d <= kal) { o.x = x; o.y = y; o.yol.shift(); kal -= d; } else { o.x += (x - o.x) / d * kal; o.y += (y - o.y) / d * kal; kal = 0; } }
-          if (!o.yol.length) { o.bekle = o.bos ? 1.5 + Math.random() * 2.5 : .5; if (o.sonra) { const f = o.sonra; o.sonra = null; f(); } } continue;
+          if (!o.yol.length) { o.bekle = o.bos ? 1.5 + Math.random() * 2.5 : .5; if (o.sonra) { const f = o.sonra; o.sonra = null; f(); } else if (o.bos && o.y < 1.5 && o.x > 6 && o.x < 7) { o.cay = true; o.bekle = 3.5; } } continue;
         }
         const g = o.is.shift();
         if (g && YER[g.i]) {
           const [x, y] = YER[g.i], on = y % 7 < 4; o.bos = false; git(o, x + .8, on ? Math.floor(y / 7) * 7 + 2.3 : y - .5);
-          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; git(o, o.n && ofis2 ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; }; };
+          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; git(o, o.n && ofis2 ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; const k = o.y >= D2 ? 2 : o.n && ofis2 ? 1 : 0; this.paket[k] = Math.min(9, this.paket[k] + 1); }; }; else o.sonra = () => { o.tamir = true; o.bekle = 1.5; };
         } else { o.bos = true; const s = o.n && !ofis2 ? [[4.6, 2.5], [6.2, 2.1], [5.4, 1.9]] : o.n ? [[W1 + 1.5, 3.2], [W1 + 4.2, 3], [W1 + 2.8, 3.5]] : [[6.5, 1.45], [1.4, 2.6], [3, 2.4], [5.2, 2.3]], q = s[Math.floor(Math.random() * s.length)]; git(o, q[0], q[1]); }
       }
     }
     kisi(o) {
+      if (o.kurye) { this.c.save(); this.c.globalAlpha = Math.max(0, Math.min(1, o.sol)); }
       const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, a = o.yuruyor ? Math.sin(o.t * 13) : 0, R = (X, Y, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(X, Y, w, h, r); c.fill(); };
-      const gom = o.n ? '#F9BE62' : '#F1F4F7', on = o.n ? '#16243A' : '#235691', sac = o.n ? '#5B3A22' : '#16243A';
+      const gom = o.kurye ? '#2F6FB5' : o.n ? '#F9BE62' : '#F1F4F7', on = o.kurye ? '#235691' : o.n ? '#16243A' : '#235691', sac = o.kurye ? '#F0A233' : o.n ? '#5B3A22' : '#16243A';
       c.save(); c.translate(x, y); c.scale(k * 1.08, k * 1.08); c.fillStyle = 'rgba(22,36,58,.22)'; c.beginPath(); c.ellipse(5, 1.5, 16, 5, .18, 0, 7); c.fill(); c.translate(-17, -55 - Math.abs(a) * 1.2);
       R(10, 38 - Math.max(0, a) * 3, 6.5, 17, 3, '#2C3A4D'); R(17.5, 38 - Math.max(0, -a) * 3, 6.5, 17, 3, '#2C3A4D'); R(8, 17, 18, 25, 7, gom); R(11, 24, 12, 18, 4, on);
-      if (o.yuk) { R(5, 21, 5.5, 13, 2.7, gom); R(23.5, 21, 5.5, 13, 2.7, gom); R(8, 25, 18, 12, 1.5, '#F0A233'); R(8, 25, 18, 4, 1.5, '#F9BE62'); } else { R(5, 19 + a, 5.5, 16, 2.7, gom); R(23.5, 19 - a, 5.5, 16, 2.7, gom); }
-      c.fillStyle = '#E3B08C'; c.beginPath(); c.arc(17, 9.5, 7.5, 0, 7); c.fill(); c.fillStyle = sac; c.beginPath(); c.arc(17, 9.3, 7.8, Math.PI * .98, Math.PI * 2.02); c.quadraticCurveTo(17, 4.5, 9.3, 9.8); c.fill(); c.restore();
+      if (o.yuk) { R(5, 21, 5.5, 13, 2.7, gom); R(23.5, 21, 5.5, 13, 2.7, gom); for (let j = 0; j < o.yuk; j++) { R(8, 25 - j * 11.5, 18, 12, 1.5, '#F0A233'); R(8, 25 - j * 11.5, 18, 4, 1.5, '#F9BE62'); } }
+      else if (o.tamir || o.alkis) { const v = Math.sin(o.t * 17) * 3; R(4 + (o.alkis ? v * .8 + 2 : 0), 14 + v, 5.5, 13, 2.7, gom); R(24.5 - (o.alkis ? v * .8 + 2 : 0), 14 - v, 5.5, 13, 2.7, gom); if (o.tamir) { R(26, 6 - v, 2.6, 11, 1, '#8593A5'); R(24.3, 3 - v, 6, 5, 2, '#8593A5'); c.fillStyle = '#F9BE62'; for (let j = 0; j < 4; j++) { const t = (o.t * 2.3 + j / 4) % 1, a = j * 1.7 + 4; c.globalAlpha = 1 - t; c.beginPath(); c.arc(28 + Math.cos(a) * t * 15, 3 + Math.sin(a) * t * 13, 1.8, 0, 7); c.fill(); } c.globalAlpha = 1; } }
+      else if (o.cay) { R(5, 19, 5.5, 16, 2.7, gom); R(22, 19, 5.5, 11, 2.7, gom); R(20.5, 17, 6, 6.5, 1.5, '#fff'); R(20.5, 17, 6, 2.2, 1, '#B4481A'); }
+      else { R(5, 19 + a, 5.5, 16, 2.7, gom); R(23.5, 19 - a, 5.5, 16, 2.7, gom); }
+      c.fillStyle = '#E3B08C'; c.beginPath(); c.arc(17, 9.5, 7.5, 0, 7); c.fill(); c.fillStyle = sac; c.beginPath(); c.arc(17, 9.3, 7.8, Math.PI * .98, Math.PI * 2.02); c.quadraticCurveTo(17, 4.5, 9.3, 9.8); c.fill(); if (o.kurye) R(8, 7.5, 18, 3, 1.5, '#CC7F1A'); c.restore(); if (o.kurye) c.restore();
     }
+    kuryeAdi(o) { const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, u = y - (o.yuk > 2 ? 68 : 62) * k - 10; c.save(); c.globalAlpha = Math.max(0, Math.min(1, o.sol)); c.fillStyle = '#F0A233'; c.beginPath(); c.roundRect(x - 25, u - 10, 50, 19, 9.5); c.fill(); c.font = '600 12px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; c.fillStyle = '#16243A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Kurye', x, u); c.restore(); }
     isim(o) {
-      const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, ust = y - 62 * k - 11; c.font = '600 13px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; const w = Math.max(c.measureText(o.ad).width, 42) + 14;
+      if (o.kurye) return this.kuryeAdi(o); const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, ust = y - 62 * k - 11; c.font = '600 13px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; const w = Math.max(c.measureText(o.ad).width, 42) + 14;
       c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - w / 2, ust - 21, w, 31, 10); c.fill(); c.fillStyle = '#16243A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.ad, x, ust - 12); c.font = '500 11px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; c.fillStyle = '#46566B'; c.fillText('Stajyer', x, ust + 2);
     }
   }
@@ -247,5 +295,5 @@
     g.poly([[X + .05, Y + .05, Z + h], [X + a - .05, Y + .05, Z + h], [X + a - .05, Y + e - .05, Z + h], [X + .05, Y + e - .05, Z + h]], '#B56F12');
     b(.62, .42, .5 + h, .3, .24, .34, GR); b(.72, .5, .42 + h, .1, .1, .08, AM); b(1.02, 1.5, .05, .34, .02, .1, BL);
   }
-  window.Cizim = { Sahne, kapak, karanlik, zemin };
+  window.Cizim = { Sahne, Iso, kapak, karanlik, zemin };
 })();
