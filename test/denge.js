@@ -5,10 +5,11 @@ function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.im
 function oyna(tohum, tarz) {
   M.tohum(rng(tohum)); const S = H.tamamla(M.yeni(process.argv[4])), ilkKasa = S.kasa, iz = {}; let promo = 0, sahne = 0, gorev = 0,  arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0;
   const not = k => { iz[k] = iz[k] || [M.gun(S), S.bitenIs, Math.round(sn / 6) / 10]; };
+  const ARA = +process.argv[6] || 1; let sonBak = 0;   // 6. değer: oyuncu kaç oyun saatinde bir bakıyor (insan gibi)
   while (S.t < 24 * 250) {
     const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2) / M.TEMPO; for (const e of H.tik(S, ol)) if (e.tip === 'gorev') gorev++; else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, u[Math.floor(tohum % 7 / 7 * u.length)]); } enaz = Math.min(enaz, S.kasa);
     for (const e of ol) if (e.tip === 'sorun') sorun[M.gun(S) <= 30 ? 0 : 1]++; else if (e.tip === 'bitti' && e.o.marka) promo++; else if (e.tip === 'cagri') { arama++; ilk = ilk || M.gun(S); M.cagriAc(S, true); }
-    if (Math.round(S.t * 2) % 2) continue;
+    if (Math.round(S.t * 2) % 2 || S.t - sonBak < ARA) continue; sonBak = S.t;
     S.yaz.forEach((y, i) => { if (y.is && y.is.sorun) { M.duzelt(S, i); tikla++; } else if (y.is && y.is.bozuk) { if (M.tekrar(S, i)) { M.filamentAl(S, y.is.fil, 2); M.tekrar(S, i); } tikla++; } if (y.saat > 150 && S.kasa > 1500) M.bakim(S, i); });
     S.yaz.forEach((y, i) => {
       if (y.is && y.sira.length >= 1) return;
@@ -19,8 +20,8 @@ function oyna(tohum, tarz) {
       }
       if (en) { if (S.fil[en.f] < en.o.gram) M.filamentAl(S, en.f, Math.ceil(en.o.gram / 1000)); if (!M.basla(S, en.o.id, i, en.h, en.f)) tikla++; }
     });
-    const n = S.yaz.length; if (process.argv[5] && n > M.EKIP.makine * (M.isci(S) - 1) && n >= 3 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) M.iseAl(S, H.aday(S));
-    if (n >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; }
+    const n = S.yaz.length; if (+process.argv[5] && n >= M.EKIP.makine * M.isci(S) - 1 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) M.iseAl(S, H.aday(S));
+    if (n >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; }  // mağaza
     if (n >= M.ALAN[S.alan].yer) { if (S.alan < 2 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }
     else if (n < 8 && S.kasa >= M.MODELLER[ALIS[n - 1]].fiyat + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
     if (M.gun(S) === 31) not('30 gün');

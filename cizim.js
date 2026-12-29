@@ -169,12 +169,15 @@
       const c = this.c, su = performance.now(), gd = Math.min(.1, (su - (this.su || su)) / 1000); this.su = su; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
       this.yuru(S, dt); this.kargo(S, dt); const on = [...this.npc, ...(this.ben ? [this.ben] : []), ...(this.kurye ? [this.kurye] : [])].map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 }));
       this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); this.canli(S, i, su); for (const o of on) if (o.k === i) this.kisi(o.n); });
-      this.toz(gd); this.isik(S, an, gor); for (const o of on) this.isim(o.n);
+      this.toz(gd); this.isik(S, an, gor); this.isimler(on.map(o => o.n), S);
     }
     /* Durağan katmanın üstünde her karede oynayanlar: kafalar, inen makine, duman, çayın buharı, bekleyen koliler */
     canli(S, n, su) {
       const g = this.g, c = this.c;
       if (n === 0 && !window.Efekt?.az) { const [x, y] = g.p(6.21, .42, 1.7); for (let i = 0; i < 3; i++) { const t = (this.sn * .45 + i / 3) % 1; c.fillStyle = `rgba(255,255,255,${.5 * Math.sin(t * Math.PI)})`; c.beginPath(); c.arc(x + Math.sin(t * 5 + i * 2) * g.k * .07, y - t * g.k * .75, g.k * (.05 + t * .09), 0, 7); c.fill(); } }
+      if (n === 0 && S.esya.kupa) {   // ödül kupası: arka duvarda küçük raf
+        g.box(5.02, 0, 1.72, .8, .24, .06, ['#EEF2F6', '#C9D3DE', '#AEBBCA']); g.box(5.28, .05, 1.78, .28, .14, .1, ['#3D4D62', '#2C3A4D', '#1F2B3B']); g.silindir(5.42, .12, 1.88, .035, .12, '#CC8A1A', '#F0A233'); g.silindir(5.42, .12, 2, .14, .24, '#E09A20', '#FFE0A0');
+      }
       if (n === 0 && S.esya.saat) {   // duvar saati oyundaki saati gösterir
         const s = M.saat(S), o = 3.38, z = 2.25, d = (r, f) => { const q = []; for (let i = 0; i < 24; i++) q.push([0, o + Math.cos(i / 12 * Math.PI) * r, z + Math.sin(i / 12 * Math.PI) * r]); g.poly(q, f); }, kol = (t, r, w) => g.cizgi([[0, o, z], [0, o - Math.sin(t) * r, z + Math.cos(t) * r]], '#16243A', w); d(.34, '#2C3A4D'); d(.28, '#F6F8FA'); kol(s / 6 * Math.PI, .15, 2); kol(s % 1 * 2 * Math.PI, .22, 1.4);
       }
@@ -265,7 +268,7 @@
     /* Çalışanlar: oyuna etkisi yok, sadece olanı canlandırır. */
     gorev(S, i, tur) {
       if (tur === 'al') this.bitti[i] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
-      const n = tur === 'bak' ? M.bakan(S, i) : M.hangiIsci(S, i), kisi = this.npc[n]; if (!kisi) return;
+      const n = tur === 'bak' || tur === 'koy' ? M.bakan(S, i) : M.hangiIsci(S, i), kisi = this.npc[n]; if (!kisi) return;
       if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i, tur });
     }
     yuru(S, dt) {
@@ -285,7 +288,7 @@
         const g = o.is.shift();
         if (g && YER[g.i]) {
           const [x, y] = YER[g.i], on = y % 7 < 4; o.bos = false; git(o, x + .8, on ? Math.floor(y / 7) * 7 + 2.3 : y - .5);
-          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; const k = !ofis2 || g.i < 4 ? 0 : g.i < 8 ? 1 : 2; git(o, k ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; this.paket[k] = Math.min(9, this.paket[k] + 1); }; }; else o.sonra = () => { o.tamir = true; o.bekle = 1.5; };
+          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; const k = !ofis2 || g.i < 4 ? 0 : g.i < 8 ? 1 : 2; git(o, k ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; this.paket[k] = Math.min(9, this.paket[k] + 1); }; }; else o.sonra = () => { o.tamir = g.tur !== 'koy'; o.bekle = o.tamir ? 1.5 : .7; };
         } else { o.bos = true; const f = ofis2 ? o.n % S.alan : 0, s = o.ben ? [S.esya.kahve ? [7.05, 1.45] : [6.35, 1.45], S.esya.kahve && Math.random() < .5 ? [7.05, 1.45] : [3.6, 2.55], [1.7, 2.5], [4.9, 2.45], ofis2 ? [W1 + 2.8, 3.3] : [5.4, 2.3]] : f === 2 ? [[W1 + 1.5, 10.2], [W1 + 4.2, 10], [W1 + 2.8, 10.5]] : f ? [[W1 + 1.5, 3.2], [W1 + 4.2, 3], [W1 + 2.8, 3.5]] : o.n ? [[4.6, 2.5], [6.2, 2.1], [5.4, 1.9]] : [[6.5, 1.45], [1.4, 2.6], [3, 2.4], [5.2, 2.3]], q = s[Math.floor(Math.random() * s.length)]; git(o, q[0], q[1]); }
       }
     }
@@ -305,9 +308,20 @@
       if (o.aks === 1) { c.strokeStyle = '#16243A'; c.lineWidth = 1.3; c.beginPath(); c.arc(13.8, 11, 2.7, 0, 7); c.moveTo(22.9, 11); c.arc(20.2, 11, 2.7, 0, 7); c.stroke(); } else if (o.aks === 2) { c.fillStyle = '#2F6FB5'; c.beginPath(); c.arc(17, 7.6, 8.4, Math.PI, 0); c.fill(); R(8, 6.6, 21, 3, 1.5, '#1B4577'); } else if (o.aks === 3) { c.strokeStyle = '#2C3A4D'; c.lineWidth = 2.2; c.beginPath(); c.arc(17, 9, 9, Math.PI, 0); c.stroke(); R(6.2, 7.5, 4, 7, 2, '#F0A233'); R(23.8, 7.5, 4, 7, 2, '#F0A233'); } c.restore(); if (o.kurye) c.restore();
     }
     kuryeAdi(o) { const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, u = y - (o.yuk > 2 ? 68 : 62) * k - 10; c.save(); c.globalAlpha = Math.max(0, Math.min(1, o.sol)); c.fillStyle = '#F0A233'; c.beginPath(); c.roundRect(x - 25, u - 10, 50, 19, 9.5); c.fill(); c.font = '600 12px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; c.fillStyle = '#16243A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Kurye', x, u); c.restore(); }
-    isim(o) {
-      if (o.kurye) return this.kuryeAdi(o); const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, ust = y - 62 * k - 11; c.font = '600 13px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; const en = c.measureText(o.ad).width; c.font = '500 11px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; const w = Math.max(en, c.measureText(o.rol).width, 42) + 14; c.font = '600 13px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif';
-      c.fillStyle = o.ben ? '#235691' : '#fff'; c.beginPath(); c.roundRect(x - w / 2, ust - 21, w, 31, 10); c.fill(); c.fillStyle = o.ben ? '#fff' : '#16243A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.ad, x, ust - 12); c.font = '500 11px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; c.fillStyle = o.ben ? '#D5E3F3' : '#46566B'; c.fillText(o.rol, x, ust + 2);
+    /* İsimler birbirinin ve makine yazılarının üstüne binmez: üstte yer yoksa yana ya da alta kayar. Kalabalıkta sadece isim yazar. */
+    isimler(L, S) {
+      const c = this.c, F = (a, b) => `${a} ${b}px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif`, kisi = L.filter(o => !o.kurye), iki = kisi.length <= 2 && this.g.k > 19, dolu = [...(this.engel || [])], k = this.g.k / 29;
+      for (const o of kisi.sort((a, b) => !!b.ben - !!a.ben || a.n - b.n)) {
+        const [x, y] = this.g.p(o.x, o.y); c.font = F(600, iki ? 13 : 12); let w = c.measureText(o.ad).width; if (iki) { c.font = F(500, 11); w = Math.max(w, c.measureText(o.rol).width, 42); } w += 14; const h = iki ? 31 : 19, u = -62 * k - h - 1;
+        const Y = [[-w / 2, u], [15 * k, u + 18 * k], [-w - 15 * k, u + 18 * k], [17 * k, -34 * k], [-w - 17 * k, -34 * k], [-w / 2, 5], [-w / 2, u - h - 4], [15 * k, u - 6], [-w - 15 * k, u - 6], [17 * k, 4], [-w - 17 * k, 4], [-w / 2, 5 + h + 4], [-w / 2, u - 2 * h - 8]];
+        const ust = ([a, b]) => { const X = Math.max(4, Math.min(this.w - w - 4, x + a)), Z = y + b; return dolu.reduce((t, r) => t + Math.max(0, Math.min(X + w, r[2]) - Math.max(X, r[0]) + 2) * Math.max(0, Math.min(Z + h, r[3]) - Math.max(Z, r[1]) + 2), 0); };
+        let s = o.et ?? 0; if (ust(Y[s]) > 0 || s && !ust(Y[0]) && (o.etT = (o.etT || 0) + 1) > 40) { const A = Y.map(ust), en = Math.min(...A); s = A.indexOf(en); o.etT = 0; } o.et = s; if (!o.ben && ust(Y[s]) > 60) { o.etY = null; continue; }   // hiç yer yoksa bir an yazılmaz
+        const d = o.etY && Math.hypot(o.etY[0] - Y[s][0], o.etY[1] - Y[s][1]) < 200 ? [o.etY[0] + (Y[s][0] - o.etY[0]) * .2, o.etY[1] + (Y[s][1] - o.etY[1]) * .2] : Y[s]; o.etY = d;
+        const X = Math.max(4, Math.min(this.w - w - 4, x + d[0])), Z = y + d[1]; dolu.push([Math.max(4, Math.min(this.w - w - 4, x + Y[s][0])), y + Y[s][1], Math.max(4, Math.min(this.w - w - 4, x + Y[s][0])) + w, y + Y[s][1] + h]);
+        c.fillStyle = o.ben ? '#235691' : '#fff'; c.beginPath(); c.roundRect(X, Z, w, h, iki ? 10 : 9); c.fill(); c.fillStyle = o.ben ? '#fff' : '#16243A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = F(600, iki ? 13 : 12); c.fillText(o.ad, X + w / 2, Z + (iki ? 9 : 10));
+        if (iki) { c.font = F(500, 11); c.fillStyle = o.ben ? '#D5E3F3' : '#46566B'; c.fillText(o.rol, X + w / 2, Z + 23); }
+      }
+      for (const o of L) if (o.kurye) this.kuryeAdi(o);
     }
   }
 

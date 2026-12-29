@@ -42,14 +42,15 @@
   ];
   /* Oyuncunun görünüşü ve atölyenin süsü: oyunun hesabını etkilemez. gom: üst, on: önlük ya da tulum */
   const MODEL = [['Kısa', 'kisa'], ['Uzun', 'uzun'], ['Topuz', 'topuz']], AKS = ['Yok', 'Gözlük', 'Şapka', 'Kulaklık'], SACREN = ['#16243A', '#5B3A22', '#8C5A2B', '#C99A4B', '#A8472E', '#9AA6B5'];
-  const GIY = [['Turuncu kapüşonlu', '#F0A233'], ['Lacivert tişört', '#2B4C7A'], ['Siyah tişört', '#2C3A4D'], ['Kırmızı gömlek', '#B5453C'], ['Yeşil tişört', '#4F8C74'], ['Pembe tişört', '#D58FA3'], ['Kot tulum', '#F1F4F7', '#3F6FA8'], ['Usta önlüğü', '#8DB6E0', '#2C3A4D']];
+  const GIY = [['Turuncu kapüşonlu', '#F0A233'], ['Lacivert tişört', '#2B4C7A'], ['Siyah tişört', '#2C3A4D'], ['Kırmızı gömlek', '#B5453C'], ['Yeşil tişört', '#4F8C74'], ['Pembe tişört', '#D58FA3'], ['Kot tulum', '#F1F4F7', '#3F6FA8'], ['Usta önlüğü', '#8DB6E0', '#2C3A4D'],
+    ['Usta ceketi', '#B5453C', '#F1F4F7'], ['Şampiyon tulumu', '#16243A', '#F0A233'], ['Altın tulum', '#F6E3B0', '#D29A1E']], GIYACIK = 8;   // ilk 8 kıyafet baştan açık, kalanı teslimat ödülü
   const DUVAR = [['Mavi', '#3F7DBF', '#5E95CF'], ['Lacivert', '#27466E', '#365C8C'], ['Gri', '#8794A6', '#A5B1C0'], ['Beyaz', '#D3DBE4', '#E6EBF1'], ['Krem', '#D8C49C', '#E8D9B8'], ['Yeşil', '#5B9580', '#7BB09B'], ['Turuncu', '#D88B36', '#E8A657'], ['Pembe', '#C78596', '#DAA5B3']];
   const ZEMIN = [['Gri parke', '#B7C2CE', '#A8B4C2'], ['Ahşap', '#CDAB80', '#BA966B'], ['Koyu', '#8290A1', '#738193'], ['Açık', '#DCE2E9', '#CBD4DD']];
   const DESEN = ['Düz', 'Çizgili', 'Tuğla', 'Lambri'], DOSEME = ['Parke', 'Karo'], PENCERE = ['Yok', 'Klasik', 'Geniş', 'Yuvarlak'];
   const PERDE = [['Perdesiz', 'transparent'], ['Beyaz', '#F6F8FA'], ['Mavi', '#2F6FB5'], ['Turuncu', '#F0A233'], ['Yeşil', '#4F9478'], ['Pembe', '#D58FA3']], ODA = { duvar: 0, desen: 0, zemin: 0, doseme: 0, pencere: 1, perde: 0 };
-  const ESYA = { kahve: ['Kahve makinesi', 5000, 'Canın çekince gidip kahveni içersin.'], hali: ['Halı', 1500, 'Atölyenin ortasına serilir.'], bitki: ['Saksı bitkisi', 800, 'Koltuğun yanına yakışır.'], tablo: ['Tablo', 600, 'Çayın üstündeki duvara asılır.'], saat: ['Duvar saati', 400, 'Oyundaki saati gösterir.'] };
+  const ESYA = { kahve: ['Kahve makinesi', 5000, 'Canın çekince gidip kahveni içersin.'], hali: ['Halı', 1500, 'Atölyenin ortasına serilir.'], bitki: ['Saksı bitkisi', 800, 'Koltuğun yanına yakışır.'], tablo: ['Tablo', 600, 'Çayın üstündeki duvara asılır.'], saat: ['Duvar saati', 400, 'Oyundaki saati gösterir.'], kupa: ['Usta kupası', 0, 'Teslimatlarının hatırası.', 1] };
   const BEN = { ad: '', kadin: 0, model: 0, sac: 0, giy: 0, aks: 0 };
   const gorunus = b => ({ kadin: !!b.kadin, tip: MODEL[b.model][1], sac: SACREN[b.sac], gom: GIY[b.giy][1], on: GIY[b.giy][2] || null, aks: b.aks });
-  const api = { KADIN, ERKEK, SAC, ACILIS, DESTEK, HEDEF, ADAY, MODEL, AKS, SACREN, GIY, DUVAR, ZEMIN, DESEN, DOSEME, PENCERE, PERDE, ODA, ESYA, BEN, gorunus };
+  const api = { KADIN, ERKEK, SAC, ACILIS, DESTEK, HEDEF, ADAY, MODEL, AKS, SACREN, GIY, GIYACIK, DUVAR, ZEMIN, DESEN, DOSEME, PENCERE, PERDE, ODA, ESYA, BEN, gorunus };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Kadro = api;
 })(typeof window !== 'undefined' ? window : globalThis);
