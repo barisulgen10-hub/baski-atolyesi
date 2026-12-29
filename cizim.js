@@ -162,12 +162,12 @@
     /* Çalışanlar: oyuna etkisi yok, sadece olanı canlandırır. */
     gorev(S, i, tur) {
       if (tur === 'al') this.bitti[i] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
-      const n = S.alan >= 2 && i >= 4 ? 1 : 0, kisi = this.npc[n]; if (!kisi) return;
+      const n = M.hangiIsci(S, i), kisi = this.npc[n]; if (!kisi) return;
       if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i, tur });
     }
     yuru(S, dt) {
       this.sn += dt; for (const i in this.bitti) if (this.bitti[i] < this.sn) delete this.bitti[i];
-      const sayi = S.alan >= 2 ? 2 : 1; while (this.npc.length < sayi) { const n = this.npc.length; this.npc.push({ x: n ? W1 + 2.5 : 2.6, y: n ? 3.2 : 2.3, yol: [], is: [], bekle: .6, t: 0, yuk: 0, bos: true, n }); } this.npc.length = sayi;
+      const sayi = M.isci(S), ofis2 = S.alan >= 2; while (this.npc.length < sayi) { const n = this.npc.length; this.npc.push({ x: n ? (ofis2 ? W1 + 2.5 : 5) : 2.6, y: n && ofis2 ? 3.2 : 2.3, yol: [], is: [], bekle: .6, t: 0, yuk: 0, bos: true, n }); } this.npc.length = sayi;
       const kor = y => y >= D2 ? 10.2 : S.alan ? 3.3 : 2.3, git = (o, x, y) => {
         const a = kor(o.y), b = kor(y); o.yol.push([o.x, a]); if ((o.y >= D2) !== (y >= D2)) o.yol.push([13.72, a], [13.72, b]); o.yol.push([x, b], [x, y]);
       };
@@ -181,8 +181,8 @@
         const g = o.is.shift();
         if (g && YER[g.i]) {
           const [x, y] = YER[g.i], on = y % 7 < 4; o.bos = false; git(o, x + .8, on ? Math.floor(y / 7) * 7 + 2.3 : y - .5);
-          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; git(o, o.n ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; }; };
-        } else { o.bos = true; const s = o.n ? [[W1 + 1.5, 3.2], [W1 + 4.2, 3], [W1 + 2.8, 3.5]] : [[6.5, 1.45], [1.4, 2.6], [3, 2.4], [5.2, 2.3]], q = s[Math.floor(Math.random() * s.length)]; git(o, q[0], q[1]); }
+          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; git(o, o.n && ofis2 ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; }; };
+        } else { o.bos = true; const s = o.n && !ofis2 ? [[4.6, 2.5], [6.2, 2.1], [5.4, 1.9]] : o.n ? [[W1 + 1.5, 3.2], [W1 + 4.2, 3], [W1 + 2.8, 3.5]] : [[6.5, 1.45], [1.4, 2.6], [3, 2.4], [5.2, 2.3]], q = s[Math.floor(Math.random() * s.length)]; git(o, q[0], q[1]); }
       }
     }
     kisi(o) {

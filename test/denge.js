@@ -1,9 +1,9 @@
-/* Oyunu bilgisayara oynatır: node test/denge.js [oyun sayısı] */
+/* Oyunu bilgisayara oynatır: node test/denge.js [oyun sayısı] [yavas|normal|hizli|akilli] [kolay|orta|zor] */
 const M = require('../motor.js'), N = +process.argv[2] || 200;
 const ALIS = [4, 9, 12, 12, 15, 15, 15, 15, 15];   // sıradaki yazıcı modelleri
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function oyna(tohum, tarz) {
-  M.tohum(rng(tohum)); const S = M.yeni(), iz = {}; let promo = 0, arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0;
+  M.tohum(rng(tohum)); const S = M.yeni(process.argv[4]), ilkKasa = S.kasa, iz = {}; let promo = 0, arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0;
   const not = k => { iz[k] = iz[k] || [M.gun(S), S.bitenIs, Math.round(sn / 6) / 10]; };
   while (S.t < 24 * 250) {
     const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2); enaz = Math.min(enaz, S.kasa);
@@ -25,7 +25,7 @@ function oyna(tohum, tarz) {
     else if (n < 8 && S.kasa >= M.MODELLER[ALIS[n - 1]].fiyat + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
     if (M.gun(S) === 31) not('30 gün');
   }
-  const T = S.top, fark = 3000 + T.gelir - T.elektrik - T.kira - T.maas - T.bakim - T.alis - T.yatirim - S.kasa; if (Math.abs(fark) > .5) throw new Error('Defter kasayla tutmuyor: ' + fark);
+  const T = S.top, fark = ilkKasa + T.gelir - T.elektrik - T.kira - T.maas - T.bakim - T.alis - T.yatirim - S.kasa; if (Math.abs(fark) > .5) throw new Error('Defter kasayla tutmuyor: ' + fark);
   return { hafta: arama / Math.max(1, (M.gun(S) - ilk) / 7), promo, iz, sorun, tikla, enaz, bozulan: S.bozulan, biten: S.bitenIs };
 }
 const ort = a => a.sort((x, y) => x - y)[a.length >> 1];
