@@ -162,9 +162,9 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   // Yazıcının ortalama çektiği güç (kW): kapalı kasa ve sıcak malzeme daha çok yer. OFIS_KWH: ışık, çaycı, bilgisayar (haftalık)
   const guc = (y, o) => (MODELLER[y.m].kasa === 'acik' ? .1 : .14) * (o.tur === 'PLA' || o.tur === 'TPU' ? 1 : 1.6), OFIS_KWH = [20, 32, 70, 105];
   /* Defter: haftalık, aylık ve toplam. gelir/filament/cop/elektrik/kira/bakim kârı belirler; yatirim ve alis sadece kasayı etkiler. */
-  const bosDefter = () => ({ gelir: 0, filament: 0, cop: 0, elektrik: 0, kira: 0, maas: 0, bakim: 0, yatirim: 0, alis: 0, is: 0, adet: 0, gram: 0, gec: 0, bozulan: 0, copGram: 0, kwh: 0, calis: 0, yer: 0 });
+  const bosDefter = () => ({ gelir: 0, filament: 0, cop: 0, elektrik: 0, kira: 0, maas: 0, bakim: 0, yatirim: 0, alis: 0, kredi: 0, faiz: 0, is: 0, adet: 0, gram: 0, gec: 0, bozulan: 0, copGram: 0, kwh: 0, calis: 0, yer: 0 });
   const isle = (S, k, v) => { for (const d of ['hafta', 'ay', 'top']) S[d][k] += v; };
-  const net = d => d.gelir - d.filament - d.cop - d.elektrik - d.kira - (d.maas || 0) - d.bakim;
+  const net = d => d.gelir - d.filament - d.cop - d.elektrik - d.kira - (d.maas || 0) - d.bakim - (d.faiz || 0);   // kredinin kendisi gelir gider değildir, yalnız faizi masraftır
   const filBedel = (S, is) => is.o.gram * filFiyat(S, is.fil) / 1000;
   /* Ekip: herkes tek kişiyle başlar. İşe alınan her çalışan sırayla 4 makineye bakar: sorunu düzeltir, boşalana sıradaki siparişi koyar, tablayı çabuk değiştirdiği için iş %20 erken biter. */
   const EKIP = { bedel: 2000, yer: [2, 2, 3, 4], makine: 4, sure: .6, hiz: .2 };
@@ -218,11 +218,47 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   const maasi = S => zorlukAyar(S).maas;
   /* i numaralı makineden baskıyı alan kişi. Maaş gün gün birikir, hafta sonunda ödenir. */
   function hangiIsci(S, i) { const n = isci(S), of = S.alan < 2 ? 1 : S.alan, o = S.alan < 2 ? 0 : Math.min(of - 1, i >> 2), w = []; for (let k = 0; k < n; k++) if (k % of === o) w.push(k); return w.length ? w[i % w.length] : o % n; }
+  /* Girişimci kredisi: basamak basamak büyür. Taksit hafta sonunda, maaş ve elektrikten sonra kesilir.
+     borc: ana = kalan anapara, ceza = birikmiş gecikme parası, kacan = üst üste ödenmeyen taksit */
+  const KREDI = { basamak: [{ tl: 10000, hafta: 8 }, { tl: 20000, hafta: 10 }, { tl: 40000, hafta: 10 }], oran: .1, gun: 8, is: 10, ceza: .1, puan: .15, kacan: 3 };
+  const krediAcik = S => gun(S) >= KREDI.gun && S.bitenIs >= KREDI.is, krediSira = S => Math.min(S.kredi.biten, KREDI.basamak.length - 1);
+  const krediTeklif = S => { const n = krediSira(S), b = KREDI.basamak[n]; return { n, ...b, taksit: Math.round(b.tl * (1 + KREDI.oran) / b.hafta), toplam: Math.round(b.tl * (1 + KREDI.oran)) }; };
+  /* Şu anki borcun dökümü. ilk: ilk taksit haftası, alındıktan en az 3 gün sonraki hafta sonu */
+  function krediBorc(S) {
+    const b = S.kredi.borc; if (!b) return null; const pay = b.tl / b.hafta, ana = Math.min(b.ana, pay), hs = Math.ceil(Math.max(S.t + .01, b.ilk) / 168) * 168;
+    return { taksit: Math.round(ana * KREDI.oran + ana) + b.ceza, kalanTaksit: Math.ceil(b.ana / pay - 1e-6), kapat: Math.round(b.ana) + b.ceza, faiz: Math.round(b.ana * KREDI.oran), toplam: Math.round(b.ana * (1 + KREDI.oran)) + b.ceza, kacan: b.kacan, ceza: b.ceza, vade: hs, ana, tl: b.tl };
+  }
+  function krediAl(S) {
+    if (S.kredi.borc) return 'Önce eski borcunu bitir'; if (!krediAcik(S)) return 'Banka seni henüz tanımıyor'; const t = krediTeklif(S);
+    S.kredi.borc = { tl: t.tl, hafta: t.hafta, ana: t.tl, ceza: 0, kacan: 0, haciz: false, ilk: S.t + 72 }; S.kasa += t.tl; isle(S, 'kredi', t.tl); return '';
+  }
+  const krediBitti = S => { const b = S.kredi.borc; S.kredi.borc = null; if (!b.haciz) S.kredi.biten++; };
+  function krediKapat(S) {   // erken kapatınca kalan faiz ödenmez
+    const k = krediBorc(S); if (!k) return 'Borcun yok'; if (S.kasa < k.kapat) return 'Kasada yeterli para yok';
+    S.kasa -= k.kapat; isle(S, 'faiz', k.ceza); isle(S, 'kredi', -(k.kapat - k.ceza)); krediBitti(S); return '';
+  }
+  /* Bankanın alacağı makine: önce boş olan, sonra en ucuzu. Son makineye dokunulmaz, üstündeki işler listeye döner. */
+  function haciz(S) {
+    const b = S.kredi.borc; if (S.yaz.length < 2) return null;
+    const i = S.yaz.map((y, i) => i).sort((p, q) => !!S.yaz[p].is - !!S.yaz[q].is || satisFiyati(S.yaz[p]) - satisFiyati(S.yaz[q]))[0], y = S.yaz[i], deger = satisFiyati(y);
+    while (y.sira.length) siradanCikar(S, i, 0); if (y.is) { const o = y.is.o; o.son = S.t + 48; o.ucret = bedel(o); S.sip.unshift(o); }
+    S.yaz.splice(i, 1); isle(S, 'yatirim', -deger); const cz = Math.min(b.ceza, deger); b.ceza -= cz; isle(S, 'faiz', cz); const ana = Math.min(b.ana, deger - cz); b.ana -= ana; isle(S, 'kredi', -ana); S.kasa += deger - cz - ana;
+    b.haciz = true; b.kacan = 0; if (b.ana < 1) krediBitti(S); return { m: y.m, deger, artan: Math.round(deger - cz - ana) };
+  }
+  function krediHafta(S) {
+    const k = krediBorc(S), b = S.kredi.borc; if (!k || S.t < b.ilk) return null;
+    if (S.kasa >= k.taksit) {
+      S.kasa -= k.taksit; isle(S, 'faiz', k.taksit - k.ana); isle(S, 'kredi', -k.ana); b.ana -= k.ana; b.ceza = 0; b.kacan = 0; if (b.ana < 1) { krediBitti(S); return { tip: 'bitti', tl: k.taksit }; } return { tip: 'odendi', tl: k.taksit, kalan: k.kalanTaksit - 1 };
+    }
+    const cz = Math.round((k.taksit - k.ceza) * KREDI.ceza / 10) * 10; b.ceza += cz; b.kacan++; S.puan = Math.max(1, S.puan - KREDI.puan);
+    if (b.kacan >= KREDI.kacan) { const h = haciz(S); if (h) return { tip: 'haciz', ...h }; }
+    return { tip: 'kacti', tl: k.taksit, ceza: cz, kacan: b.kacan };
+  }
   function haftaKapat(S) {
     const maas = Math.max(0, Math.min(Math.round(S.maas), Math.round(S.kasa - BORC + 1000))); S.maas = 0; S.kasa -= maas; isle(S, 'maas', maas);   // kira gibi, borç -3.000 TL'yi geçmez
-    const kwh = S.hafta.kwh + OFIS_KWH[S.alan], tl = Math.round(kwh * KWH); isle(S, 'kwh', OFIS_KWH[S.alan]); isle(S, 'elektrik', tl); S.kasa -= tl;
+    const kwh = S.hafta.kwh + OFIS_KWH[S.alan], tl = Math.round(kwh * KWH); isle(S, 'kwh', OFIS_KWH[S.alan]); isle(S, 'elektrik', tl); S.kasa -= tl; const kredi = krediHafta(S);
     const no = Math.round((gun(S) - 1) / 7), aySonu = no % 4 === 0;
-    S.rapor = { no, ay: aySonu ? no / 4 : 0, hafta: S.hafta, aylik: aySonu ? S.ay : null, onceki: S.oncekiNet, kasa: Math.round(S.kasa), puan: S.puan };
+    S.rapor = { no, ay: aySonu ? no / 4 : 0, hafta: S.hafta, aylik: aySonu ? S.ay : null, onceki: S.oncekiNet, kredi, kasa: Math.round(S.kasa), puan: S.puan };
     S.oncekiNet = net(S.hafta); S.hafta = bosDefter(); if (aySonu) S.ay = bosDefter(); return S.rapor;
   }
   const yazici = m => ({ m, saat: 0, sira: [], is: null });
@@ -242,6 +278,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (!S.isci) { S.isci = S.zorluk === 'kolay' || S.alan >= 2 ? 2 : 1; S.calisan = S.calisan.slice(0, S.isci); S.kisi = [{ rol: 'Stajyer', kadin: false, sac: '#16243A' }, { rol: 'Stajyer', kadin: true, sac: '#5B3A22' }].slice(0, S.isci); S.aday = null; }   // eski kayıttaki stajyerler kalır
     for (const a of ['duvar', 'desen', 'zemin', 'doseme', 'perde']) S[a] = S[a] || 0; if (S.pencere == null) S.pencere = 1; S.esya = S.esya || {};
     S.faruk = S.faruk || { tanis: 0, dost: 0, toh: Math.floor(Math.random() * 1e6), yaz: {}, fil: {}, alinan: {}, laf: 0, gor: -1 };   // yan komşu: tanışıldı mı, fırsatlar, gor: yüzüne en son hangi hafta bakıldı
+    S.kredi = S.kredi || { biten: 0, borc: null }; for (const d of [S.hafta, S.ay, S.top]) { d.kredi = d.kredi || 0; d.faiz = d.faiz || 0; }
     if (S.geceOto == null) S.geceOto = true; S.geceIs = S.geceIs || [0, 0]; S.vekil = S.vekil || yeniVekil();
     if (S.sureV !== 2) {   // eski kayıttaki işlerin süresi yeni hesaba geçer, teslim zamanı da kaymaz
       S.sureV = 2; const yeni = o => { const e = o.saat || 1; o.saat = isSaat(o); return o.saat / e; };
@@ -419,6 +456,6 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (S.kasa < BORC + 700 && S.yaz.every(y => !y.is || y.is.bozuk) && Object.values(S.fil).every(g => g < 300)) { const y = S.yaz.find(y => y.is); S.fil[y ? y.is.fil : 'esun'] += 1000; ol.push({ tip: 'yardim' }); }
     return ol;
   }
-  const api = { VEKIL_GUN, TARZ, vekilAlir, vekilBekler, siraYer, filFiyat, yaziciFiyat, firsat, kapaliSaat, bitirBedel, bitir, kurtar, gecikecek, ekSure, yenile, tanit, ODUL, TEMPO, isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, EKIP, bakan, iseAl, isCikar, esyaAl, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, BAKIM_SAAT, BAKIM_SAAT, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
+  const api = { KREDI, krediAcik, krediTeklif, krediBorc, krediAl, krediKapat, VEKIL_GUN, TARZ, vekilAlir, vekilBekler, siraYer, filFiyat, yaziciFiyat, firsat, kapaliSaat, bitirBedel, bitir, kurtar, gecikecek, ekSure, yenile, tanit, ODUL, TEMPO, isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, EKIP, bakan, iseAl, isCikar, esyaAl, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, BAKIM_SAAT, BAKIM_SAAT, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

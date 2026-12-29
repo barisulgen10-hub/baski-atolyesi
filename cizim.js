@@ -357,10 +357,10 @@
       for (const [r, w] of [[`rgba(240,162,51,${.12 + .3 * ka})`, 7], [`rgba(240,162,51,${.25 + .3 * ka})`, 4], [ka > .3 ? '#FFE9C4' : '#FFD48A', 1.8]]) for (const L of Y) g.cizgi(q(L), r, w * k);
     }
     toz(dt) { const c = this.c; this.par = this.par.filter(p => (p.t += dt) < p.o); for (const p of this.par) { p.x += p.vx * dt; p.y += p.vy * dt; c.fillStyle = `rgba(${p.f},${.8 * (1 - p.t / p.o)})`; c.beginPath(); c.arc(p.x, p.y, p.r * (1 + p.t / p.o), 0, 7); c.fill(); } }
-    /* Kapı atölyenin sağ kenarında. Kurye içeri girmez: gelir, kapıyı çalar, ekipten ilk kişi kolileri kapıda verir. Gece kurye gelmez. */
+    /* Kapı atölyenin sağ kenarında. Kurye içeri girmez: gelir, kapıyı çalar, kolileri oyuncunun karakteri kapıda verir; ekip yazıcılarla ilgilenir. Gece kurye gelmez. */
     kapiYeri(S) { return [S.alan >= 2 ? W1 + W2 : W1, S.alan ? 3.3 : 2.05]; }
     kargo(S, dt) {
-      const [w, ky] = this.kapiYeri(S), d = this.npc[0]; let o = this.kurye;
+      const [w, ky] = this.kapiYeri(S), d = this.ben || this.npc[0]; let o = this.kurye;
       if (o && o.w !== w) { this.kurye = o = null; if (d) d.kargo = null; }   // atölye büyüdü, kapı taşındı
       const acik = o && o.asama !== 'gel' && d && Math.hypot(d.x - w + .5, d.y - ky) < .8 ? 1 : 0; this.kapi += Math.max(-dt * 4, Math.min(dt * 4, acik - this.kapi));
       if (!o) {
@@ -468,7 +468,7 @@
           { const dx = o.x - x0 - o.y + y0, dy = o.x - x0 + o.y - y0; if (Math.abs(dx) > .001) o.yon = dx < 0 ? -1 : 1; o.arka = dy < -.001; }   // gittiği yöne bakar, uzaklaşırken sırtı görünür
           if (!o.yol.length) { o.arka = false; o.bekle = o.bos ? 1.5 + Math.random() * 2.5 : .5; if (o.sonra) { const f = o.sonra; o.sonra = null; f(); } else if (o.bos && o.y < 1.5 && o.x > 6) { o.cay = true; o.bekle = o.ben ? 4.5 : 3.5; } else if (o.bos && Math.random() < .35) { o.tel = true; o.bekle = 3.5; } } continue;
         }
-        if (!o.ben && o.kargo != null) {   // kapı çalındı: kolileri alıp kuryeye verir
+        if (o.kargo != null) {   // kapı çalındı: kolileri alıp kuryeye verir
           const i = o.kargo, [w, ky] = this.kapiYeri(S); o.kargo = null; o.bos = false; git(o, i ? W1 + 1.45 : 1.4, i === 2 ? 10.15 : 3.15);
           o.sonra = () => { o.yuk = Math.min(3, Math.max(1, this.paket[i])); this.paket[i] = 0; git(o, w - .5, ky); o.sonra = () => { if (this.kurye) this.kurye.yuk = o.yuk; o.yuk = 0; o.bekle = 1; }; }; continue;
         }

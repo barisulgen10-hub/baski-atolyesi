@@ -2,13 +2,15 @@
 const M = require('../motor.js'), H = require('../hikaye.js'), L = require('../elmas.js'), F = require('../faruk.js'), N = +process.argv[2] || 200;
 const ALIS = [4, 9, 12, 12, 15, 15, 15, 15, 15];   // sıradaki yazıcı modelleri
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let krediSay = 0; const krediOl = {};
 function oyna(tohum, tarz) {
   M.tohum(rng(tohum)); const S = H.tamamla(M.yeni(process.argv[4])), ilkKasa = S.kasa, iz = {}; let promo = 0, sahne = 0, gorev = 0,  arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0; const E = L.hesap(), HARCA = +process.argv[7] || 0, elK = {}, el = (k, n) => { elK[k] = (elK[k] || 0) + n; };   // 7. değer: 1 ise kazandığı elması harcar
   const not = k => { iz[k] = iz[k] || [M.gun(S), S.bitenIs, Math.round(sn / 6) / 10]; };
   const ARA = +process.argv[6] || 1; let sonBak = 0;   // 6. değer: oyuncu kaç oyun saatinde bir bakıyor (insan gibi)
   const VEKIL = +process.argv[8] || 0;   // 8. değer 1 ise 10. günden sonra sıradan siparişleri arkadaşı alır, oyuncu sadece kalanlara bakar
   while (S.t < 24 * 250) {
-    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2) / M.TEMPO; for (const e of H.tik(S, ol)) if (e.tip === 'gorev') { gorev++; el('gorev', L.ver(E, L.KAZAN.gorev)); } else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, /^vekil/.test(e.id) ? 1 - Math.min(1, VEKIL) : u[Math.floor(tohum % 7 / 7 * u.length)]); if (VEKIL && S.vekil.acik) S.vekil.tarz = process.argv[9] || 'acele'; } enaz = Math.min(enaz, S.kasa);
+    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2) / M.TEMPO; for (const e of H.tik(S, ol)) if (e.tip === 'gorev') { gorev++; el('gorev', L.ver(E, L.KAZAN.gorev)); } else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, e.id === 'kredi1' ? 0 : /^vekil/.test(e.id) ? 1 - Math.min(1, VEKIL) : u[Math.floor(tohum % 7 / 7 * u.length)]); if (VEKIL && S.vekil.acik) S.vekil.tarz = process.argv[9] || 'acele'; } enaz = Math.min(enaz, S.kasa);
+    for (const e of ol) if (e.tip === 'rapor' && e.rapor.kredi) krediOl[e.rapor.kredi.tip] = (krediOl[e.rapor.kredi.tip] || 0) + 1;
     for (const e of ol) if (e.tip === 'bitti') for (const [k, n] of L.teslim(E, S, e)) el(k, n); el('ilk', L.ilkler(E, S).length * L.KAZAN.ilk);
     if (HARCA) {
       S.guc = E.guc; for (const k of ['fil', 'sira']) if (!E.guc[k] && L.harca(E, L.GUC[k][1])) E.guc[k] = 1;
@@ -27,6 +29,8 @@ function oyna(tohum, tarz) {
       if (en) { if (S.fil[en.f] < en.o.gram) M.filamentAl(S, en.f, Math.ceil(en.o.gram / 1000)); if (!M.basla(S, en.o.id, i, en.h, en.f)) tikla++; }
     });
     if (S.vekil.acik) for (const [f, g] of [['esun', 1200], ['filameon', 600]]) if (S.fil[f] < g && S.kasa > 1000 && (f === 'esun' || S.vekil.eksik === 'PETG')) M.filamentAl(S, f, 1); if (S.vekil.acik && S.vekil.eksik === 'TPU' && S.kasa > 3000) M.filamentAl(S, 'tpu', 1);
+    const KR = +process.argv[11] || 0;   // 11. değer: 1 krediyi Faruk çek deyince çeker, 2 açıldığı an çeker
+    if (KR && !S.kredi.borc && (KR === 2 || F.sor(S, 'kredi').k === 'al') && !M.krediAl(S)) krediSay++;
     const FAR = +process.argv[10] || 0;   // 10. değer: 1 yazıcı almadan önce Faruk'un indirimini sorar, 2 yazıcıyı ve büyümeyi tamamen Faruk'a bırakır
     if (FAR === 2) {
       const m = S.yaz.length < 8 && F.sor(S, 'makine'), y = F.sor(S, 'yer');
@@ -40,13 +44,14 @@ function oyna(tohum, tarz) {
     else if (n < 8 && S.kasa >= M.yaziciFiyat(S, ALIS[n - 1]) + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
     if (M.gun(S) === 31) not('30 gün');
   }
-  const T = S.top, fark = ilkKasa + T.gelir - T.elektrik - T.kira - T.maas - T.bakim - T.alis - T.yatirim - S.kasa; if (Math.abs(fark) > .5) throw new Error('Defter kasayla tutmuyor: ' + fark);
+  const T = S.top, fark = ilkKasa + T.gelir - T.elektrik - T.kira - T.maas - T.bakim - T.alis - T.yatirim + T.kredi - T.faiz - S.kasa; if (Math.abs(fark) > .5) throw new Error('Defter kasayla tutmuyor: ' + fark);
   return { elK, hafSay: M.gun(S) / 7, sahne, gorev, hafta: arama / Math.max(1, (M.gun(S) - ilk) / 7), promo, iz, sorun, tikla, enaz, bozulan: S.bozulan, biten: S.bitenIs };
 }
 const ort = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const tarz of process.argv[3] ? [process.argv[3]] : ['yavas', 'normal', 'hizli', 'akilli']) {
   const R = Array.from({ length: N }, (_, i) => oyna(i + 1, tarz)), bitti = R.filter(r => r.iz['mağaza']);
   console.log(`\n${tarz}: ${bitti.length}/${N} mağazaya ulaştı, en düşük kasa ${Math.min(...R.map(r => r.enaz)).toFixed(0)}, bozulma %${(100 * R.reduce((s, r) => s + r.bozulan, 0) / R.reduce((s, r) => s + r.biten + r.bozulan, 0)).toFixed(0)}, ilk ay sorun ${ort(R.map(r => r.sorun[0]))}, sonra ${ort(R.map(r => r.sorun[1]))}, promosyon ${ort(R.map(r => r.promo))}, haftada arama ${ort(R.map(r => r.hafta)).toFixed(1)}, dokunuş ${ort(R.map(r => r.tikla))}, sahne ${ort(R.map(r => r.sahne))}, görev ${ort(R.map(r => r.gorev))}`);
+  if (krediSay) console.log('   kredi', krediSay, JSON.stringify(krediOl));
   console.log('   haftada elmas', ['erken', 'zor', 'seri', 'gorev', 'ilk'].map(k => k + ' ' + (R.reduce((s, r) => s + (r.elK[k] || 0) / r.hafSay, 0) / N).toFixed(1)).join(', '));
   for (const k of ['2. yazıcı', 'Geniş oda', '4. yazıcı', '30 gün', '2. atölye', '8. yazıcı', 'mağaza']) { const v = R.map(r => r.iz[k]).filter(Boolean); if (v.length) console.log('  ', k.padEnd(10), 'gün', ort(v.map(x => x[0])), 'sipariş', ort(v.map(x => x[1])), 'dakika', ort(v.map(x => x[2]))); }
 }
