@@ -94,6 +94,7 @@
     nozul: { et: 'Tıkandı', baslik: 'yarıda kaldı', metin: 'Nozül hafif tıkandı. İğneyle açınca baskı devam eder.', dugme: 'Nozülü aç', tl: 15 },
     dosya: { et: 'Dosya', baslik: 'dosyası bozuk çıktı', metin: 'Müşterinin dosyasında delik var. Onarınca baskı devam eder.', dugme: 'Dosyayı onar', tl: 0 },
   };
+  const TEMPO = .43;   // zamanın akışı: 1x hızda 2. yazıcı ortalama 30 dakikada alınsın (2x 15, 3x 10)
   const SIRA = 3, KWH = 4.78, BAKIM = 300, NOZUL = 200, BORC = -2000, MAAS = 3000;
   /* Zorluk: başlangıç kasası, baştan gelen stajyer ve haftalık maaşı, minik sorun çarpanı, başarıya etkisi, süre çarpanı */
   const ZORLUK = {
@@ -333,6 +334,6 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (S.kasa < BORC + 700 && S.yaz.every(y => !y.is || y.is.bozuk) && Object.values(S.fil).every(g => g < 300)) { const y = S.yaz.find(y => y.is); S.fil[y ? y.is.fil : 'esun'] += 1000; ol.push({ tip: 'yardim' }); }
     return ol;
   }
-  const api = { isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
+  const api = { TEMPO, isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -6,7 +6,7 @@ function oyna(tohum, tarz) {
   M.tohum(rng(tohum)); const S = H.tamamla(M.yeni(process.argv[4])), ilkKasa = S.kasa, iz = {}; let promo = 0, sahne = 0, gorev = 0,  arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0;
   const not = k => { iz[k] = iz[k] || [M.gun(S), S.bitenIs, Math.round(sn / 6) / 10]; };
   while (S.t < 24 * 250) {
-    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2); for (const e of H.tik(S, ol)) if (e.tip === 'gorev') gorev++; else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, u[Math.floor(tohum % 7 / 7 * u.length)]); } enaz = Math.min(enaz, S.kasa);
+    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2) / M.TEMPO; for (const e of H.tik(S, ol)) if (e.tip === 'gorev') gorev++; else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, u[Math.floor(tohum % 7 / 7 * u.length)]); } enaz = Math.min(enaz, S.kasa);
     for (const e of ol) if (e.tip === 'sorun') sorun[M.gun(S) <= 30 ? 0 : 1]++; else if (e.tip === 'bitti' && e.o.marka) promo++; else if (e.tip === 'cagri') { arama++; ilk = ilk || M.gun(S); M.cagriAc(S, true); }
     if (Math.round(S.t * 2) % 2) continue;
     S.yaz.forEach((y, i) => { if (y.is && y.is.sorun) { M.duzelt(S, i); tikla++; } else if (y.is && y.is.bozuk) { if (M.tekrar(S, i)) { M.filamentAl(S, y.is.fil, 2); M.tekrar(S, i); } tikla++; } if (y.saat > 150 && S.kasa > 1500) M.bakim(S, i); });
