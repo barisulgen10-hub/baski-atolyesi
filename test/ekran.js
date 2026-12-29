@@ -49,8 +49,8 @@ const srv = http.createServer((q, r) => {
   };
   const b2 = async () => {
     await gir();
-    // 25 anahtarlık tek tabla: 25 x 20 dk, %18 kısalır; çakmak kılıfı aynı süre ve aynı para
-    assert.deepEqual(await S(() => { const M = __oyun.M, s = M.yeni(), t = k => { const o = M.siparis(s, k); return [o.ucret / o.adet, o.saat === M.tablaSaat(o.adet)]; }; return [M.tablaSaat(1), M.tablaSaat(25), t('anahtarlik'), t('cakmak')]; }), [.3, 6.8, [21, true], [21, true]]); await S(() => { const s = __oyun.S; s.t = 24 * 33 + 11; s.bitenIs = 40; s.puan = 4.3; });
+    // Siparişler hep dolu tabla; 25 anahtarlık 25 x 20 dk, %18 kısalır; çakmak kılıfı aynı süre ve aynı para
+    assert.deepEqual(await S(() => { const M = __oyun.M, s = M.yeni(), t = k => { const o = M.siparis(s, k); return [o.adet, o.saat, o.ucret]; }; const ilk = [t('anahtarlik'), t('cakmak')]; Object.assign(s, { bitenIs: 90, puan: 5 }); let dolu = true; for (let i = 0; i < 400; i++) { const o = M.siparis(s, M.ISLER[i % M.ISLER.length].kod); dolu = dolu && o.adet > 0 && o.adet % o.sigar === 0; } return [...ilk, dolu]; }), [[25, 6.8, 525], [25, 6.8, 525], true]); await S(() => { const s = __oyun.S; s.t = 24 * 33 + 11; s.bitenIs = 40; s.puan = 4.3; });
     await dok('#sekmeler >> text=Siparişler'); await doldur(1, [0, 9, 12, 15]); await bek(900); await cek('13-genisoda'); await S(() => { __oyun.S.sip.push({ ...__oyun.M.yeni().sip[0], id: 990, son: __oyun.S.t + 50 }); __oyun.ciz(); }); await dok('[data-is=siparis]'); await bek(250); await cek('13b-coklu'); await dok('[data-is=kapat]');
     await doldur(2, [0, 9, 12, 15, 15, 21, 4, 8]); await S(() => { __oyun.S.yaz[4].is.bozuk = true; }); await bek(1500); await cek('14-ikiofis');
     await dok('#uyari button'); await bek(200); await cek('15-bozuldu'); await dok('[data-is=tekrar]'); await dok('#gorunum >> text=2. ofis'); await bek(500); await cek('16-ofis2'); await dok('#gorunum >> text=Tümü');
