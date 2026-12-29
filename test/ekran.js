@@ -32,8 +32,8 @@ const srv = http.createServer((q, r) => {
     await dok('[data-is=m-ayar]'); await cek('01c-ayar'); assert(/^Sürüm \d+\.\d+\d{1,2} \S+ 20\d\d, \d\d:\d\d$/.test(await p.textContent('#surum')), 'sürüm tarihi yok'); await dok('[data-is=m-tus]'); assert.equal(await p.getAttribute('[data-is=m-tus]', 'aria-checked'), 'false'); assert.equal(await p.getAttribute('[data-is=m-ses]', 'aria-checked'), 'true'); await dok('[data-is=m-tus]');
     for (const z of ['Zor', 'Kolay', 'Orta']) { await dok('[data-is=m-zorluk]'); assert(new RegExp(z + '$').test(await p.textContent('[data-is=m-zorluk]')), z); } await dok('text=Geri');
     await dok('[data-is=m-basla]'); await cek('02-uyari'); await dok('text=Anladım'); await bek(600); await cek('03-baslangic');
-    await dok('[data-is=siparis]'); await bek(250); await cek('04-siparis'); assert(await S(() => __oyun.S.sip.every(o => o.acele || o.ucret === o.gram * 3)));
-    const h0 = await p.textContent('.sans b'); await dok('text=Yavaş'); assert.notEqual(h0, await p.textContent('.sans b')); await dok('[data-is=basla]'); assert(await S(() => !!__oyun.S.yaz[0].is));
+    await dok('[data-is=siparis]'); await bek(250); await cek('04-siparis'); const pay = await S(() => { const k = document.querySelector('#kart').getBoundingClientRect(), g = document.querySelector('#sahne').getBoundingClientRect(); return (k.top - g.top) / g.height; }); assert(pay > .95, 'panel atölyeyi kapatıyor ' + pay); await dok('[data-is=ayrinti]'); await bek(150); await cek('04b-ayrinti'); assert(/Elektrik/.test(await p.textContent('#kart'))); await dok('[data-is=ayrinti]'); assert(await S(() => __oyun.S.sip.every(o => o.acele || o.ucret === o.gram * 3)));
+    const h0 = await p.textContent('.ozet b'); await dok('text=Yavaş'); assert.notEqual(h0, await p.textContent('.ozet b')); await dok('[data-is=basla]'); assert(await S(() => !!__oyun.S.yaz[0].is));
     await dok('[data-is=siparis]'); assert(/Sıraya/.test(await p.textContent('[data-is=basla]'))); await dok('[data-is=basla]'); await dok('#b-hiz');
     await p.waitForFunction(() => __oyun.S.bitenIs >= 1, null, { timeout: 40000 }); await p.waitForSelector('#etiketler .bitti', { timeout: 3000 }); await cek('05-teslim'); await p.waitForSelector('#etiketler .bitti', { state: 'detached', timeout: 15000 });
     await S(() => { const s = __oyun.S; if (!s.yaz[0].is) __oyun.M.basla(s, s.sip[0].id, 0, 'normal', 'esun'); Object.assign(s.yaz[0].is, { bozuk: false, bozda: null, sorunda: null, sorun: 'dolasti' }); });
@@ -46,7 +46,7 @@ const srv = http.createServer((q, r) => {
   };
   const b2 = async () => {
     await gir(); await S(() => { const s = __oyun.S; s.t = 24 * 33 + 11; s.bitenIs = 40; s.puan = 4.3; });
-    await dok('#sekmeler >> text=Siparişler'); await doldur(1, [0, 9, 12, 15]); await bek(900); await cek('13-genisoda');
+    await dok('#sekmeler >> text=Siparişler'); await doldur(1, [0, 9, 12, 15]); await bek(900); await cek('13-genisoda'); await S(() => { __oyun.S.sip.push({ ...__oyun.M.yeni().sip[0], id: 990, son: __oyun.S.t + 50 }); __oyun.ciz(); }); await dok('[data-is=siparis]'); await bek(250); await cek('13b-coklu'); await dok('[data-is=kapat]');
     await doldur(2, [0, 9, 12, 15, 15, 21, 4, 8]); await S(() => { __oyun.S.yaz[4].is.bozuk = true; }); await bek(1500); await cek('14-ikiofis');
     await dok('#uyari button'); await bek(200); await cek('15-bozuldu'); await dok('[data-is=tekrar]'); await dok('#gorunum >> text=2. ofis'); await bek(500); await cek('16-ofis2'); await dok('#gorunum >> text=Tümü');
     await doldur(3, [0, 9, 12, 15, 15, 21, 4, 8, 1, 3, 17, 23]); await S(() => { __oyun.S.t = 24 * 60 + 23.5; }); await bek(900); await cek('17-ucofis-gece');
@@ -63,6 +63,7 @@ const srv = http.createServer((q, r) => {
     await p.goto('about:blank'); await gir(); await S(() => { const s = __oyun.S; s.t = 24 * 84; s.magaza = 1; s.bitenIs = 200; s.puan = 4.3; s.marka = { 'Ahmet Eczanesi': 2, 'Yıldız Emlak': 3 }; }); await doldur(3, [0, 9, 12, 15, 15, 21, 4, 8, 1, 3, 17, 23]);
     await S(() => { for (let i = 0; i < 4000; i++) { document.querySelector('#kart [data-is=kapat]')?.click(); __oyun.ilerle(.5); __oyun.S.yaz.forEach((y, k) => { if (y.is?.sorun) __oyun.M.duzelt(__oyun.S, k); }); if (i % 50 === 0) __oyun.ciz(); } });
     await p.setViewportSize({ width: 360, height: 640 }); await bek(500); await cek('21-kucuk'); const tas = await S(() => document.documentElement.scrollWidth); assert(tas <= 360, 'yatay taşma ' + tas);
+    await S(() => document.querySelector('#kart [data-is=kapat]')?.click()); await dok('[data-is=siparis]'); await bek(250); await cek('21b-kucuk-siparis'); assert(await S(() => { const s = document.querySelector('#kart .kay [aria-pressed=true]').getBoundingClientRect(); return s.left >= 0 && s.right <= innerWidth; }), 'seçili makine görünmüyor'); await dok('[data-is=kapat]');
     await S(() => { __oyun.S.kasa = 1234567; __oyun.S.t = 24 * 121 + 12; __oyun.ciz(); }); const boy = await S(() => document.querySelector('#ust dl').offsetHeight + '/' + (document.querySelector('#ust dl').scrollWidth - document.querySelector('#ust dl').clientWidth)); assert(+boy.split('/')[0] < 50 && +boy.split('/')[1] <= 0, 'üst çubuk taştı ' + boy); await cek('22-zengin');
   };
   try {

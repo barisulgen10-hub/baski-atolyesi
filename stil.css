@@ -128,3 +128,15 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 /* Rapor */
 .net{margin:2px 0 8px;padding:10px 14px;border-radius:16px;background:#DCE8F5}.net b{font-size:27px;white-space:nowrap;letter-spacing:-.03em}.net small{font-size:13px;font-weight:500;color:var(--ara)}.net.eksi{background:#FBE3C0}.net.eksi b{color:#8A4B00}#kart table{margin-bottom:8px}#liste>.dugme{margin-bottom:10px}
 #surum{line-height:1.35;width:min(100%,304px);font-size:14px;text-align:center;color:#C9DBEE}
+/* Küçük sipariş paneli ve küçültülmüş ölçek */
+#ust,#liste,#uyari,#kart{zoom:.93}
+#sahne{flex-basis:52%}#liste{flex-basis:40%}
+#perde{background:rgba(14,24,40,.3)}#perde.ince{background:rgba(14,24,40,.08)}
+#kart{max-height:84%;box-shadow:0 -4px 22px rgba(22,36,58,.25)}
+#kart.mini{padding:16px 14px 12px}#kart.mini::before{top:6px;height:4px}#kart.mini header{align-items:center;margin-bottom:8px}#kart.mini header>div{flex:1;min-width:0}#kart.mini h2{font-size:18px}#kart.mini header p{font-size:14px;line-height:1.25}
+#kart .ucret{font-size:20px;color:var(--mavi);white-space:nowrap}#telefon#telefon #kart.mini header button{margin:0}
+#kart.mini .secim{margin-bottom:7px}#kart.mini .secim.kay{margin-inline:-14px;padding-inline:14px}
+.ozet{display:grid;grid-template-columns:1fr 1.25fr 1.15fr;margin-bottom:9px;text-align:center}.ozet div+div{border-left:1px solid var(--cizgi)}.ozet small{display:block;font-size:13px;color:var(--ara)}.ozet b{font-size:18px;white-space:nowrap;color:var(--koyu)}.ozet div:first-child b{color:var(--mavi)}
+#kart .gec{margin:0 0 8px;font-size:14px;font-weight:600;color:#8A4B00;text-align:center}
+.altsira{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}#telefon .altsira .dugme{min-height:48px;padding:6px 16px;white-space:nowrap}
+.dokum{padding-top:8px;border-top:1px solid var(--cizgi)}
