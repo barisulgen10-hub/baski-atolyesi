@@ -208,3 +208,4 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 #kart.orta.reklam{height:fit-content}.rekalan{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;height:150px;border-radius:18px;color:#fff;padding:12px}.rekalan strong{font-size:24px;line-height:1.1}.reksure{height:8px;border-radius:4px;background:#DCE4ED;overflow:hidden}.reksure u{display:block;height:100%;background:#F0A233;transform-origin:0 0;animation:reksure linear both}@keyframes reksure{from{transform:scaleX(0)}}#kart.reklam small{text-align:center;font-size:14px;color:#4A5B70}
 .fxyazi.elm{background:#2F86BD;color:#fff}.fxpara.elm{border-radius:3px;background:linear-gradient(135deg,#BFE6F7 45%,#3B9FD6 45%)}
 #kart .eltus+.gec{margin:10px 0 0}#kart .eltus+table{margin-top:10px}
+#kart .yanad{display:flex;align-items:center;gap:10px;margin:10px 0}#kart .yanad input{flex:1;min-width:0;width:auto;margin:0}

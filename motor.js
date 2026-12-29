@@ -187,11 +187,11 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (fil && S.t - (S.filT ?? -99) > 30) { S.filT = S.t; return { tip: 'filyok', kim: bakan(S, yi) }; } return null;
   }
   /* Ara ödüller: kaçıncı teslimatta ne gelir. esya: süs, giy: yeni kıyafet, ozel: iki kat ödeyen özel müşteri */
-  const ODUL = [{ is: 5, esya: 'hali' }, { is: 15, giy: 1 }, { is: 30, ozel: ['Belediye Kültür Evi', 'isimlik'] }, { is: 50, esya: 'kahve' }, { is: 80, giy: 1 }, { is: 120, ozel: ['Oyuncak Müzesi', 'figur'] }, { is: 180, esya: 'kupa' }, { is: 250, ozel: ['Üniversite Atölyesi', 'aparat'] }, { is: 330, giy: 1 }];
+  const ODUL = [{ is: 5, esya: 'hali' }, { is: 15, giz: 1 }, { is: 30, ozel: [['Belediye Kültür Evi', 'Halk Kütüphanesi', 'Gençlik Merkezi'], 'isimlik'] }, { is: 50, esya: 'kahve' }, { is: 80, giz: 1 }, { is: 120, ozel: [['Oyuncak Müzesi', 'Masal Kahvesi', 'Maket Kulübü'], 'figur'] }, { is: 180, esya: 'kupa' }, { is: 250, ozel: [['Üniversite Atölyesi', 'Meslek Lisesi', 'Robot Takımı'], 'aparat'] }, { is: 330, giz: 1 }];
   function odulVer(S) {
     const n = S.odul, a = ODUL[n]; if (!a || S.bitenIs < a.is) return null; S.odul++; S.odulBekle = { n };
     if (a.esya) { if (S.esya[a.esya]) S.odulBekle.para = true; S.esya[a.esya] = true; }
-    if (a.ozel) { const o = ozel(S, a.ozel[1], { kisi: a.ozel[0], fark: 1, soz: 'Bu iş bizim için önemli. Ücretin iki katını ödüyoruz.' }); S.sip.push(o); S.odulBekle.tl = o.ucret; }
+    if (a.ozel) { const o = ozel(S, a.ozel[1], { kisi: sec(a.ozel[0]), fark: 1, soz: 'Bu iş bizim için önemli. Ücretin iki katını ödüyoruz.' }); S.sip.push(o); S.odulBekle.tl = o.ucret; S.odulBekle.kisi = o.kisi; }
     return { tip: 'odul', n };
   }
   const maasi = S => zorlukAyar(S).maas;
@@ -224,7 +224,8 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
       for (const o of [...S.sip, ...(S.cagri ? [S.cagri.o] : [])]) { yeni(o); o.teslim = Math.max(o.teslim || 0, teslimSuresi(S, o)); }
       for (const y of S.yaz) { let b = S.t; for (const q of [y.is, ...y.sira]) if (q) { const k = yeni(q.o); q.sure *= k; if (q === y.is) q.kalan *= k; b += q === y.is ? q.kalan : q.sure; q.o.son = Math.max(q.o.son || 0, b + 10); } }
     }
-    if (S.oto == null) S.oto = true; if (S.odul == null) { S.odul = 0; while (ODUL[S.odul] && S.bitenIs >= ODUL[S.odul].is) { const a = ODUL[S.odul++]; if (a.esya) S.esya[a.esya] = true; } }   // eski kayıtta geçilmiş ödüller sessizce verilir
+    if (S.oto == null) S.oto = true; if (S.odul == null) { S.odul = 0; while (ODUL[S.odul] && S.bitenIs >= ODUL[S.odul].is) { const a = ODUL[S.odul++]; if (a.esya) S.esya[a.esya] = true; } }
+    if (!S.giz) { S.giz = []; S.gizBorc = ODUL.slice(0, S.odul).filter(a => a.giz).length; }   // sürpriz gelmeden önceki kayıt: hak edilenler sırayla verilir. Eski kayıtta geçilmiş ödüller sessizce verilir
     S.maas = S.maas || 0; for (const d of [S.hafta, S.ay, S.top]) d.maas = d.maas || 0;
     if (!ZORLUK[S.zorluk]) S.zorluk = 'orta';
     if (S.sorunT == null) S.sorunT = S.bozT = -99;
