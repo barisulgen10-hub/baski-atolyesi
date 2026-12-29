@@ -61,7 +61,7 @@
     { id: 'nermin3', kim: 'nermin', kos: S => S.yaz.length >= 7, y: () => 'Köşedeki manav boşalıyor evladım. Sahibi benim eski komşum, konuştum, sana ucuza bırakacak. O dükkân sana çok yakışır.', sec: [
       ['Hakkını ödeyemem', S => { S.indirim = 10000; }, 'Açılışta çaylar benden, baştan söyleyeyim.', 'İlk mağazanın bedeli 10.000 TL düştü.']] },
   ];
-  const BUL = Object.fromEntries(SAHNE.map(s => [s.id, s])), ARA = 40;   // iki sahne arasında en az bu kadar oyun saati
+  const BUL = Object.fromEntries(SAHNE.map(s => [s.id, s])), ARA = 22;   // iki sahne arasında en az bu kadar oyun saati
   const kisi = (S, k) => k === 'cem' || k === 'sevgili' ? { ...S.kisi[0], ad: S.calisan[0], kim: S.kisi[0].rol, ust: '#F1F4F7', on: '#235691', tur: 'onluk' } : KISI[k];
   function tamamla(S) { S.hik = S.hik || { gor: {}, isler: {}, bit: {}, bekle: null, son: S.t }; S.kisi.forEach((k, i) => { if (!k.ten) Object.assign(k, K.kisilik(S.calisan[i], k.kadin)); }); return S; }
 
@@ -89,7 +89,7 @@
     }
     if (S.bitenIs >= 3 && (!S.gorev || S.gorev.no !== no)) gorevKur(S);
     for (const id in H.isler) if (H.isler[id] === 'acik' && !S.sip.some(o => o.hik === id) && !S.yaz.some(y => [y.is, ...y.sira].some(q => q && q.o.hik === id))) H.isler[id] = 'kacti';
-    if (!H.bekle && S.t - H.son >= (S.bitenIs < 5 ? 10 : ARA) && M.saat(S) >= 9.5 && M.saat(S) < 21) {
+    if (!H.bekle && S.t - H.son >= (S.bitenIs < 5 ? 7 : ARA) && M.saat(S) >= 9.5 && M.saat(S) < 21) {
       const s = SAHNE.find(s => !(s.id in H.gor) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); }
     }
     return yeni;
