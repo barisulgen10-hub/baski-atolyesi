@@ -192,3 +192,10 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 /* Makine yazıları küçük ve saydam: arkası görünür. Sorun olan belirgin kalır. */
 #etiketler [data-is=makine] span{font-size:10.5px;line-height:1.15;font-weight:600;padding:2px 6px;border-radius:9px;background:rgba(22,36,58,.6)}#etiketler [data-is=makine] span:has(svg){gap:4px;padding:2px 6px 2px 4px;border-radius:9px}#etiketler [data-is=makine] svg{width:12px;height:12px}
 #etiketler [data-is=makine].bos span{background:rgba(255,255,255,.62)}#etiketler [data-is=makine].bitti span{background:rgba(27,122,67,.78)}#etiketler [data-is=makine].sorun span{background:var(--tur)}
+/* Kıyafet dolabı */
+#kart .dolap button{width:88px;padding:6px 4px 7px;display:flex;flex-direction:column;align-items:center;text-align:center;font-size:13px;line-height:1.15}#kart .dolap img{width:60px;height:84px;margin-bottom:3px}#kart .dolap small{font-size:12px;margin-top:auto}#kart .dolap [disabled]{opacity:.55}#kart .dolap [disabled] img{filter:brightness(0) opacity(.35)}
+/* İpucu tuşu ve ana menüdeki ipucu listesi */
+#kart.orta:not(.odul){height:316px}#kart.orta .dugme{flex:none;margin:0}
+.anahtar[aria-checked=false] i{background:#8593A5}.anahtar[aria-checked=false] i::after{right:auto;left:3px}
+#menu:has(.iplist) #kapak{display:none}#menuic:has(.iplist){flex:1;min-height:0;margin-top:14px;align-items:center}.iplist{flex:1;min-height:0;width:min(100%,320px);overflow-y:auto;border-radius:22px;background:#fff;color:#16243A;-webkit-overflow-scrolling:touch}
+.iplist>*{display:flex;flex-direction:column;width:100%;margin:0;padding:11px 14px;border-bottom:1px solid #D9E1EA;text-align:left;font-size:14px;line-height:1.35;font-weight:400;color:#46566B}.iplist>:last-child{border:0}.iplist .anahtar{flex-direction:row;gap:12px}.iplist .anahtar span{flex:1}.iplist .anahtar i{flex:none}.iplist b{display:block;font-size:16px;font-weight:600;color:#16243A}

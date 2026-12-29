@@ -181,7 +181,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
      Bekleyen siparişlerden en uygun olanı kendisi başlatır. Hikaye siparişlerini oyuncuya bırakır. */
   function isciBaslat(S, yi) {
     const y = S.yaz[yi]; let en = null, fil = false;
-    for (const o of S.sip) if (!o.hik && !o.veresiye && yapabilir(o, y)) {
+    for (const o of S.sip) if (o.id !== S.elde && !o.hik && !o.veresiye && yapabilir(o, y)) {
       const f = varsayilanFil(S, o); if (S.fil[f] < o.gram) { fil = true; continue; }
       for (const h of o.zor >= 16 ? ['yavas', 'normal', 'hizli'] : ['normal', 'hizli']) { const c = hesap(S, o, y, h, f); if (c.gec) continue; const d = c.kar / c.sure * (o.acele ? 1.5 : 1); if (!en || d > en.d) en = { d, o, h, f }; break; }
     }
@@ -348,14 +348,15 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
         S.kasa += tl; isle(S, 'gelir', tl); isle(S, 'filament', filBedel(is)); isle(S, 'is', 1); isle(S, 'adet', o.adet || 1); isle(S, 'gram', o.gram); if (gec) isle(S, 'gec', 1); S.kazanc += tl; S.bitenIs++; S.gecmis.push(!gec); if (S.gecmis.length > 12) S.gecmis.shift();
         if (o.marka) { const d = gec ? S.gec : S.marka; d[o.marka] = (d[o.marka] || 0) + 1; if (!S.arama) aramaKur(S); } if (S.bitenIs === PROMO) ol.push({ tip: 'promo' });
         S.puan = Math.max(1, Math.min(5, S.puan + (gec ? -.2 : HIZLAR[is.hiz].puan * (5.2 - S.puan) / 2 * ((etkin(S) || {}).puan || 1))));
-        ol.push({ tip: 'bitti', yi, tl, gec, o, bahsis: ek > 0 && !gec }); siradaki(S, y); { const e = odulVer(S); if (e) ol.push(e); }
+        ol.push({ tip: 'bitti', yi, tl, gec, o, bahsis: ek > 0 && !gec }); if (S.otoBakim && y.saat > 100 && S.kasa > BAKIM + 700) { bakim(S, yi); ol.push({ tip: 'bakim', yi }); } siradaki(S, y); { const e = odulVer(S); if (e) ol.push(e); }
       }
     });
     if (S.cagri && S.t > S.cagri.t + 4) { ol.push({ tip: 'kacti', marka: S.cagri.o.marka }); S.cagri = null; }
     if (S.arama && !S.cagri && S.t >= S.arama && saat(S) >= 10 && saat(S) < 19 && rnd() < dt * .3) {
       const kim = arayanSec(S); if (kim) { S.cagri = { t: S.t, o: siparis(S, 'promo', false, kim) }; ol.push({ tip: 'cagri', marka: kim }); aramaKur(S); }
     }
-    const once = S.sip.length; S.sip = S.sip.filter(o => o.son > S.t); if (S.sip.length < once) ol.push({ tip: 'gitti' });
+    const once = S.sip.length; S.sip = S.sip.filter(o => o.son > S.t || o.id === S.elde);   // elde: oyuncunun o an baktığı sipariş, kaçmaz ve ekip almaz
+    if (S.sip.length < once) ol.push({ tip: 'gitti' });
     if (S.t % 24 >= 9 && (S.t - dt) % 24 < 9) { if (S.geceIs[0] || S.geceIs[1]) ol.push({ tip: 'sabah', gelen: S.geceIs[0], konan: S.geceIs[1] }); S.geceIs = [0, 0]; }
     {   // sipariş gece de gelir, gündüzün yarısı kadar
       const n = S.yaz.length, bos = S.yaz.filter(y => !y.is).length, renk = S.yaz.some(y => MODELLER[y.m].renkli), buyuk = S.yaz.some(y => MODELLER[y.m].buyuk);
