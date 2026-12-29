@@ -109,6 +109,12 @@
     { id: 'serkan1', kim: 'serkan', kos: S => esik(S, 'rakip', 14, 10), y: () => 'Karşıya Turbo Baskı’yı açtım, haberin olsun. Gramı 1 liradan basıyorum. Kapatmaya karar verirsen makineni ikinci el alırım, düşün.', sec: [
       ['Ben de kampanya yaparım', S => etki(S, 6, { lam: 1.8, fark: -.2 }), 'Hah, bak sen. Görelim kim dayanıyor.', '6 gün boyunca %20 indirim var ama çok daha fazla sipariş gelecek.'],
       ['Kalitemle yarışırım', S => etki(S, 6, { lam: .8, puan: 3 }), 'Kalite mi? Millet ucuza bakar kardeşim.', '6 gün boyunca daha az sipariş gelecek, ama zamanında teslim puanını 3 kat artıracak.']] },
+    { id: 'vekil1', kim: 'sevgili', hemen: true, kos: S => M.gun(S) >= M.VEKIL_GUN && sevgili(S), y: () => 'Günlerdir başını siparişlerden kaldıramadın. Bundan sonra siparişleri ben alayım, makineye de ben koyayım. Sen işi büyütmeye bak, olur mu?', sec: [
+      ['Süper, siparişler sende', S => { S.vekil.var = S.vekil.acik = true; }, 'Anlaştık! Defteri bana ver, sen büyük işleri düşün.', 'Sıradan siparişleri makineye artık kendisi koyacak. Marka, zor ve özel işler sana kalır.'],
+      ['Şimdilik ben bakayım', S => { S.vekil.var = true; }, 'Peki. Yorulursan bana söyle, defter hazır.', 'Fikrini değiştirirsen Siparişler sayfasından açabilirsin.']] },
+    { id: 'vekil2', kim: 'cem', hemen: true, kos: S => M.gun(S) >= M.VEKIL_GUN && !sevgili(S), y: () => 'Usta, siparişlerin nasıl alındığını artık öğrendim. İstersen sıradan işleri ben alıp makineye koyayım, sen işi büyütmeye bak.', sec: [
+      ['Süper, siparişler sende', S => { S.vekil.var = S.vekil.acik = true; }, 'Sağ ol usta! Defter bende, gözün arkada kalmasın.', 'Sıradan siparişleri makineye artık kendisi koyacak. Marka, zor ve özel işler sana kalır.'],
+      ['Şimdilik ben bakayım', S => { S.vekil.var = true; }, 'Tamam usta. Ne zaman istersen söyle.', 'Fikrini değiştirirsen Siparişler sayfasından açabilirsin.']] },
     { id: 'cem1', kim: 'cem', kos: S => S.yaz.length >= 2 && !sevgili(S), y: () => 'Usta, sorun çıkmasın diye her makineye kontrol listesi hazırladım. Akşamları da kalıp bakarım. Karşılığında ufak bir prim olur mu?', sec: [
       ['Al sana 1.000 TL prim', S => { M.ode(S, -1000, 'maas'); S.prim = S.t + 28 * 24; }, 'Sağ ol usta! Bu makineler artık bana emanet.', '−1.000 TL. 4 hafta boyunca yarı yarıya az sorun çıkacak.', S => S.kasa >= 1000],
       ['Şimdilik olmaz', () => { }, 'Anladım usta. Ben yine elimden geleni yaparım.', 'Bir şey değişmedi.']] },
@@ -262,6 +268,7 @@
     }
     if (S.bitenIs >= 3 && (!S.gorev || S.gorev.no !== no)) gorevKur(S);
     for (const id in H.isler) if (H.isler[id] === 'acik' && !S.sip.some(o => o.hik === id) && !S.yaz.some(y => [y.is, ...y.sira].some(q => q && q.o.hik === id))) H.isler[id] = 'kacti';
+    if (!H.bekle && M.saat(S) >= 9.5 && M.saat(S) < 21) { const s = SAHNE.find(s => s.hemen && !(s.id in H.gor) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); } }   // günü gelen teklif, diğer sahnelerin arasını beklemez
     if (!H.bekle && S.t - H.son >= (S.bitenIs < 5 ? 10 : ARA) && M.saat(S) >= 9.5 && M.saat(S) < 21) {
       const s = SAHNE.find(s => !(s.id in H.gor) && gelir(S, s.kim) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); }
     }

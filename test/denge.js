@@ -6,8 +6,9 @@ function oyna(tohum, tarz) {
   M.tohum(rng(tohum)); const S = H.tamamla(M.yeni(process.argv[4])), ilkKasa = S.kasa, iz = {}; let promo = 0, sahne = 0, gorev = 0,  arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0; const E = L.hesap(), HARCA = +process.argv[7] || 0, elK = {}, el = (k, n) => { elK[k] = (elK[k] || 0) + n; };   // 7. değer: 1 ise kazandığı elması harcar
   const not = k => { iz[k] = iz[k] || [M.gun(S), S.bitenIs, Math.round(sn / 6) / 10]; };
   const ARA = +process.argv[6] || 1; let sonBak = 0;   // 6. değer: oyuncu kaç oyun saatinde bir bakıyor (insan gibi)
+  const VEKIL = +process.argv[8] || 0;   // 8. değer 1 ise 10. günden sonra sıradan siparişleri arkadaşı alır, oyuncu sadece kalanlara bakar
   while (S.t < 24 * 250) {
-    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2) / M.TEMPO; for (const e of H.tik(S, ol)) if (e.tip === 'gorev') { gorev++; el('gorev', L.ver(E, L.KAZAN.gorev)); } else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, u[Math.floor(tohum % 7 / 7 * u.length)]); } enaz = Math.min(enaz, S.kasa);
+    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2) / M.TEMPO; for (const e of H.tik(S, ol)) if (e.tip === 'gorev') { gorev++; el('gorev', L.ver(E, L.KAZAN.gorev)); } else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, /^vekil/.test(e.id) ? 1 - Math.min(1, VEKIL) : u[Math.floor(tohum % 7 / 7 * u.length)]); if (VEKIL && S.vekil.acik) S.vekil.tarz = process.argv[9] || 'acele'; } enaz = Math.min(enaz, S.kasa);
     for (const e of ol) if (e.tip === 'bitti') for (const [k, n] of L.teslim(E, S, e)) el(k, n); el('ilk', L.ilkler(E, S).length * L.KAZAN.ilk);
     if (HARCA) {
       S.guc = E.guc; for (const k of ['fil', 'sira']) if (!E.guc[k] && L.harca(E, L.GUC[k][1])) E.guc[k] = 1;
@@ -19,12 +20,13 @@ function oyna(tohum, tarz) {
     S.yaz.forEach((y, i) => {
       if (y.is && y.sira.length >= 1) return;
       let en = null;
-      for (const o of S.sip) if (M.yapabilir(o, y)) for (const h of tarz === 'akilli' ? [o.acele || o.saat < 5 ? 'hizli' : o.zor >= 16 || S.sip.length < 3 ? 'yavas' : 'normal'] : [tarz]) {
+      for (const o of S.sip) if (M.yapabilir(o, y) && !(S.vekil.acik && M.vekilAlir(S, o))) for (const h of tarz === 'akilli' ? [o.acele || o.saat < 5 ? 'hizli' : o.zor >= 16 || S.sip.length < 3 ? 'yavas' : 'normal'] : [tarz]) {
         const f = M.varsayilanFil(S, o), c = M.hesap(S, o, y, h, f); if (c.gec) continue;
         const d = (c.sans / 100 * c.gelir - c.filTL / (c.sans / 100)) / (c.sure / (c.sans / 100)); if (!en || d > en.d) en = { d, o, h, f };
       }
       if (en) { if (S.fil[en.f] < en.o.gram) M.filamentAl(S, en.f, Math.ceil(en.o.gram / 1000)); if (!M.basla(S, en.o.id, i, en.h, en.f)) tikla++; }
     });
+    if (S.vekil.acik) for (const [f, g] of [['esun', 1200], ['filameon', 600]]) if (S.fil[f] < g && S.kasa > 1000 && (f === 'esun' || S.vekil.eksik === 'PETG')) M.filamentAl(S, f, 1); if (S.vekil.acik && S.vekil.eksik === 'TPU' && S.kasa > 3000) M.filamentAl(S, 'tpu', 1);
     const n = S.yaz.length; if (+process.argv[5] && n >= M.EKIP.makine * M.isci(S) - 1 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) M.iseAl(S, H.aday(S));
     if (n >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; }  // mağaza
     if (n >= M.ALAN[S.alan].yer) { if (S.alan < 2 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }

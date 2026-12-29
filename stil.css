@@ -209,3 +209,6 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 .fxyazi.elm{background:#2F86BD;color:#fff}.fxpara.elm{border-radius:3px;background:linear-gradient(135deg,#BFE6F7 45%,#3B9FD6 45%)}
 #kart .eltus+.gec{margin:10px 0 0}#kart .eltus+table{margin-top:10px}
 #kart .yanad{display:flex;align-items:center;gap:10px;margin:10px 0}#kart .yanad input{flex:1;min-width:0;width:auto;margin:0}
+.vekil{display:block;width:100%;min-height:44px;padding:8px 34px 9px 13px;margin-bottom:8px;border:0;border-radius:14px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 4l6 6-6 6' fill='none' stroke='%23235691' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/18px;color:var(--koyu);text-align:left;font-size:15px;line-height:1.25}
+.vekil b{display:block;font-weight:700}.vekil small{font-size:13px;color:#4A5B70}.vekil.acik{background-color:#CFE2F6}.vekil.eksik{background-color:#FBE0B5}.vekil.eksik small{color:#7A4200;font-weight:600}
+#kart .dugme+table{margin-top:12px}#kart .dugme+.kucukbas{margin-top:14px}
