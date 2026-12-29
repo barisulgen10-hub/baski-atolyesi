@@ -39,7 +39,7 @@ function oyna(tohum, tarz) {
     }
     if (FAR && S.yaz.length < 8) F.sor(S, 'yazici', ALIS[S.yaz.length - 1]);
     if (+process.argv[12] && S.yaz.length > 1) { const c = F.sor(S, 'donanim'); if (c.k === 'al') { const k = Object.keys(M.DONANIM).find(k => c.y.includes(M.DONANIM[k].ad)); if (!M.donanimAl(S, k)) not('ekipman ' + Object.keys(S.donanim).length); } }   // 12. değer: 1 ise Faruk al deyince ekipman alır
-    const n = S.yaz.length; if (+process.argv[5] && n >= M.EKIP.makine * M.isci(S) - 1 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) M.iseAl(S, H.aday(S));
+    const n = S.yaz.length; if (+process.argv[5] && n >= M.EKIP.makine * M.isci(S) - 1 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) { if (!M.iseAl(S, H.aday(S)) && process.argv[13]) M.vazifeVer(S, M.isci(S) - 1, process.argv[13]); }   // 13. değer: işe alınanın görevi
     if (n >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; }  // mağaza
     if (n >= M.ALAN[S.alan].yer) { if (S.alan < 2 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }
     else if (n < 8 && S.kasa >= M.yaziciFiyat(S, ALIS[n - 1]) + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }

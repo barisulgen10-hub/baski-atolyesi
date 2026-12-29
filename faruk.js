@@ -111,11 +111,20 @@
     return { k: 'al', y: `Al, kanka, yerin dolmuş. ${a.yer} makinelik olursun. Kira günde ${tl(a.kira)}, bir makine onu çıkarır.`, git: ['Yerimi büyüteyim', 'ipsek', 'buyume'] };
   }
   function calisan(S) {
-    const n = M.isci(S), once = (n - 1) * M.EKIP.makine, acik = S.yaz.length - once;
+    const n = M.isci(S), once = M.makineci(S) * M.EKIP.makine, acik = S.yaz.length - once;
     if (n >= M.EKIP.yer[S.alan]) return { k: 'alma', y: S.alan < 3 ? 'Bu alana bir kişi daha sığmaz, birbirinize çarparsınız. Önce yerini büyüt.' : 'Ekibin tamam, kanka. Bir kişi daha gelse çay yetmez.' };
     if (acik < 3) return { k: 'bekle', y: `Erken, kanka. Haftada ${tl(M.maasi(S))} maaş alacak, bakacağı makine ${acik < 1 ? 'yok' : acik === 1 ? 'bir tane' : 'iki tane'}. Bakacağı makine en az üç olunca al.` };
     if (S.kasa < M.EKIP.bedel + M.maasi(S)) return { k: 'bekle', y: `Lazım sana biri ama kasan dar. ${tl(M.EKIP.bedel + M.maasi(S))} olsun, ilk maaşı da çıkar.` };
-    return { k: 'al', y: `Al, kanka. ${acik >= 4 ? 'Dört' : 'Üç'} makineye bakar, sorunu çözer, sen de rahat edersin. Yanında biri olunca işler de %${M.EKIP.hiz * 100} erken biter.`, git: ['Çalışanlara git', 'calisan'] };
+    return { k: 'al', y: `Al, kanka. ${acik >= 4 ? 'Dört' : 'Üç'} makineye baksın, sorunu çözsün, sen de rahat et. İşler de %${M.EKIP.hiz * 100} erken biter. Başka görev de verebilirsin.`, git: ['Çalışanlara git', 'calisan'] };
+  }
+  /* Çalışana hangi görev: i. kişi için, ötekilerin yaptığı işi tekrar önermez */
+  function vazife(S, i) {
+    const bosta = v => { const g = M.gorevli(S, v); return !g || g === +i; }, ad = S.calisan[i], mk = M.makineci(S) - (M.vazife(S, +i) === 'makine' ? 1 : 0), kalan = S.yaz.length - mk * M.EKIP.makine;
+    if (kalan >= 3) return { k: 'yap', y: `${ad} makinelere baksın, kanka. ${kalan} makineye bakan yok, orada hem sorun çözer hem işi hızlandırır.` };
+    if (bosta('siparis') && !S.vekil.acik) return { k: 'yap', y: `${ad} siparişleri alsın. Sen başka şeyle uğraşırken makineler boş kalmaz, kanka.` };
+    if (bosta('malzeme')) return { k: 'yap', y: `${ad} malzemeye baksın. Filament hiç bitmez, bakım da aksamaz.` };
+    if (bosta('paket')) return { k: 'yap', y: `${ad} paketlesin. Bahşiş gelir, puanın da yükselir.` };
+    return { k: 'yap', y: `${ad} makinelere baksın, kanka. Öteki işlerin hepsinde biri var.` };
   }
   /* Ekipman: önce para kazandıranlar, sonra dert azaltanlar. İkinci makineden önce hiçbirini önermez. */
   function donanim(S) {
@@ -169,7 +178,7 @@
   const sohbet = S => ({ k: '', y: LAF[S.faruk.laf++ % LAF.length] });
   const KONU = [['makine', 'Yazıcı alayım mı?'], ['filament', 'Filament alayım mı?'], ['hangi', 'Hangi işi basayım?'], ['yer', 'Yerimi büyüteyim mi?'], ['calisan', 'Çalışan alayım mı?'], ['donanim', 'Ne ekipman alayım?'], ['kredi', 'Kredi çekeyim mi?'], ['elmas', 'Elmasla ne alayım?'], ['sus', 'Süs eşyası alayım mı?'], ['gidis', 'Nasıl gidiyorum?'], ['sohbet', 'Ne var ne yok?']];
   const selam = S => { const s = M.saat(S), a = S.ben?.ad && S.ben.ad !== 'Patron' ? S.ben.ad : 'kanka'; return s >= 21 || s < 6 ? `Bu saatte ayakta mısın, ${a}? Ben de makine bekliyorum. Söyle.` : s < 12 ? `Günaydın, ${a}! Çay yeni demlendi. Ne soracaksın?` : `Hoş geldin, ${a}. Otur şöyle, dökül bakalım.`; };
-  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, yazici, siparis, elmas, kredi, donanim }[konu](S, a, b); }
+  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, yazici, siparis, elmas, kredi, donanim, vazife }[konu](S, a, b); }
 
   const api = { KARAR, KONU, selam, sor, yaziciFirsat, filFirsat, enIyiFil, daha, hafta };
   if (node) module.exports = api; else kok.Faruk = api;

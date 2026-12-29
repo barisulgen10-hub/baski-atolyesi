@@ -564,9 +564,9 @@
     nokta(x, y, z) { return this.g.p(x, y, z); }
 
     /* Çalışanlar: oyuna etkisi yok, sadece olanı canlandırır. */
-    gorev(S, i, tur) {
+    gorev(S, i, tur, kim) {
       if (tur === 'al') this.bitti[i] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
-      const n = tur === 'bak' || tur === 'koy' ? M.bakan(S, i) : M.hangiIsci(S, i), kisi = this.npc[n]; if (!kisi) return;
+      const n = kim ?? (tur === 'bak' || tur === 'koy' ? M.bakan(S, i) : tur === 'al' && M.gorevli(S, 'paket') || M.hangiIsci(S, i)), kisi = this.npc[n]; if (!kisi) return;
       if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i, tur });
     }
     yuru(S, dt) {
