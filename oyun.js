@@ -9,7 +9,7 @@
   const zorluk = o => o.zor >= 16 ? 'zor' : o.zor ? 'normal' : 'kolay';
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${o.ad}` : o.ad;
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '1.4', TARIH = '29 Aralık 2026, 15:30';   // surumle.sh yazar
+  const SURUM = '1.5', TARIH = '29 Aralık 2026, 15:34';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -27,7 +27,7 @@
   const gecerli = k => k && k.v === 1 && Array.isArray(k.yaz) && k.yaz.length ? k : null;
   const kayit = { devam: gecerli(oku('devam')), yedek: gecerli(oku('yedek')) };
   const ayar = Object.assign({ ses: true, uyari: false, zorluk: 'orta' }, oku('ayar'));
-  if (ayar.tus == null) ayar.tus = ayar.ses; if (!M.ZORLUK[ayar.zorluk]) ayar.zorluk = 'orta';
+  if (ayar.tus == null) ayar.tus = ayar.ses; if (typeof ayar.muzik !== 'number') ayar.muzik = ayar.ses ? 30 : 0; if (!M.ZORLUK[ayar.zorluk]) ayar.zorluk = 'orta';
   let bulut = null, kirli = new Set(), yaziyor = false;
   function kaydet(yuva = 'devam') { if (!S) return; S.zaman = Date.now(); const k = JSON.parse(JSON.stringify(S)); kayit[yuva] = k; yaz(yuva, k); kirli.add(yuva); }
   async function bulutaYaz() {
@@ -54,7 +54,26 @@
   const nota = (f, t = 0, u = .12, v = .08, tip = 'triangle', tus) => { if (!ses || !(tus ? ayar.tus : ayar.ses)) return; const o = ses.createOscillator(), g = ses.createGain(), a = ses.currentTime + t; o.type = tip; o.frequency.value = f; g.gain.setValueAtTime(v, a); g.gain.exponentialRampToValueAtTime(.0008, a + u); o.connect(g).connect(ses.destination); o.start(a); o.stop(a + u); };
   const SES = { tik: () => nota(520, 0, .05, .06, 'triangle', true), para: () => { nota(784); nota(1047, .09, .2); }, sorun: () => { nota(330, 0, .16, .1); nota(262, .16, .24, .1); }, yeni: () => nota(660, 0, .1, .04), zil: () => { for (const t of [0, .5]) for (let i = 0; i < 6; i++) nota(i % 2 ? 960 : 800, t + i * .06, .07, .07, 'square'); }, zafer: () => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, i * .13, .35, .1)) };
   const titre = p => { try { navigator.vibrate && ayar.ses && navigator.vibrate(p); } catch { } };
-  addEventListener('pointerdown', () => { basili = true; try { ses = ses || new (window.AudioContext || window.webkitAudioContext)(); ses.state === 'suspended' && ses.resume(); } catch { } }, true);
+  /* Müzik: ilk dokunuşta başlar, arka plana geçince susar. Düzey 0-100. */
+  let muzik = null, muzikAc = false;
+  const muzikDuzey = () => ayar.muzik / 100 * .6;
+  async function muzikBasla() {
+    if (!ses || muzikAc || !ayar.muzik) return; muzikAc = true;
+    try {
+      const d = await window.Muzik.hazirla(), b = ses.createBuffer(1, d.length, window.Muzik.HZ), k = ses.createBufferSource(), g = ses.createGain(); b.getChannelData(0).set(d); k.buffer = b; k.loop = true;
+      g.gain.setValueAtTime(.0001, ses.currentTime); g.gain.linearRampToValueAtTime(muzikDuzey(), ses.currentTime + 2.5); k.connect(g).connect(ses.destination); k.start(); muzik = g;
+    } catch { muzikAc = false; }
+  }
+  const sesAc = () => { try { ses = ses || new (window.AudioContext || window.webkitAudioContext)(); if (ses.state !== 'running') ses.resume()?.catch?.(() => { }); muzikBasla(); } catch { } };
+  const muzikSatir = c => `<label class="sesayar ${c}">${ik('nota')}<span>Müzik</span><input type="range" data-ayar="muzik" min="0" max="100" step="5" value="${ayar.muzik}" style="--d:${ayar.muzik}%" aria-label="Müzik sesi"><small>${ayar.muzik ? '%' + ayar.muzik : 'Kapalı'}</small></label>`;
+  addEventListener('input', e => {
+    const r = e.target; if (r.dataset?.ayar !== 'muzik') return; ayar.muzik = +r.value; yaz('ayar', ayar); r.style.setProperty('--d', r.value + '%'); r.nextElementSibling.textContent = ayar.muzik ? '%' + ayar.muzik : 'Kapalı';
+    if (muzik) { muzik.gain.cancelScheduledValues(ses.currentTime); muzik.gain.setTargetAtTime(muzikDuzey(), ses.currentTime, .05); } else sesAc();
+  });
+  addEventListener('visibilitychange', () => { if (!ses) return; if (document.hidden) ses.suspend()?.catch?.(() => { }); else ses.resume()?.catch?.(() => { }); });
+  if (ayar.muzik) setTimeout(() => window.Muzik?.hazirla(), 300);
+  addEventListener('pointerdown', () => { basili = true; sesAc(); }, true);
+  for (const e of ['touchend', 'click']) addEventListener(e, () => { if (!ses || ses.state !== 'running') sesAc(); }, true);
   for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { basili = false; }, 60), true);
 
   function haber(m, iyi) { const p = document.createElement('p'); p.textContent = m; if (iyi) p.className = 'iyi'; $('haber').append(p); while ($('haber').children.length > 1) $('haber').firstChild.remove(); setTimeout(() => p.remove(), 2600); }
@@ -159,7 +178,7 @@
       return bas(esc(o.marka), 'Telefonda, eski müşterin') + `<p class="soz">“${z >= g ? 'Geçen siparişi zamanında yetiştirmiştiniz, çok memnun kaldık.' : 'Geçen sefer geciktiniz ama bir şans daha verelim.'} ${o.adet} adet ${esc(o.ad)} lazım.”</p>` + satirlar([[`${o.tane} g × ${o.adet} adet`, sayi(o.gram) + ' g ' + o.tur + (o.renkli ? ', renkli' : '')], ['Kazanç', tl(o.ucret)], ['Teslim süresi', sure(o.teslim)]]) + `<button type="button" class="dugme" data-is="cagri-al">${ik('tamam')}Siparişi al</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="cagri-red">${ik('kapat')}Bu sefer alamam</button>`;
     },
     calisan: () => bas('Stajyerler', `Kişi başı haftada ${tl(M.maasi(S))}`) + `<label>1. stajyerin adı<input id="ad0" maxlength="12" autocomplete="off" value="${esc(S.calisan[0])}"></label>${M.isci(S) > 1 ? `<label>2. stajyerin adı<input id="ad1" maxlength="12" autocomplete="off" value="${esc(S.calisan[1])}"></label>` : '<p>2. ofisi açınca bir stajyer daha gelir.</p>'}<button type="button" class="dugme" data-is="adkaydet">${ik('tamam')}Kaydet</button>`,
-    menu: () => bas('Oyun durdu') + `<button type="button" class="dugme" data-is="kapat">${ik('oynat')}Devam et</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="yedekle">${ik('tamam')}Yedeğe kaydet</button><p style="margin:4px 0 8px">${kayit.yedek ? `Şu anki yedek: ${M.gun(kayit.yedek)}. gün, ${tl(kayit.yedek.kasa)}. Üstüne yazılır.` : 'Henüz yedeğin yok.'}</p><button type="button" class="dugme ikinci" data-is="ses" role="switch" aria-checked="${ayar.ses}">${ik('nota')}Oyun sesi ${ayar.ses ? 'açık' : 'kapalı'}</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="tus" role="switch" aria-checked="${ayar.tus}">${ik('nota')}Buton sesi ${ayar.tus ? 'açık' : 'kapalı'}</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="zorluk">${ik('yildiz')}Zorluk: ${M.ZORLUK[S.zorluk].ad}</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="anamenu">${ik('geri')}Ana menü</button>`,
+    menu: () => bas('Oyun durdu') + `<button type="button" class="dugme" data-is="kapat">${ik('oynat')}Devam et</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="yedekle">${ik('tamam')}Yedeğe kaydet</button><p style="margin:4px 0 8px">${kayit.yedek ? `Şu anki yedek: ${M.gun(kayit.yedek)}. gün, ${tl(kayit.yedek.kasa)}. Üstüne yazılır.` : 'Henüz yedeğin yok.'}</p><button type="button" class="dugme ikinci" data-is="ses" role="switch" aria-checked="${ayar.ses}">${ik('nota')}Oyun sesi ${ayar.ses ? 'açık' : 'kapalı'}</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="tus" role="switch" aria-checked="${ayar.tus}">${ik('nota')}Buton sesi ${ayar.tus ? 'açık' : 'kapalı'}</button>${muzikSatir('acik')}<button type="button" class="dugme ikinci" style="margin-top:8px" data-is="zorluk">${ik('yildiz')}Zorluk: ${M.ZORLUK[S.zorluk].ad}</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="anamenu">${ik('geri')}Ana menü</button>`,
     zafer: () => bas('İlk mağazan açıldı!') + `<p>Küçük bir odada tek yazıcıyla başladın, ${M.gun(S)}. günde mağaza sahibi oldun. Deneme sürümü burada bitiyor, istersen oynamaya devam et.</p>` + satirlar([['Teslim edilen sipariş', S.bitenIs], ['Toplam gelir', tl(S.kazanc)], ['Düzeltilen sorun', S.sorunSay], ['Bozulan baskı', S.bozulan], ['Müşteri puanı', ond(S.puan) + ' / 5']]) + `<button type="button" class="dugme" data-is="kapat">${ik('oynat')}Oynamaya devam et</button><button type="button" class="dugme ikinci" style="margin-top:8px" data-is="anamenu">${ik('geri')}Ana menü</button>`,
   };
   /* Hafta / ay sonu raporu */
@@ -198,7 +217,7 @@
       uyari: () => p('Bu oyunda sigorta, vergi ve şirket masrafları yok. Yazıcı ve filament fiyatları gerçek piyasadan alındı. Bastığın her gramı 3 TL’ye satarsın, elektrik faturası hafta sonunda gelir.') + p('Bu uyarı bir kez gösterilir.') + b('Anladım, başla', 'm-anladim', '', 'ilk'),
       yeni: () => p('Devam eden bir oyunun var. Yeni oyun onun yerine geçer.') + b('Yedekle ve başla', 'm-yedekle', '', 'ilk') + b('Yedeklemeden başla', 'm-yeni') + geri,
       kayit: () => b('Devam et', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"' + (kayit.devam ? '' : ' disabled')) + b('Yedek oyunu aç', 'm-ac', ozet(kayit.yedek), '', 'data-v="yedek"' + (kayit.yedek ? '' : ' disabled')) + geri,
-      ayar: () => b('Oyun sesi', 'm-ses', ayar.ses ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ses}"`) + b('Buton sesi', 'm-tus', ayar.tus ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.tus}"`) + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
+      ayar: () => b('Oyun sesi', 'm-ses', ayar.ses ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ses}"`) + b('Buton sesi', 'm-tus', ayar.tus ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.tus}"`) + muzikSatir('') + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
     };
     koy($('menuic'), E[menuSayfa]());
   }
@@ -274,5 +293,5 @@
   const baslat = d => { menuCiz(); if (d?.oyunda && kayit.devam) { $('acilis').hidden = true; ac(kayit.devam); } else acilis(); requestAnimationFrame(tur); };
   hot?.ready ? hot.ready(baslat) : baslat(hot?.data);
   document.fonts?.ready.then(() => { kapakBoy = ''; });
-  if (location.hostname === 'localhost' || location.protocol === 'file:') window.__oyun = { get S() { return S; }, ac, ilerle, ciz: () => cizHepsi(), M };
+  if (location.hostname === 'localhost' || location.protocol === 'file:') window.__oyun = { get S() { return S; }, get muzik() { return muzik && { duzey: muzik.gain.value, durum: ses.state }; }, ayar, ac, ilerle, ciz: () => cizHepsi(), M };
 })();

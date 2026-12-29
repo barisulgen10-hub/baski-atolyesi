@@ -4,9 +4,10 @@ Telefonda dikey oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html
 
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `cizim.js`: atölye çizimi
+- `muzik.js`: arka plan müziği (notalardan üretilir)
 - `oyun.js`: ekranlar, ses, kayıt
 - `stil.css`: görünüm
 - `surumle.sh`: yüklemeden önce sürüm tarihini yazar
-- `test/`: denemeler (`node test/ekran.js <klasör>`, `node test/bulut.js`, `node test/denge.js`)
+- `test/`: denemeler (`node test/ekran.js <klasör>`, `node test/bulut.js`, `node test/denge.js`, `node test/muzik.js`)
 
 Kayıt, oynanan telefonun tarayıcısında durur.
