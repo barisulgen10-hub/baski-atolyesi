@@ -16,7 +16,8 @@
     ['K2 Plus Combo', C, 72683, 4, 0.7, 1, 'kapali', 'gri'], ['P3C Combo', B, 72887, 2, 0.6, 1, 'kapali', 'mavi'],
     ['H2S Combo', B, 78358, 2, 0.65, 1, 'kapali', 'gri'], ['H2D Combo', B, 114312, 2, 0.55, 1, 'kapali', 'gri'],
     ['H2C Combo', B, 123516, 2, 0.5, 1, 'kapali', 'mavi'], ['H3C Combo', B, 160103, 1, 0.45, 1, 'kapali', 'mavi'],
-  ].map((m, i) => ({ id: i, ad: m[0], marka: m[1], fiyat: m[2], hata: m[3], sure: m[4], renkli: !!m[5], kasa: m[6], govde: m[7], gizli: /^Ender/.test(m[0]) }));   // gizli: mağazada satılmaz, sıra numarası eski kayıtlar için durur
+  ].map((m, i) => ({ id: i, ad: m[0], marka: m[1], fiyat: m[2], hata: m[3], sure: m[4], renkli: !!m[5], kasa: m[6], govde: m[7], buyuk: /^(A2L|K1 Max|K2 Pro|K2 Plus|H2S|H2D|H2C|H3C)/.test(m[0]), gizli: /^Ender/.test(m[0]) }));   // buyuk: tablası 30 cm ve üstü
+    // gizli: mağazada satılmaz, sıra numarası eski kayıtlar için durur
 
   // anahtar: ad, tür, kilo fiyatı (TL, Aralık 2026 piyasası), başarıya etkisi, süre çarpanı, ücrete ek pay
   const FILAMENT = Object.fromEntries([
@@ -192,7 +193,8 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   }
   const uygunFil = o => Object.keys(FILAMENT).filter(f => FILAMENT[f].tur === o.tur);
   const varsayilanFil = (S, o) => { const u = uygunFil(o), g = o.gram; const var_ = u.filter(f => S.fil[f] >= g), s = S.sonFil[o.tur]; return var_.includes(s) ? s : var_.sort((a, b) => FILAMENT[a].fiyat - FILAMENT[b].fiyat)[0] || s || ILK_FIL[o.tur]; };
-  const yapabilir = (o, y) => !o.renkli || MODELLER[y.m].renkli;
+  // Kask küçük tablaya sığmaz, büyük yazıcı ister
+  const buyukIs = o => o.kod === 'kask', yapabilir = (o, y) => (!o.renkli || MODELLER[y.m].renkli) && (!buyukIs(o) || MODELLER[y.m].buyuk);
 
   function kur(S, y, q) {   // yazıcıda işi başlat
     const is = { o: q.o, hiz: q.hiz, fil: q.fil, sure: q.sure, kalan: q.sure, sorun: null, sorunda: null, bozda: null, bozuk: false };
@@ -210,7 +212,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     const i = S.sip.findIndex(o => o.id === oid), y = S.yaz[yi];
     if (i < 0 || !y) return 'Bu sipariş artık yok';
     const o = S.sip[i], g = o.gram;
-    if (!yapabilir(o, y)) return 'Bu iş çok renkli yazıcı ister';
+    if (!yapabilir(o, y)) return buyukIs(o) ? 'Bu iş büyük yazıcı ister' : 'Bu iş çok renkli yazıcı ister';
     if (y.is && y.sira.length >= SIRA) return 'Bu yazıcının sırası dolu';
     if (S.fil[fil] < g) return 'Filament yetmiyor';
     const h = hesap(S, o, y, hiz, fil);
@@ -299,17 +301,17 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     }
     const once = S.sip.length; S.sip = S.sip.filter(o => o.son > S.t); if (S.sip.length < once) ol.push({ tip: 'gitti' });
     if (!gece(S)) {
-      const n = S.yaz.length, bos = S.yaz.filter(y => !y.is).length, renk = S.yaz.some(y => MODELLER[y.m].renkli);
-      const yapilir = S.sip.filter(o => renk || !o.renkli).length;
+      const n = S.yaz.length, bos = S.yaz.filter(y => !y.is).length, renk = S.yaz.some(y => MODELLER[y.m].renkli), buyuk = S.yaz.some(y => MODELLER[y.m].buyuk);
+      const yapilir = S.sip.filter(o => S.yaz.some(y => yapabilir(o, y))).length;
       let lam = .10 + .11 * Math.max(0, S.puan - 2.5) + .035 * n; if (bos && !yapilir) lam = Math.max(lam, .45);
       if (S.sip.length < 6 + Math.floor(n / 2) && rnd() < 1 - Math.pow(1 - Math.min(.95, lam), dt)) {
-        const u = ISLER.filter(j => j.puan <= S.puan && (j.grup !== 1 || S.bitenIs >= PROMO) && (j.grup !== 2 || S.bitenIs >= 5) && (renk || !j.renkli || (rnd() < .3 && !S.sip.some(o => o.renkli))));
+        const u = ISLER.filter(j => j.puan <= S.puan && (j.grup !== 1 || S.bitenIs >= PROMO) && (j.grup !== 2 || S.bitenIs >= 5) && (renk || !j.renkli || (rnd() < .3 && !S.sip.some(o => o.renkli))) && (buyuk || !buyukIs(j) || (rnd() < .3 && !S.sip.some(buyukIs))));
         const o = siparis(S, agirlikli(u).kod, S.bitenIs > 4 && rnd() < .28); S.sip.push(o); ol.push({ tip: 'yeni', id: o.id });
       }
     }
     if (S.kasa < BORC + 700 && S.yaz.every(y => !y.is || y.is.bozuk) && Object.values(S.fil).every(g => g < 300)) { const y = S.yaz.find(y => y.is); S.fil[y ? y.is.fil : 'esun'] += 1000; ol.push({ tip: 'yardim' }); }
     return ol;
   }
-  const api = { isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, GRAM_TL, ACELE, MALZEME, KWH, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
+  const api = { isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, GRAM_TL, ACELE, MALZEME, KWH, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);
