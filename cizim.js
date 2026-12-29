@@ -1,0 +1,215 @@
+/* Atölyenin izometrik çizimi ve yürüyen çalışanlar. window.Cizim */
+(() => {
+  'use strict';
+  const M = window.Motor, C = Math.cos(Math.PI / 6);
+  const GR = ['#F1F4F7', '#C9D2DC', '#A3B0BF'], DK = ['#5B6C82', '#3D4D62', '#2C3A4D'], AM = ['#F9BE62', '#F0A233', '#CC7F1A'],
+    BL = ['#5E9BDB', '#2F6FB5', '#235691'], CB = ['#EDF1F5', '#D3DBE4', '#8E9DB0'];
+  const W1 = 7.8, W2 = 6.4, D1 = 3.9, D2 = 7, H = 3.1;
+  const GOVDE = { gri: CB, koyu: DK, mavi: BL };
+
+  class Iso {
+    constructor(c, ox, oy, k) { Object.assign(this, { c, ox, oy, k }); }
+    p(x, y, z = 0) { return [this.ox + (x - y) * C * this.k, this.oy + ((x + y) / 2 - z) * this.k]; }
+    yol(pts) { this.c.beginPath(); pts.forEach((q, i) => { const [x, y] = this.p(...q); i ? this.c.lineTo(x, y) : this.c.moveTo(x, y); }); }
+    poly(pts, f) { this.yol(pts); this.c.closePath(); this.c.fillStyle = f; this.c.fill(); this.c.strokeStyle = f; this.c.lineWidth = .4; this.c.stroke(); }
+    cizgi(pts, f, w = 1, kesik) { this.yol(pts); this.c.strokeStyle = f; this.c.lineWidth = w; this.c.lineJoin = this.c.lineCap = 'round'; this.c.setLineDash(kesik || []); this.c.stroke(); this.c.setLineDash([]); }
+    box(x, y, z, a, b, h, [t, l, r]) {
+      const X = x + a, Y = y + b, Z = z + h;
+      this.poly([[x, Y, z], [X, Y, z], [X, Y, Z], [x, Y, Z]], l); this.poly([[X, y, z], [X, Y, z], [X, Y, Z], [X, y, Z]], r); this.poly([[x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z]], t);
+    }
+    disk(x, y, z, r, f, ax = 'z', n = 22) {
+      const q = []; for (let i = 0; i < n; i++) { const u = Math.cos(2 * Math.PI * i / n) * r, v = Math.sin(2 * Math.PI * i / n) * r; q.push(ax === 'z' ? [x + u, y + v, z] : [x + u, y, z + v]); }
+      this.poly(q, f);
+    }
+    silindir(x, y, z, r, h, ust, yan) { for (let i = 0; i < 6; i++) this.disk(x, y, z + h * i / 6, r, yan); this.disk(x, y, z + h, r, ust); }
+    makara(x, y, z, r, w, col) {
+      this.disk(x, y, z, r, '#B9C4D0', 'y'); for (let i = 0; i < 6; i++) this.disk(x, y + w * (.15 + .7 * i / 5), z, r * .82, col[1], 'y');
+      this.disk(x, y + w, z, r, '#EEF2F6', 'y'); this.disk(x, y + w, z, r * .62, '#B9C4D0', 'y'); this.disk(x, y + w, z, r * .24, '#4A5B70', 'y');
+    }
+  }
+
+  /* Gölgeler: ışık soldan gelir, gölge sağa (+x) ve biraz öne düşer. */
+  const GOLGE = 'rgba(22,36,58,.2)';
+  function golge(g, x, y, a, b, h, z = 0, sinir) {   // a x b tabanlı, h yüksek kutunun gölgesi; sinir: [x0, y0, x1, y1] dışına taşmaz
+    const X = x + a, Y = y + b, dx = h * .5, dy = h * .16, c = g.c; c.save();
+    if (sinir) { const [p, q, r, s] = sinir; g.yol([[p, q, z], [r, q, z], [r, s, z], [p, s, z]]); c.closePath(); c.clip(); }
+    g.yol([[x, y, z], [X, y, z], [X + dx, y + dy, z], [X + dx, Y + dy, z], [x + dx, Y + dy, z], [x, Y, z]]); c.closePath(); c.fillStyle = GOLGE; c.fill(); c.restore();
+  }
+  function binaGolge(g, x, y, w, d) {   // odanın altındaki yumuşak gölge
+    for (const t of [1, .8, .6, .4, .2]) { const s = .25 + t * .55, e = t * .18; g.yol([[x + s - e, y + s - e, -.2], [x + w + s, y + s - e, -.2], [x + w + s, y + d + s, -.2], [x + s - e, y + d + s, -.2]]); g.c.closePath(); g.c.fillStyle = 'rgba(22,36,58,.07)'; g.c.fill(); }
+  }
+  function duvarGolge(g, x, y, w, d, sol) {   // duvar diplerindeki koyuluk
+    for (const t of [.22, .45, .7]) { g.poly([[x, y], [x + w, y], [x + w, y + t], [x, y + t]], 'rgba(22,36,58,.05)'); if (sol) g.poly([[x, y], [x + t * 1.6, y], [x + t * 1.6, y + d], [x, y + d]], 'rgba(22,36,58,.05)'); }
+  }
+
+  /* Tabladaki parça: p ilerleme (0-1). Küçük işler parça parça, büyükler tek gövde olarak büyür. */
+  function parca(g, x, y, z, u, is) {
+    const p = 1 - is.kalan / is.sure;
+    if (is.bozuk) {
+      let a = 1; const r = () => (a = a * 16807 % 2147483647) / 2147483647, q = [];
+      for (let i = 0; i < 46; i++) q.push([x + (.35 + r() * .85) * u, y + (.5 + r() * .8) * u, z + (.31 + r() * .32) * u]);
+      g.cizgi(q, '#CC7F1A', 1.4); g.cizgi(q.slice(9, 38), '#F9BE62', 1.4); return .35;
+    }
+    const buyuk = !is.o.marka && is.o.gram >= 90, h = Math.max(.03, p * (buyuk ? .62 : .24));
+    if (buyuk) {
+      const n = Math.max(1, Math.round(h / .035)); let r = .2;
+      for (let i = 0; i < n; i++) { r = .2 + .13 * Math.sin(i / 14 * 3 + .3); g.disk(x + .75 * u, y + .9 * u, z + (.31 + i * .035) * u, r * u, AM[i % 2 + 1], 'z', 16); }
+      g.disk(x + .75 * u, y + .9 * u, z + (.31 + n * .035) * u, r * u, AM[0], 'z', 16);
+    } else for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) g.box(x + (.3 + i * .32) * u, y + (.52 + j * .28) * u, z + .3 * u, .22 * u, .18 * u, h * u, is.o.marka && (i + j) % 2 ? BL : AM);
+    return h;
+  }
+  function acikYazici(g, x, y, m, is) {
+    const u = 1.05, z = .87, body = GOVDE[m.govde], b = (a, c, e, d, f, h, col) => g.box(x + a * u, y + c * u, z + e * u, d * u, f * u, h * u, col);
+    b(0, 0, 0, 1.5, 1.5, .2, body); b(.06, .28, .2, .12, .16, 1.5, DK);
+    g.makara(x + .95 * u, y + .22 * u, z + 2.02 * u, .27 * u, .16 * u, body === BL ? GR : AM);
+    b(.06, .26, 1.62, 1.38, .2, .12, body); b(1.32, .28, .2, .12, .16, 1.5, DK);
+    const p = is && !is.bozuk ? (1 - is.kalan / is.sure) * (!is.o.marka && is.o.gram >= 90 ? .62 : .24) : .3;
+    b(.18, .32, .62 + p, 1.14, .1, .1, GR); b(.2, .42, .24, 1.1, 1, .06, DK);
+    if (is) parca(g, x, y, z, u, is);
+    b(.62, .42, .5 + p, .3, .24, .34, body); b(.72, .5, .42 + p, .1, .1, .08, AM); b(1.02, 1.5, .05, .34, .02, .1, BL);
+    if (m.renkli) { b(.02, .1, 1.74, .74, .3, .24, GR);['#F0A233', '#2F6FB5', '#3D4D62'].forEach((c, i) => b(.1 + i * .21, .15, 1.98, .14, .2, .02, [c, c, c])); }
+  }
+  function kapaliYazici(g, x, y, m, is) {
+    const u = 1.05, z = .87, body = GOVDE[m.govde], b = (a, c, e, d, f, h, col) => g.box(x + a * u, y + c * u, z + e * u, d * u, f * u, h * u, col);
+    b(.05, .05, 0, 1.4, 1.4, 1.5, body); const Y = y + 1.45 * u, X = x + 1.45 * u, q = (a, e) => [x + a * u, Y, z + e * u], p = (c, e) => [X, y + c * u, z + e * u];
+    const yan = is && !is.sorun && !is.bozuk;
+    g.poly([q(.18, .2), q(1.32, .2), q(1.32, 1.3), q(.18, 1.3)], yan ? '#C9E1F6' : '#7FA3C6'); g.poly([p(.18, .2), p(1.32, .2), p(1.32, 1.3), p(.18, 1.3)], yan ? '#8DB9E3' : '#5F86AD');
+    g.poly([q(.25, .25), q(1.25, .25), q(1.25, .33), q(.25, .33)], '#2C3A4D');
+    if (is) {
+      const v = is.bozuk ? .3 : (1 - is.kalan / is.sure) * .75;
+      if (is.bozuk) g.cizgi([[.4, .4], [.9, .5], [.5, .6], [1.1, .4], [.7, .7], [.45, .45], [1.05, .62], [.6, .36]].map(a => q(...a)), '#E0901F', 2);
+      else { g.poly([q(.48, .33), q(1.02, .33), q(.94, .34 + v), q(.56, .34 + v)], '#E0901F'); g.poly([q(.3, .4 + v), q(1.2, .4 + v), q(1.2, .46 + v), q(.3, .46 + v)], '#F1F4F7'); }
+    }
+    if (m.renkli) { b(.2, .3, 1.5, 1.1, .85, .32, GR);['#F0A233', '#2F6FB5', '#FFFFFF', '#3D4D62'].forEach((c, i) => b(.27 + i * .25, .4, 1.82, .18, .6, .02, [c, c, c])); }
+    else g.makara(x + .75 * u, y + .5 * u, z + 1.78 * u, .26 * u, .16 * u, AM);
+  }
+  function masa(g, x, y) { for (const a of [.1, 4.7]) g.box(x + a, y + .1, 0, .12, .12, .8, DK); g.box(x, y, .75, 4.95, 1.75, .12, GR); for (const a of [.1, 4.7]) g.box(x + a, y + 1.55, 0, .12, .12, .75, DK); }
+  function koltuk(g, x, y) {
+    g.box(x, y, .1, 1.85, .28, .85, BL); g.box(x, y + .1, .1, .24, .9, .5, BL); g.box(x + .24, y + .28, .1, 1.37, .7, .22, ['#4A86C6', '#235691', '#1B4577']);
+    for (const i of [0, 1]) g.box(x + .27 + i * .67, y + .3, .32, .64, .68, .12, GR); g.box(x + 1.61, y + .1, .1, .24, .9, .5, BL);
+  }
+  function cay(g) {
+    g.box(5.75, .1, 0, 1.75, .65, .9, CB); for (const i of [0, 1]) g.poly([[5.82 + i * .85, .75, .1], [6.58 + i * .85, .75, .1], [6.58 + i * .85, .75, .8], [5.82 + i * .85, .75, .8]], '#A3B0BF');
+    g.box(5.9, .2, .9, .62, .45, .14, DK); g.silindir(6.21, .42, 1.04, .24, .36, '#EEF2F6', '#B9C4D0'); g.silindir(6.21, .42, 1.44, .16, .24, '#F9BE62', '#E0901F');
+    for (const [x, y] of [[6.8, .3], [7.1, .45], [7.3, .25]]) g.silindir(x, y, .9, .08, .14, '#B4481A', '#DCE6F0');
+  }
+  function koli(g, x, y) { g.box(x, y, 0, .75, .75, .5, CB); g.box(x, y + .3, .5, .75, .14, .01, AM); g.box(x + .1, y + .1, .51, .5, .5, .35, CB); g.box(x + .1, y + .28, .86, .5, .12, .01, BL); }
+  function oda(g, x, y, w, d) {
+    const n = Math.round(d / .55); g.poly([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], '#B7C2CE');
+    for (let i = 1; i < n; i++) g.cizgi([[x, y + d * i / n], [x + w, y + d * i / n]], '#A8B4C2', .8);
+    g.poly([[x, y + d, -.2], [x + w, y + d, -.2], [x + w, y + d, 0], [x, y + d, 0]], '#8593A5'); g.poly([[x + w, y, -.2], [x + w, y + d, -.2], [x + w, y + d, 0], [x + w, y, 0]], '#6E7E92');
+  }
+  function arsa(g, x, y, w, d) { const q = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]]; g.poly(q, 'rgba(47,111,181,.10)'); g.cizgi([...q, q[0]], '#2F6FB5', 2, [7, 6]); }
+
+  // Yazıcı yerleri: sıra numarasına göre oda köşesi
+  const YER = []; for (const [x, y] of [[0, 0], [W1 - .1, 0], [W1 - .1, 7]]) for (const yy of [.25, 5.05]) for (const xx of [.75, 3.1]) YER.push([x + xx, y + yy]);
+  const kat = i => { const y = YER[i][1]; return y < 4 ? 0 : y < 7 ? 1 : y < 11 ? 2 : 3; };
+
+  class Sahne {
+    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.bitti = {}; this.sn = 0; }
+    boyut() {
+      const r = this.tuval.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      if (this.w === r.width && this.h === r.height && this.d === d) return; this.w = r.width; this.h = r.height; this.d = d;
+      for (const c of [this.tuval, ...this.kat.map(k => k.c)]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } this.kat.forEach(k => k.imza = '');
+    }
+    kamera(S, gor) {   // gor: 'tum' veya ofis sırası
+      let [x0, y0, x1, y1] = [0, 0, W1, D2];
+      if (S.alan >= 2) { if (gor === 'tum') [x1, y1] = [W1 + W2, D2 * 2]; else if (gor === 1) [x0, x1] = [W1, W1 + W2]; else if (gor === 2) [x0, y0, x1, y1] = [W1, D2, W1 + W2, D2 * 2]; }
+      const sol = gor === 'tum' && S.alan >= 2 ? -D2 : x0 - y1, sag = x1 - y0, ust = (x0 + y0) / 2 - (y0 ? 2.4 : H), alt = (x1 + y1) / 2 + .2, bos = 48, dip = S.alan >= 2 ? 56 : 14;
+      const k = Math.min((this.w - 52) / ((sag - sol) * C), (this.h - bos - dip) / (alt - ust), 46);
+      this.g = new Iso(this.c, this.w / 2 - (sag + sol) / 2 * C * k, bos + (this.h - bos - dip - (alt - ust) * k) / 2 - ust * k, k);
+    }
+    durum(y) { const i = y && y.is; return !y ? '-' : y.m + ':' + (i ? i.o.id + (i.bozuk ? 'x' : i.sorun ? '!' : Math.floor((1 - i.kalan / i.sure) * 16)) : 'b'); }
+    ciz(S, gor, dt) {
+      this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k].join();
+      this.kat.forEach((L, n) => {
+        const imza = an + S.yaz.map((y, i) => kat(i) === n ? this.durum(y) : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
+        L.x.setTransform(this.d, 0, 0, this.d, 0, 0); L.x.clearRect(0, 0, this.w, this.h); this.katman(new Iso(L.x, ox, oy, k), S, n);
+      });
+      const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
+      this.yuru(S, dt); const on = this.npc.map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 }));
+      this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); for (const o of on) if (o.k === i) this.kisi(o.n); });
+      for (const o of on) this.isim(o.n);
+    }
+    katman(g, S, n) {
+      const a = S.alan, x2 = W1 - .1;
+      if (n === 0) {
+        if (a === 0) arsa(g, 0, D1, W1, D2 - D1); binaGolge(g, 0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1); oda(g, 0, 0, W1, a ? D2 : D1); if (a >= 2) oda(g, W1, 0, W2, D2);
+        const w = a >= 2 ? W1 + W2 : W1, d = a ? D2 : D1; g.poly([[0, 0, 0], [w, 0, 0], [w, 0, H], [0, 0, H]], '#3F7DBF'); g.poly([[0, 0, 0], [0, d, 0], [0, d, H], [0, 0, H]], '#5E95CF');
+        g.poly([[0, 1.1, 1.35], [0, 2.4, 1.35], [0, 2.4, 2.6], [0, 1.1, 2.6]], '#EEF2F6'); g.poly([[0, 1.2, 1.45], [0, 2.3, 1.45], [0, 2.3, 2.5], [0, 1.2, 2.5]], '#BFDCF5');
+        const s = [0, 0, w, d]; duvarGolge(g, 0, 0, w, d, true); golge(g, .4, .2, 4.95, 1.75, .87, 0, s); golge(g, 5.75, .1, 1.75, .65, .95, 0, s); golge(g, .15, 2.75, .75, .75, .8, 0, s);
+        cay(g); masa(g, .4, .2); koli(g, .15, 2.75);
+        if (a >= 2) { golge(g, W1 - .05, 0, .1, 1.9, .55, 0, s); golge(g, x2 + .4, .2, 4.95, 1.75, .87, 0, s); golge(g, W1 + .2, 2.75, .75, .75, .8, 0, s); g.box(W1 - .05, 0, 0, .1, 1.9, .55, ['#8DB6E0', '#5E95CF', '#3F7DBF']); masa(g, x2 + .4, .2); koli(g, W1 + .2, 2.75); }
+      }
+      if (n === 1) {
+        const s = [0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1]; golge(g, 5.7, a ? 5.6 : 2.72, 1.85, .98, .75, 0, s); if (a) golge(g, .4, 5, 4.95, 1.75, .87, 0, s); if (a >= 2) golge(g, x2 + .4, 5, 4.95, 1.75, .87, 0, s);
+        if (a === 0) koltuk(g, 5.7, 2.72); else { masa(g, .4, 5); koltuk(g, 5.7, 5.6); }
+        if (a >= 2) { g.box(W1 - .05, 4.4, 0, .1, 2.6, .55, ['#8DB6E0', '#5E95CF', '#3F7DBF']); masa(g, x2 + .4, 5); }
+      }
+      if (n === 2 && a >= 2) { if (a === 2) arsa(g, W1, D2, W2, D2); else { const s = [W1, D2, W1 + W2, D2 * 2]; binaGolge(g, W1, D2, W2, D2); oda(g, W1, D2, W2, D2); golge(g, x2 + .4, 7.2, 4.95, 1.75, .87, 0, s); golge(g, W1 + .2, 9.75, .75, .75, .8, 0, s); masa(g, x2 + .4, 7.2); koli(g, W1 + .2, 9.75); } }
+      if (n === 3 && a >= 3) { golge(g, x2 + .4, 12, 4.95, 1.75, .87, 0, [W1, D2, W1 + W2, D2 * 2]); masa(g, x2 + .4, 12); }
+      const yer = M.ALAN[a].yer;
+      for (let i = 0; i < yer; i++) if (kat(i) === n) {
+        const [x, y] = YER[i], Y = S.yaz[i];
+        if (!Y) { g.cizgi([[x, y + .05, .88], [x + 1.55, y + .05, .88], [x + 1.55, y + 1.6, .88], [x, y + 1.6, .88], [x, y + .05, .88]], '#2F6FB5', 1.6, [5, 4]); continue; }
+        const m = M.MODELLER[Y.m], mx = x - .35 - (i % 2 ? 2.35 : 0); golge(g, x + .05, y + .05, 1.5, 1.5, m.kasa === 'acik' ? .5 : 1.3, .87, [mx, y - .05, mx + 4.95, y + 1.7]); (m.kasa === 'acik' ? acikYazici : kapaliYazici)(g, x, y, m, Y.is);
+        if (Y.is && (Y.is.sorun || Y.is.bozuk)) g.cizgi([[x - .08, y + 1.68, .88], [x + 1.65, y + 1.68, .88], [x + 1.65, y - .05, .88]], '#F0A233', 4);
+      }
+    }
+    yer(i) { const [x, y] = YER[i], g = this.g; return { x: g.p(x + .78, y + .78, 0)[0], ust: g.p(x + .4, y + .4, 3.0)[1], orta: g.p(x + .78, y + .78, 1.5)[1], k: g.k }; }
+    nokta(x, y, z) { return this.g.p(x, y, z); }
+
+    /* Çalışanlar: oyuna etkisi yok, sadece olanı canlandırır. */
+    gorev(S, i, tur) {
+      if (tur === 'al') this.bitti[i] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
+      const n = S.alan >= 2 && i >= 4 ? 1 : 0, kisi = this.npc[n]; if (!kisi) return;
+      if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i, tur });
+    }
+    yuru(S, dt) {
+      this.sn += dt; for (const i in this.bitti) if (this.bitti[i] < this.sn) delete this.bitti[i];
+      const sayi = S.alan >= 2 ? 2 : 1; while (this.npc.length < sayi) { const n = this.npc.length; this.npc.push({ x: n ? W1 + 2.5 : 2.6, y: n ? 3.2 : 2.3, yol: [], is: [], bekle: .6, t: 0, yuk: 0, bos: true, n }); } this.npc.length = sayi;
+      const kor = y => y >= D2 ? 10.2 : S.alan ? 3.3 : 2.3, git = (o, x, y) => {
+        const a = kor(o.y), b = kor(y); o.yol.push([o.x, a]); if ((o.y >= D2) !== (y >= D2)) o.yol.push([13.72, a], [13.72, b]); o.yol.push([x, b], [x, y]);
+      };
+      for (const o of this.npc) {
+        o.ad = S.calisan[o.n]; o.t += dt; o.yuruyor = false; if (o.bekle > 0) { o.bekle -= dt; continue; }
+        if (o.yol.length) {
+          let kal = dt * 2.6 * (S.hiz > 1 ? 1.6 : 1); o.yuruyor = true;
+          while (kal > 0 && o.yol.length) { const [x, y] = o.yol[0], d = Math.hypot(x - o.x, y - o.y); if (d <= kal) { o.x = x; o.y = y; o.yol.shift(); kal -= d; } else { o.x += (x - o.x) / d * kal; o.y += (y - o.y) / d * kal; kal = 0; } }
+          if (!o.yol.length) { o.bekle = o.bos ? 1.5 + Math.random() * 2.5 : .5; if (o.sonra) { const f = o.sonra; o.sonra = null; f(); } } continue;
+        }
+        const g = o.is.shift();
+        if (g && YER[g.i]) {
+          const [x, y] = YER[g.i], on = y % 7 < 4; o.bos = false; git(o, x + .8, on ? Math.floor(y / 7) * 7 + 2.3 : y - .5);
+          if (g.tur === 'al') o.sonra = () => { o.yuk = 1; if (this.bitti[g.i]) this.bitti[g.i] = Math.max(this.sn, this.bitti[g.i] - 6.5); const u = o.y >= D2 ? 7 : 0; git(o, o.n ? W1 + 1.45 : 1.4, u + 3.15); o.sonra = () => { o.yuk = 0; }; };
+        } else { o.bos = true; const s = o.n ? [[W1 + 1.5, 3.2], [W1 + 4.2, 3], [W1 + 2.8, 3.5]] : [[6.5, 1.45], [1.4, 2.6], [3, 2.4], [5.2, 2.3]], q = s[Math.floor(Math.random() * s.length)]; git(o, q[0], q[1]); }
+      }
+    }
+    kisi(o) {
+      const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, a = o.yuruyor ? Math.sin(o.t * 13) : 0, R = (X, Y, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(X, Y, w, h, r); c.fill(); };
+      const gom = o.n ? '#F9BE62' : '#F1F4F7', on = o.n ? '#16243A' : '#235691', sac = o.n ? '#5B3A22' : '#16243A';
+      c.save(); c.translate(x, y); c.scale(k * 1.08, k * 1.08); c.fillStyle = 'rgba(22,36,58,.22)'; c.beginPath(); c.ellipse(5, 1.5, 16, 5, .18, 0, 7); c.fill(); c.translate(-17, -55 - Math.abs(a) * 1.2);
+      R(10, 38 - Math.max(0, a) * 3, 6.5, 17, 3, '#2C3A4D'); R(17.5, 38 - Math.max(0, -a) * 3, 6.5, 17, 3, '#2C3A4D'); R(8, 17, 18, 25, 7, gom); R(11, 24, 12, 18, 4, on);
+      if (o.yuk) { R(5, 21, 5.5, 13, 2.7, gom); R(23.5, 21, 5.5, 13, 2.7, gom); R(8, 25, 18, 12, 1.5, '#F0A233'); R(8, 25, 18, 4, 1.5, '#F9BE62'); } else { R(5, 19 + a, 5.5, 16, 2.7, gom); R(23.5, 19 - a, 5.5, 16, 2.7, gom); }
+      c.fillStyle = '#E3B08C'; c.beginPath(); c.arc(17, 9.5, 7.5, 0, 7); c.fill(); c.fillStyle = sac; c.beginPath(); c.arc(17, 9.3, 7.8, Math.PI * .98, Math.PI * 2.02); c.quadraticCurveTo(17, 4.5, 9.3, 9.8); c.fill(); c.restore();
+    }
+    isim(o) {
+      const c = this.c, [x, y] = this.g.p(o.x, o.y), k = this.g.k / 29, ust = y - 62 * k - 11; c.font = '600 13px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; const w = Math.max(c.measureText(o.ad).width, 42) + 14;
+      c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - w / 2, ust - 21, w, 31, 10); c.fill(); c.fillStyle = '#16243A'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.ad, x, ust - 12); c.font = '500 11px -apple-system, "SF Pro Text", Inter, system-ui, sans-serif'; c.fillStyle = '#46566B'; c.fillText('Stajyer', x, ust + 2);
+    }
+  }
+
+  /* Ana menüdeki büyük yazıcı: ilk mağazayı basıyor. p: baskı ilerlemesi */
+  function kapak(tuval, p) {
+    const r = tuval.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; tuval.width = r.width * d; tuval.height = r.height * d;
+    const c = tuval.getContext('2d'); c.scale(d, d); const k = Math.min(r.width / 3.9, r.height / 4.3), g = new Iso(c, r.width / 2, r.height * .56, k), b = (a, q, e, w, f, h, col) => g.box(a, q, e, w, f, h, col);
+    b(-.35, -.35, -.3, 2.2, 2.2, .3, ['#2A6099', '#1B4577', '#163A66']); b(0, 0, 0, 1.5, 1.5, .2, GR); b(.06, .28, .2, .12, .16, 1.5, DK); g.makara(.95, .22, 2.02, .27, .16, AM); b(.06, .26, 1.62, 1.38, .2, .12, GR); b(1.32, .28, .2, .12, .16, 1.5, DK);
+    const h = .06 + .5 * p; b(.18, .32, .62 + h, 1.14, .1, .1, GR); b(.2, .42, .24, 1.1, 1, .06, DK);
+    const X = .26, Y = .62, Z = .3, a = .92, e = .68; g.box(X, Y, Z, a, e, h, AM); for (let q = .035; q < h; q += .035) { g.cizgi([[X, Y + e, Z + q], [X + a, Y + e, Z + q], [X + a, Y, Z + q]], '#C47A15', .8); }
+    const t = v => Math.min(h, v), kapi = (x1, x2, z1, z2) => { if (h > z1) g.poly([[X + x1, Y + e, Z + z1], [X + x2, Y + e, Z + z1], [X + x2, Y + e, Z + t(z2)], [X + x1, Y + e, Z + t(z2)]], '#7A4A08'); }; kapi(.08, .3, 0, .44); kapi(.4, .84, .13, .44);
+    if (h > .13) g.poly([[X + a, Y + .14, Z + .13], [X + a, Y + .54, Z + .13], [X + a, Y + .54, Z + t(.44)], [X + a, Y + .14, Z + t(.44)]], '#5F3905');
+    g.poly([[X + .05, Y + .05, Z + h], [X + a - .05, Y + .05, Z + h], [X + a - .05, Y + e - .05, Z + h], [X + .05, Y + e - .05, Z + h]], '#B56F12');
+    b(.62, .42, .5 + h, .3, .24, .34, GR); b(.72, .5, .42 + h, .1, .1, .08, AM); b(1.02, 1.5, .05, .34, .02, .1, BL);
+  }
+  window.Cizim = { Sahne, kapak };
+})();
