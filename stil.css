@@ -147,3 +147,9 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 .sesayar input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border:2px solid #fff;border-radius:50%;background:#3A5470;box-shadow:0 1px 4px rgba(14,24,40,.5)}.sesayar input::-moz-range-thumb{width:22px;height:22px;border:2px solid #fff;border-radius:50%;background:#3A5470}
 @media(max-height:680px){#telefon#telefon #menuic>button,#menuic>.sesayar{min-height:46px}#menuic{gap:7px}}
 #kart .sesayar .ik{color:var(--koyu);fill:var(--koyu)}#kart .sesayar .ik path{fill:var(--koyu)}
+/* Rehber */
+#rehber{position:absolute;left:20px;right:20px;z-index:5;padding:10px 16px 14px;border-radius:22px;background:#16243A;color:#fff;box-shadow:0 6px 26px rgba(14,24,40,.5),inset 0 0 0 2px #F0A233}#rehber[hidden]{display:none}
+#rehber.ust{top:calc(98px + env(safe-area-inset-top))}#rehber.alt{bottom:calc(20px + env(safe-area-inset-bottom))}
+#rehber h2{font-size:19px;margin:0 0 4px}#rehber p{margin:0;font-size:16px;line-height:1.35;color:#DCE6F1}#rehber p b{color:#F9BE62}#rehber .dugme{margin-top:10px;min-height:46px}
+.rbas{display:flex;justify-content:space-between;align-items:center;min-height:32px}.rbas small{font-size:13px;color:#A9BDD4}.rbas button{min-height:44px;margin:-6px -8px -6px 0;padding:0 8px;font-size:14px;font-weight:600;color:#A9BDD4;text-decoration:underline;text-underline-offset:3px}
+@keyframes isaret{50%{outline-color:#FBE3C0}}@keyframes salla{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}#rehber.salla{animation:salla .16s 2}
