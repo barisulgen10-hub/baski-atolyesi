@@ -4,11 +4,11 @@
   const M = typeof module !== 'undefined' && module.exports ? require('./motor.js') : kok.Motor, K = typeof module !== 'undefined' && module.exports ? require('./kadro.js') : kok.Kadro;
   // ad, kim olduğu, çizim: saç rengi, saç biçimi, üst rengi
   const KISI = {
-    nermin: { ad: 'Nermin Teyze', kim: 'Üst kat komşun', sac: '#B9BEC6', tip: 'topuz', ust: '#7A5C8E' },
-    kadir: { ad: 'Kadir Usta', kim: 'Sanayide oto tamircisi', sac: '#4A4E57', tip: 'sapka', ust: '#2F5E8C' },
-    defne: { ad: 'Defne', kim: 'Üniversitenin cosplay kulübünden', sac: '#8C3F2E', tip: 'uzun', ust: '#D98A1F' },
-    serkan: { ad: 'Serkan', kim: 'Karşıdaki Turbo Baskı’nın sahibi', sac: '#1E2430', tip: 'dik', ust: '#A83A34' },
-    gizem: { ad: 'Gizem', kim: 'Üç gün sonra evleniyor', sac: '#3B2A22', tip: 'uzun', ust: '#C9D3DF' },
+    nermin: { ad: 'Nermin Teyze', kim: 'Üst kat komşun', sac: '#B9BEC6', tip: 'topuz', ust: '#7A5C8E', kadin: true, ten: '#F0C6A6', goz: '#6D7B8A', aks: 1 },
+    kadir: { ad: 'Kadir Usta', kim: 'Sanayide oto tamircisi', sac: '#4A4E57', tip: 'kisa', ust: '#2F5E8C', aks: 2, sapka: '#2F5E8C', ten: '#DDA078', sakal: 2, tur: 'gom' },
+    defne: { ad: 'Defne', kim: 'Üniversitenin cosplay kulübünden', sac: '#8C3F2E', tip: 'uzun', ust: '#D98A1F', kadin: true, ten: '#F8DAC4', goz: '#3F7F52' },
+    serkan: { ad: 'Serkan', kim: 'Karşıdaki Turbo Baskı’nın sahibi', sac: '#1E2430', tip: 'dik', ust: '#A83A34', tur: 'gom', sakal: 1, ten: '#EDBB96' },
+    gizem: { ad: 'Gizem', kim: 'Üç gün sonra evleniyor', sac: '#3B2A22', tip: 'topuz', ust: '#C9D3DF', kadin: true, tur: 'gom', ten: '#EDBB96' },
     cem: { ad: 'Stajyerin', kim: 'Stajyer', sac: '#2A2F3A', tip: 'kisa', ust: '#F2F5F8' },
   };
   const h = S => S.hik, etki = (S, gun, e) => { S.etki = { ...e, son: S.t + gun * 24 }; };
@@ -62,8 +62,8 @@
       ['Hakkını ödeyemem', S => { S.indirim = 10000; }, 'Açılışta çaylar benden, baştan söyleyeyim.', 'İlk mağazanın bedeli 10.000 TL düştü.']] },
   ];
   const BUL = Object.fromEntries(SAHNE.map(s => [s.id, s])), ARA = 40;   // iki sahne arasında en az bu kadar oyun saati
-  const kisi = (S, k) => k === 'cem' ? { ...KISI.cem, ad: S.calisan[0] } : k === 'sevgili' ? { ad: S.calisan[0], kim: S.kisi[0].rol, sac: S.kisi[0].sac, tip: S.kisi[0].kadin ? 'uzun' : 'kisa', ust: '#5E95CF' } : KISI[k];
-  function tamamla(S) { S.hik = S.hik || { gor: {}, isler: {}, bit: {}, bekle: null, son: S.t }; return S; }
+  const kisi = (S, k) => k === 'cem' || k === 'sevgili' ? { ...S.kisi[0], ad: S.calisan[0], kim: S.kisi[0].rol, ust: '#F1F4F7', on: '#235691', tur: 'onluk' } : KISI[k];
+  function tamamla(S) { S.hik = S.hik || { gor: {}, isler: {}, bit: {}, bekle: null, son: S.t }; S.kisi.forEach((k, i) => { if (!k.ten) Object.assign(k, K.kisilik(S.calisan[i], k.kadin)); }); return S; }
 
   /* Haftanın görevi: hafta başında verilir, hedefi son haftanın temposuna göre seçilir. */
   const GOREV = {
@@ -105,11 +105,11 @@
   const kucuk = s => s[0].toLocaleLowerCase('tr') + s.slice(1), sec = a => a[Math.floor(Math.random() * a.length)];
   function kur(S, gorulen = []) {
     const n = K.ACILIS.map((_, i) => i), yeni = n.filter(i => !gorulen.includes(i)), i = sec(yeni.length ? yeni : n.filter(i => i !== gorulen[gorulen.length - 1]));
-    const e = !!(S.ben && S.ben.kadin); S.calisan = [sec((e ? K.ERKEK : K.KADIN).filter(x => !S.ben || x !== S.ben.ad))]; S.kisi = [{ rol: e ? 'Erkek arkadaşın' : 'Kız arkadaşın', kadin: !e, sac: sec(K.SAC) }]; S.acilis = [i, Math.floor(Math.random() * K.DESTEK.length), Math.floor(Math.random() * K.HEDEF.length)]; return S;
+    const e = !!(S.ben && S.ben.kadin); S.calisan = [sec((e ? K.ERKEK : K.KADIN).filter(x => !S.ben || x !== S.ben.ad))]; S.kisi = [{ rol: e ? 'Erkek arkadaşın' : 'Kız arkadaşın', kadin: !e, sac: sec(K.SAC), ...K.kisilik(S.calisan[0], !e) }]; S.acilis = [i, Math.floor(Math.random() * K.DESTEK.length), Math.floor(Math.random() * K.HEDEF.length)]; return S;
   }
   const GIRIS = S => { const [a, b, c] = S.acilis || [0, 0, 0]; return `${K.ACILIS[a]} ${K.DESTEK[b].replace('{g}', S.calisan[0]).replace('{r}', S.kisi[0].rol).replace('{k}', kucuk(S.kisi[0].rol))} ${K.HEDEF[c]}`; };
   /* İşe alınabilecek kişi; başkası istenirse yenisi gelir */
-  function aday(S, baska) { if (!S.aday || baska) { const kadin = Math.random() < .5, eski = S.aday, [rol, soz] = sec(K.ADAY.filter(x => !eski || x[1] !== eski.soz)); S.aday = { ad: sec((kadin ? K.KADIN : K.ERKEK).filter(x => !S.calisan.includes(x) && (!eski || x !== eski.ad))), kadin, sac: sec(K.SAC), rol, soz }; } return S.aday; }
+  function aday(S, baska) { if (!S.aday || baska) { const kadin = Math.random() < .5, eski = S.aday, [rol, soz] = sec(K.ADAY.filter(x => !eski || x[1] !== eski.soz)); S.aday = { ad: sec((kadin ? K.KADIN : K.ERKEK).filter(x => !S.calisan.includes(x) && (!eski || x !== eski.ad))), kadin, sac: sec(K.SAC), rol, soz }; Object.assign(S.aday, K.kisilik(S.aday.ad, kadin)); } return S.aday; }
   const api = { GIRIS, kur, aday, SAHNE, BUL, kisi, tamamla, tik, secim, olurMu, gorevYazi, final };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Hikaye = api;
 })(typeof window !== 'undefined' ? window : globalThis);
