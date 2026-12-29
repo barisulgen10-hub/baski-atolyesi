@@ -9,7 +9,7 @@
   const zorluk = o => o.zor >= 16 ? 'zor' : o.zor ? 'normal' : 'kolay';
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${o.ad}` : o.ad;
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '1.7', TARIH = '29 Aralık 2026, 15:44';   // surumle.sh yazar
+  const SURUM = '1.8', TARIH = '29 Aralık 2026, 15:53';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -91,7 +91,7 @@
     y(tl(S.kasa), 'kasa'); y(ond(S.puan) + ' / 5', 'puan'); y(`${M.gunAdi(S)}, ${M.gun(S)}. gün`, 'gun'); y(`${String(Math.floor(s)).padStart(2, '0')}:${String(Math.floor(s % 1 * 6) * 10).padStart(2, '0')}`, 'saat');
     $('hedefcubuk').style.width = Math.max(2, Math.min(100, S.magaza ? 100 : S.kasa / M.MAGAZA.bedel * 100)) + '%';
     koy($('b-dur'), ik(durdu ? 'oynat' : 'dur')); $('b-dur').setAttribute('aria-label', durdu ? 'Devam et' : 'Duraklat');
-    koy($('b-hiz'), S.hiz + 'x'); $('b-hiz').setAttribute('aria-label', `Oyun hızı ${S.hiz}x, değiştir`); $('sahne').classList.toggle('gece', M.gece(S));
+    koy($('b-hiz'), S.hiz + 'x'); $('b-hiz').setAttribute('aria-label', `Oyun hızı ${S.hiz}x, değiştir`); { const z = Cizim.zemin(s), o = $('oyun'); if (o._z !== z) { o._z = z; o.style.background = z; } o.classList.toggle('karanlik', Cizim.karanlik(s) > .5); o.classList.toggle('aksam', Cizim.karanlik(s) > .08); }
     koy($('sekmeler'), SEKME.map(([k, a, d]) => `<button type="button" data-is="sekme" data-v="${k}" aria-current="${k === sekme}"><svg viewBox="0 0 20 20"><path d="${d}"/></svg>${a}</button>`).join(''));
     $('gorunum').hidden = S.alan < 2; $('oyun').classList.toggle('genis', S.alan >= 2); koy($('gorunum'), ['tum', 0, 1, 2].slice(0, S.alan + 1).map(v => `<button type="button" data-is="gor" data-v="${v}" aria-pressed="${v === gor}">${v === 'tum' ? 'Tümü' : v + 1 + '. ofis'}</button>`).join(''));
   }
@@ -231,34 +231,43 @@
   const sayfa = s => { menuSayfa = s; menuCiz(); };
   function ac(k) { S = M.tamamla(JSON.parse(JSON.stringify(k))); baslangic = S.zaman || 0; sahne.npc = []; sahne.bitti = {}; sahne.kat.forEach(x => x.imza = ''); menuAcik = false; durdu = false; kart = null; gor = 'tum'; sekme = 'siparis'; sayfa('ana'); $('menu').hidden = true; $('oyun').hidden = false; $('kart').hidden = $('perde').hidden = true; kaydet(); cizHepsi(); }
 
-  /* ---- Rehber: ilk siparişi adım adım yaptırır. Rehber açıkken zaman sadece "akar" adımında ilerler, işaretli yer dışındaki dokunuşlar geçmez. ---- */
+  /* ---- Rehber: anlattığı yerin yanında duran minik baloncuk, oradan oraya kayar. Zaman sadece "akar" adımında ilerler, "dokun" adımlarında yalnız işaretli yere basılır. ---- */
   const ADIM = [
-    { yer: 'alt', acik: '#sahne', b: 'Atölyene hoş geldin!', y: () => `Bir 3D yazıcın var. Sipariş alıp basacak, kazandığınla yeni makineler alacaksın. Hedefin <b>ilk mağazanı açmak</b>.`, tus: 'Başlayalım' },
-    { yer: 'ust', acik: '#liste', hedef: '#liste [data-is=siparis]', b: 'Müşteriler bekliyor', y: () => 'Bunlar gelen siparişler. Sağda kazanacağın para yazar. <b>Birine dokun.</b>', bitti: () => kart?.t === 'siparis' },
-    { yer: 'ust', hedef: '#kart .secim:not(.kay)', b: 'Hızını seç', y: () => '<b>Yavaş</b> daha sağlam basar, <b>Hızlı</b> çabuk biter ama bozulabilir. Altında başarı ihtimalin ve kârın yazar. Dene, bak.', tus: 'Anladım', geri: () => !kart },
-    { yer: 'ust', hedef: '#kart .altsira .dugme:last-child', b: 'Şimdi bas', y: () => 'Siparişi makineye vermek için <b>Baskıyı başlat</b>’a dokun.', bitti: () => S.yaz.some(y => y.is), geri: () => !kart && !S.yaz.some(y => y.is) },
-    { yer: 'alt', acik: '#sahne', hedef: '#b-hiz', akar: true, b: 'Makine çalışıyor', y: () => 'Yüzde dolunca iş biter. Beklemek istemezsen sağ üstteki tuşla <b>zamanı hızlandır</b>.', gir: () => { rehber.para = false; S.yaz.forEach(y => y.is && Object.assign(y.is, { bozda: null, sorunda: null })); }, bitti: () => rehber.para },
-    { yer: 'alt', acik: '#ust', hedef: '#ust', b: 'İlk paranı kazandın!', y: () => 'Üstte kasan, puanın ve mağazaya ne kadar kaldığı yazar. İşi <b>zamanında</b> teslim edersen puanın artar, geç kalırsan yarı ücret alırsın.', tus: 'Devam' },
-    { yer: 'ust', acik: '#sekmeler', hedef: '#sekmeler [data-v=filament]', b: 'Malzemen biter', y: () => 'Her baskı filament harcar. Yenisini almak için <b>Filament</b>’e dokun.', bitti: () => sekme === 'filament' },
-    { yer: 'ust', acik: '#liste', b: 'Filament dükkânı', y: () => `Bastığın her gramı ${M.GRAM_TL} TL’ye satarsın. Bitmeden yenisini al, yoksa makinen boş kalır.`, tus: 'Devam' },
-    { yer: 'ust', acik: '#sekmeler', hedef: '#sekmeler [data-v=yazici]', b: 'Daha çok makine', y: () => 'Tek makineyle bir yere kadar. <b>Yazıcılar</b>’a dokun.', bitti: () => sekme === 'yazici' },
-    { yer: 'ust', acik: '#liste', b: 'Yazıcıların', y: () => 'Makinelerinin bakımını burada yaparsın. Paran birikince <b>Yazıcı al</b> kısmından ikincisini kur.', tus: 'Devam' },
-    { yer: 'ust', acik: '#sekmeler', hedef: '#sekmeler [data-v=buyume]', b: 'Hedefin burada', y: () => 'Son olarak <b>Büyüme</b>’ye dokun.', bitti: () => sekme === 'buyume' },
-    { yer: 'ust', acik: '#liste', b: 'Büyü ve mağazanı aç', y: () => `Odanı genişlet, yeni ofis aç. <b>${M.MAGAZA.makine} makinen</b> ve <b>${tl(M.MAGAZA.bedel)}</b> olunca ilk mağazanı açarsın.`, tus: 'Devam' },
-    { yer: 'alt', acik: '#sahne', b: 'Üç şeyi unutma', y: () => '<b>1.</b> Makine uyarı verirse uyarıya dokun, stajyerin halleder.<br><b>2.</b> Telefon çalarsa aç, iyi iş gelir.<br><b>3.</b> Hafta sonunda maaş ve elektrik kesilir, kasada para bırak.', gir: () => { sekme = 'siparis'; cizHepsi(); }, tus: () => S.deneme ? 'Ana menüye dön' : 'Oynamaya başla' },
+    { acik: '#sahne', hedef: '#etiketler > :first-child', cerceve: '#etiketler > :first-child span', y: () => 'Burası atölyen, bu da <b>ilk yazıcın</b>. Şu an boşta.' },
+    { acik: '#liste', hedef: '#liste [data-is=siparis]', dokun: 1, y: () => 'Siparişler buraya düşer. <b>Birine dokun.</b>', bitti: () => kart?.t === 'siparis' },
+    { hedef: '#kart .secim:not(.kay)', dokun: 1, y: () => 'Hızı buradan seç. <b>Yavaş</b> sağlam, <b>Hızlı</b> riskli.', tus: 'İleri', geri: () => !kart },
+    { hedef: '#kart .altsira .dugme:last-child', dokun: 1, y: () => 'Hazırsan <b>baskıyı başlat</b>.', bitti: () => S.yaz.some(y => y.is), geri: () => !kart && !S.yaz.some(y => y.is) },
+    { acik: '#sahne', hedef: '#b-hiz', dokun: 1, akar: 1, y: () => 'Yazıcı basıyor. Beklemek istemezsen <b>buradan hızlandır</b>.', gir: () => { rehber.para = false; S.yaz.forEach(y => y.is && Object.assign(y.is, { bozda: null, sorunda: null })); }, bitti: () => rehber.para },
+    { acik: '#ust', hedef: '#kasa', y: () => 'İş bitti, <b>para kasana girdi</b>. Geç teslim edersen yarısını alırsın.' },
+    { acik: '#liste', hedef: '#sekmeler [data-v=filament]', sek: 'filament', y: () => 'Baskı yaptıkça filament biter. <b>Yenisini buradan al.</b>' },
+    { acik: '#liste', hedef: '#sekmeler [data-v=yazici]', sek: 'yazici', y: () => 'Paran birikince <b>ikinci yazıcını buradan al</b>.' },
+    { acik: '#liste', hedef: '#sekmeler [data-v=buyume]', sek: 'buyume', y: () => `Odanı buradan büyüt. <b>${M.MAGAZA.makine} makine ve ${tl(M.MAGAZA.bedel)}</b> olunca mağazanı açarsın.` },
+    { acik: '#sahne', hedef: '#etiketler > :first-child', cerceve: '#etiketler > :first-child span', sek: 'siparis', y: () => 'Makine uyarı verirse dokun, stajyerin halleder. <b>Hafta sonu maaş ve elektrik kesilir.</b>', tus: () => S.deneme ? 'Menüye dön' : 'Oyna' },
   ];
-  let rehber = null;
+  let rehber = null, zoomlu = null;
+  /* Hedefin yeri. Eski Safari, zoom verilmiş kutuların ölçüsünü küçültmeden bildirir; bir kere deneyip ona göre düzeltiriz. */
+  function yeri(el) {
+    if (zoomlu === null) { const d = document.createElement('div'); d.style.cssText = 'zoom:.5;width:100px;height:1px;position:absolute;visibility:hidden'; tel.append(d); zoomlu = d.getBoundingClientRect().width < 75; d.remove(); }
+    const r = el.getBoundingClientRect(), z = zoomlu ? 1 : +getComputedStyle(el.closest('#ust,#liste,#uyari,#kart') || tel).zoom || 1, t = tel.getBoundingClientRect();
+    return { x: r.left * z - t.left, y: r.top * z - t.top, w: r.width * z, h: r.height * z, W: t.width, H: t.height };
+  }
+  function rehberYer() {
+    const el = document.querySelector(ADIM[rehber.n].hedef), b = $('rehber'); if (!el) return; const r = yeri(el), w = b.offsetWidth, h = b.offsetHeight, orta = r.x + r.w / 2;
+    const alt = r.y + r.h / 2 < r.H * .45, x = Math.max(12, Math.min(r.W - w - 12, orta - w / 2)), y = Math.max(8, Math.min(r.H - h - 8, alt ? r.y + r.h + 15 : r.y - h - 15)), iz = [Math.round(x), Math.round(y), alt, Math.round(orta - x)].join();
+    if (iz === rehber.iz) return; rehber.iz = iz; b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; b.style.setProperty('--ok', Math.max(20, Math.min(w - 20, orta - x)) + 'px'); b.classList.toggle('altta', alt);
+  }
   function rehberAdim(n) {
-    const a = ADIM[n]; rehber.n = n; a.gir?.(); const tus = typeof a.tus === 'function' ? a.tus() : a.tus;
-    cizHepsi(); $('rehber').hidden = false; $('rehber').className = a.yer;
-    koy($('rehber'), `<div class="rbas"><small>${n + 1} / ${ADIM.length}</small>${n < ADIM.length - 1 ? '<button type="button" data-is="r-gec">Rehberi geç</button>' : ''}</div><h2>${a.b}</h2><p>${a.y()}</p>${tus ? `<button type="button" class="dugme" data-is="r-ileri">${tus}</button>` : ''}`);
-    const los = ['#ust', '#sahne', '#liste', '#uyari'].filter(x => x !== a.acik).join(',');
-    $('rehberstil').textContent = `${los}{opacity:.42}` + (a.hedef ? `#telefon#telefon ${a.hedef}{outline:4px solid #F0A233;outline-offset:${a.hedef === '#ust' ? -4 : 1}px;animation:isaret 1.1s ease-in-out infinite}` : '');
+    const a = ADIM[n]; rehber.n = n; a.gir?.(); if (a.sek) { sekme = a.sek; $('liste').scrollTop = 0; } cizHepsi();
+    const tus = a.bitti ? '' : typeof a.tus === 'function' ? a.tus() : a.tus || 'İleri';
+    koy($('rehber'), `<p>${a.y()}</p><div class="rbas"><small>${n + 1}/${ADIM.length}</small>${n < ADIM.length - 1 ? '<button type="button" data-is="r-gec">Geç</button>' : ''}${tus ? `<button type="button" class="ileri" data-is="r-ileri">${tus}</button>` : ''}</div>`);
+    $('rehber').hidden = false; $('rehber').classList.remove('salla');
+    $('rehberstil').textContent = ['#ust', '#sahne', '#liste', '#uyari'].filter(x => x !== a.acik).join(',') + `{opacity:.5}#telefon#telefon ${a.cerceve || a.hedef}{outline:4px solid #F0A233;outline-offset:2px;border-radius:${a.hedef === '#kasa' ? 6 : a.cerceve ? 12 : 18}px;animation:isaret 1.1s ease-in-out infinite}` + (a.hedef === '#b-hiz' ? '#telefon#telefon #b-hiz{border-radius:50%}' : '');
+    rehberYer();
   }
   function rehberBasla() { rehber = { n: 0 }; rehberAdim(0); }
   function rehberBitir() { const d = S?.deneme; rehber = null; $('rehber').hidden = true; $('rehberstil').textContent = ''; ayar.ogrendi = true; yaz('ayar', ayar); kart && kartKapat(); if (d) IS.anamenu(); else { sekme = 'siparis'; cizHepsi(); } }
-  function rehberTik() { const a = ADIM[rehber.n]; if (a.bitti?.()) rehberAdim(rehber.n + 1); else if (a.geri?.()) rehberAdim(1); }
-  const yeniOyun = () => { ac(M.yeni(ayar.zorluk)); if (!ayar.ogrendi) rehberBasla(); };
+  function rehberTik() { const a = ADIM[rehber.n]; if (a.bitti?.()) rehberAdim(rehber.n + 1); else if (a.geri?.()) rehberAdim(1); else rehberYer(); }
+  const yeniOyun = () => { ac(M.yeni(ayar.zorluk)); rehberBasla(); };   // her yeni oyunda çıkar, tek dokunuşla geçilir
   const basla = () => ayar.uyari ? yeniOyun() : sayfa('uyari');
 
   /* ---- Dokunuşlar ---- */
@@ -285,7 +294,7 @@
     cagri: () => kartAc({ t: 'cagri' }), 'cagri-al': () => { const o = M.cagriAc(S, true); SES.para(); kartKapat(); sekme = 'siparis'; haber(`${o.marka} siparişi listede`, 1); }, 'cagri-red': () => { M.cagriAc(S, false); kartKapat(); },
   };
   tel.addEventListener('click', e => {
-    if (!rehber || e.target.closest('#rehber')) return; const h = ADIM[rehber.n].hedef; if (h && h !== '#ust' && e.target.closest(h)) return;
+    if (!rehber || e.target.closest('#rehber')) return; const a = ADIM[rehber.n]; if (a.dokun && e.target.closest(a.hedef)) return;
     e.stopPropagation(); e.preventDefault(); $('rehber').classList.remove('salla'); void $('rehber').offsetWidth; $('rehber').classList.add('salla');
   }, true);
   tel.addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (!b || b.disabled) return; IS[b.dataset.is]?.(b.dataset.v, b.dataset); SES.tik(); if (S) cizHepsi(); });
@@ -334,5 +343,5 @@
   const baslat = d => { menuCiz(); if (d?.oyunda && kayit.devam) { $('acilis').hidden = true; ac(kayit.devam); } else acilis(); requestAnimationFrame(tur); };
   hot?.ready ? hot.ready(baslat) : baslat(hot?.data);
   document.fonts?.ready.then(() => { kapakBoy = ''; });
-  if (location.hostname === 'localhost' || location.protocol === 'file:') window.__oyun = { get S() { return S; }, get muzik() { return muzik && { duzey: muzik.gain.value, durum: ses.state }; }, ayar, ac, ilerle, ciz: () => cizHepsi(), M };
+  if (location.hostname === 'localhost' || location.protocol === 'file:') window.__oyun = { sahne, get S() { return S; }, get muzik() { return muzik && { duzey: muzik.gain.value, durum: ses.state }; }, ayar, ac, ilerle, ciz: () => cizHepsi(), M };
 })();

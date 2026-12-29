@@ -105,12 +105,18 @@
   const YER = []; for (const [x, y] of [[0, 0], [W1 - .1, 0], [W1 - .1, 7]]) for (const yy of [.25, 5.05]) for (const xx of [.75, 3.1]) YER.push([x + xx, y + yy]);
   const kat = i => { const y = YER[i][1]; return y < 4 ? 0 : y < 7 ? 1 : y < 11 ? 2 : 3; };
 
+  /* Gece: 20.00'de kararmaya başlar, 21.30'da lamba yanar, 22.00'de dışarısı karanlıktır; 06.00-08.00 arası aydınlanır. */
+  const yumusak = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  const karanlik = s => s >= 12 ? yumusak((s - 20) / 2) : yumusak((8 - s) / 2), lamba = s => s >= 12 ? yumusak((s - 21.5) / .3) : yumusak((7.5 - s) / .5);
+  const GECE = [11, 19, 34], DIS = .9, gr = a => `rgba(${GECE},${a})`;
+  const zemin = s => { const a = DIS * karanlik(s); return `rgb(${[221, 228, 236].map((v, i) => Math.round(v * (1 - a) + GECE[i] * a))})`; };   // sahnenin dışıyla aynı renk
+
   class Sahne {
-    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.bitti = {}; this.sn = 0; }
+    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.bitti = {}; this.sn = 0; const i = document.createElement('canvas'); this.golgeKat = { c: i, x: i.getContext('2d'), imza: '' }; }
     boyut() {
       const r = this.tuval.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
       if (this.w === r.width && this.h === r.height && this.d === d) return; this.w = r.width; this.h = r.height; this.d = d;
-      for (const c of [this.tuval, ...this.kat.map(k => k.c)]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } this.kat.forEach(k => k.imza = '');
+      for (const c of [this.tuval, this.golgeKat.c, ...this.kat.map(k => k.c)]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } this.kat.forEach(k => k.imza = ''); this.golgeKat.imza = '';
     }
     kamera(S, gor) {   // gor: 'tum' veya ofis sırası
       let [x0, y0, x1, y1] = [0, 0, W1, D2];
@@ -129,7 +135,31 @@
       const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
       this.yuru(S, dt); const on = this.npc.map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 }));
       this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); for (const o of on) if (o.k === i) this.kisi(o.n); });
-      for (const o of on) this.isim(o.n);
+      this.isik(S, an); for (const o of on) this.isim(o.n);
+    }
+    // [ampulün yeri, ışığın ortası]: ampul makine işaretlerinin arkasında kalmasın diye boş koridorda durur
+    lambalar(S) { const a = S.alan, l = [a ? [[6.2, 4.4], [4.3, 3.4]] : [[5.2, 3], [4.7, 2.1]]]; if (a >= 2) l.push([[W1 + 5.4, 4.3], [W1 + 3.1, 3.4]]); if (a >= 3) l.push([[W1 + 5.4, D2 + 4.3], [W1 + 3.1, D2 + 3.6]]); return l; }
+    /* Karanlık ve lamba ışığı: atölyenin dışı kararır, içini lamba aydınlatır. */
+    isik(S, an) {
+      const s = M.saat(S), ka = karanlik(s), la = lamba(s), { c, g } = this, k = g.k, lar = this.lambalar(S);
+      if (ka > 0) {
+        const L = this.golgeKat, x = L.x, imza = an + S.yaz.length + '|' + Math.round(ka * 50) + '|' + Math.round(la * 25);
+        if (imza !== L.imza) {
+          L.imza = imza; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.w, this.h); x.fillStyle = gr(DIS * ka); x.fillRect(0, 0, this.w, this.h);
+          const yol = new Path2D(), kutu = (X, Y, w, d, h) => { [[X, Y + d, -.2], [X, Y + d, h], [X, Y, h], [X + w, Y, h], [X + w, Y, -.2], [X + w, Y + d, -.2]].forEach((q, i) => { const [u, v] = g.p(...q); i ? yol.lineTo(u, v) : yol.moveTo(u, v); }); yol.closePath(); };
+          kutu(0, 0, S.alan >= 2 ? W1 + W2 : W1, S.alan ? D2 : D1, H); if (S.alan >= 3) { kutu(W1, D2, W2, D2, 0); S.yaz.forEach((y, i) => i > 7 && kutu(YER[i][0], YER[i][1], 1.6, 1.6, 2.4)); }
+          const leke = (op, r, d) => { x.globalCompositeOperation = op; for (const [, [X, Y]] of lar) { const [u, v] = g.p(X, Y, .7), R = r * k, q = x.createRadialGradient(u, v, 0, u, v, R); d.forEach(([t, f]) => q.addColorStop(t, f)); x.fillStyle = q; x.fillRect(u - R, v - R, R * 2, R * 2); } };
+          leke('destination-out', 9, [[0, `rgba(0,0,0,${.2 * la})`], [1, 'rgba(0,0,0,0)']]);   // dışarı hafif sızan ışık
+          x.save(); x.clip(yol); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.w, this.h); x.fillStyle = gr(ka * (.42 + .16 * la)); x.fillRect(0, 0, this.w, this.h);
+          leke('destination-out', 7.6, [[0, `rgba(0,0,0,${la})`], [.45, `rgba(0,0,0,${.8 * la})`], [1, 'rgba(0,0,0,0)']]); leke('source-over', 6.4, [[0, `rgba(255,190,90,${.3 * la})`], [.6, `rgba(255,180,80,${.12 * la})`], [1, 'rgba(255,180,80,0)']]); x.restore();
+        }
+        c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0);
+      }
+      for (const [[X, Y]] of lar) {   // tavandan sarkan ampul
+        const [u, v] = g.p(X, Y, 2.15), r = Math.max(3.4, k * .17); c.lineCap = 'round'; c.strokeStyle = la > .5 ? '#8593A5' : '#3D4D62'; c.lineWidth = Math.max(1, k * .045); c.beginPath(); c.moveTo(u, v - k * 1.05); c.lineTo(u, v - r); c.stroke();
+        if (la > 0) { const q = c.createRadialGradient(u, v, 0, u, v, r * 7); q.addColorStop(0, `rgba(255,222,150,${.75 * la})`); q.addColorStop(.35, `rgba(255,205,115,${.24 * la})`); q.addColorStop(1, 'rgba(255,200,100,0)'); c.fillStyle = q; c.beginPath(); c.arc(u, v, r * 7, 0, 7); c.fill(); }
+        c.fillStyle = '#2C3A4D'; c.fillRect(u - r * .5, v - r * 1.7, r, r); c.fillStyle = la > .3 ? '#FFF3CF' : '#EEF2F6'; c.beginPath(); c.arc(u, v, r, 0, 7); c.fill(); if (la <= .3) { c.strokeStyle = '#8593A5'; c.lineWidth = 1; c.stroke(); }
+      }
     }
     katman(g, S, n) {
       const a = S.alan, x2 = W1 - .1;
@@ -211,5 +241,5 @@
     g.poly([[X + .05, Y + .05, Z + h], [X + a - .05, Y + .05, Z + h], [X + a - .05, Y + e - .05, Z + h], [X + .05, Y + e - .05, Z + h]], '#B56F12');
     b(.62, .42, .5 + h, .3, .24, .34, GR); b(.72, .5, .42 + h, .1, .1, .08, AM); b(1.02, 1.5, .05, .34, .02, .1, BL);
   }
-  window.Cizim = { Sahne, kapak };
+  window.Cizim = { Sahne, kapak, karanlik, zemin };
 })();
