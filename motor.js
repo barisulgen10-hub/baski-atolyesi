@@ -38,7 +38,7 @@
     ['katlac', 'Katlaç', 20, 6, 0, 0, 0, 'PLA', 0, ['Toplu alınca indirim yok mu?', 'Komşu gördü, o da istiyor.', 'Kenarları pürüzsüz olsun.']],
     ['promo', 'Promosyon', 0, 0, 4, 0, 0, 'PLA', 1, ['Logo net görünsün.', 'Faturayı şirkete keselim.', 'Müşterilerimize dağıtacağız.', 'Beğenirsek devamı gelir.', 'Hepsi aynı renk olsun.', 'Açılışa yetişmesi lazım.']],
     ['stand', 'Telefon standı', 55, 4, 0, 0, 0, 'PLA', 2, ['Masada dursun, sallanmasın.', 'Kılıflı telefon da sığsın.']],
-    ['parca', 'Yedek parça', 35, 12, 4, 0, 0, 'PLA', 2, ['Gramı 2 liradan olmaz mı usta?', 'Çamaşır makinesi seni bekliyor.']],
+    ['parca', 'Yedek parça', 35, 12, 4, 0, 0, 'PLA', 2, ['Gramı 2 liradan olmaz mı, usta?', 'Çamaşır makinesi seni bekliyor.']],
     ['figur', 'Figür', 120, 4, 16, 3.1, 0, 'PLA', 2, ['Yüzü düzgün çıksın, hediye.', 'Kılıcı kırılmasın lütfen.']],
     ['isimlik', 'Renkli isimlik', 25, 10, 4, 0, 1, 'PLA', 2, ['Harfler sarı, zemin mavi.', 'Ofisteki herkese birer tane.']],
     ['renklifigur', 'Renkli figür', 140, 4, 16, 3.3, 1, 'PLA', 2, ['Boyayla uğraşamam, renkli bas.', 'Oğlumun doğum günü.']],
@@ -47,7 +47,7 @@
     ['kilif', 'Esnek telefon kılıfı', 30, 3, 4, 3.4, 0, 'TPU', 2, ['Düşürünce kırılmasın.', 'Kenarları yumuşak olsun.']],
     ['oto', 'ABS oto parçası', 110, 3, 16, 3.9, 0, 'ABS', 2, ['Torpidoda duracak, güneşte erimesin.', 'Orijinali bulunmuyor.']],
     ['tabela', 'Renkli tabela', 320, 1, 4, 4.0, 1, 'PLA', 2, ['Dükkânın açılışına yetişsin.', 'Uzaktan okunsun.']],
-    ['kask', 'Cosplay kask', 650, 1, 16, 4.2, 0, 'PLA', 2, ['Fuara bununla gireceğim.', 'Destek izleri kalmasın.']],
+    ['kask', 'Cosplay kaskı', 650, 1, 16, 4.2, 0, 'PLA', 2, ['Fuara bununla gireceğim.', 'Destek izleri kalmasın.']],
   ].map(j => ({ kod: j[0], ad: j[1], tane: j[2], sigar: j[3], zor: j[4], puan: j[5], renkli: !!j[6], tur: j[7], grup: j[8], soz: j[9] }));
 
   /* Fiyat kuralı: kullanılan filamentin gramı x 3. Kilosu 1.000 TL olanın gramı 1 TL, satışı 3 TL.

@@ -9,32 +9,32 @@
     'Fabrikadaki işinden ayrıldın. Tazminatınla bir A1 Combo aldın, apartmanın altındaki küçük odayı kiraladın.',
     'Baristaydın, bir sabah önlüğü çıkarıp işi bıraktın. Son maaşınla bir A1 Combo aldın, odanın bir kenarına koydun.',
     'Motokuryeydin, yağmurda sipariş taşımaktan bıktın. Motoru sattın, yerine bir A1 Combo aldın.',
-    'Çağrı merkezinde günde yüz kişiye “sizi bekletiyorum” diyordun. Kulaklığı bıraktın, küçük bir odaya A1 Combo kurdun.',
+    'Çağrı merkezinde günde yüz kişiye “Sizi bekletiyorum” diyordun. Kulaklığı bıraktın, küçük bir odaya A1 Combo kurdun.',
     'Yazılımcıydın, şirket küçülünce ilk sen gittin. Evde duran masayı boşalttın, üstüne bir A1 Combo koydun.',
     'Garsondun, son tepsiyi de taşıyıp ayrıldın. Biriktirdiğin bahşişlerle bir A1 Combo aldın.',
     'Üniversiteyi bitirdin, altmış yere başvurdun, kimse aramadı. Kendi işini kendin kurmaya karar verdin ve bir A1 Combo aldın.',
     'Muhasebeciydin, hep başkasının kârını hesapladın. Bu sefer kendi defterini açtın: bir A1 Combo, küçük bir oda.',
-    'Gece bekçisiydin, sabaha kadar 3D yazıcı videosu izlerdin. Bir sabah eve değil yazıcı almaya gittin.',
+    'Gece bekçisiydin, sabaha kadar 3D yazıcı videosu izlerdin. Bir sabah eve değil, yazıcı almaya gittin.',
     'Markette kasadaydın. Kırılan sepet kulpunu evde kendin basınca herkes şaşırdı, sen de bu işe girdin.',
-    'Grafikerdin, müşteriler son dakika “logoyu büyüt” derdi. Artık logoları ekranda değil, elde tutulur halde yapacaksın.',
+    'Grafikerdin, müşteriler son dakika “Logoyu büyüt” derdi. Artık logoları ekranda değil, elde tutulur hâlde yapacaksın.',
     'Oyuncakçıda çalışıyordun, kırık oyuncaklar hep çöpe giderdi. Birini tamir etmek için aldığın A1 Combo işin oldu.',
     'Otelde resepsiyondaydın, sezon bitince iş de bitti. Kışı beklemedin, bir A1 Combo alıp küçük odaya yerleştin.',
-    'Taksiciydin, bir müşterin arabada 3D baskı anlattı, yol boyu dinledin. Ertesi gün plakayı devrettin.',
+    'Taksiciydin, bir müşterin arabada 3D baskıyı anlattı, yol boyu dinledin. Ertesi gün plakayı devrettin.',
     'Emlakçıydın, herkese dükkân buldun, kendine bulamadın. Şimdilik küçük bir oda ve bir A1 Combo ile başlıyorsun.',
     'Düğünlerde gitar çalıyordun. Kırılan penanı kendin basınca grubun hepsi istedi, gitarı duvara astın.',
-    'Depoda koli taşıyordun, belin iflas etti. Artık kolileri sen dolduracaksın: bir A1 Combo aldın.',
+    'Depoda koli taşıyordun, belin iflas etti. Artık kolileri sen dolduracaksın: Bir A1 Combo aldın.',
     'Tezgâhtardın, telefon kılıfı satardın. Aynısını kendin basabileceğini öğrenince istifanı verdin.',
   ];
   // {r} ve {k}: Kız arkadaşın / Erkek arkadaşın, {g}: adı; ek almadan kullanılır
   const DESTEK = [
     '{r} {g} ilk günden yanında: “Kolileri ben hazırlarım, sen baskıya bak.”',
     '{r} {g} çayı koydu, kolları sıvadı: “Bu iş olur, ben inanıyorum.”',
-    'Herkes “yapma” dedi, bir tek {k} {g} “yap” dedi. Bugün o da burada.',
+    'Herkes “Yapma!” dedi, bir tek {k} {g} “Yap!” dedi. Bugün o da burada.',
     '{r} {g} kendi işinden ayrılıp sana katıldı. Artık bu ikinizin atölyesi.',
     '{r} {g} duvarları boyadı, koltuğu da o seçti. Şimdi sıra ilk siparişte.',
     '{r} {g} ilk siparişleri çoktan buldu bile: “Üç kişiye söz verdim, haberin olsun.”',
   ];
-  const HEDEF = ['Hedefin belli: tabelasında kendi adın yazan bir mağaza.', 'Bir gün bu küçük odadan koca bir mağaza çıkacak.', 'Aklında tek şey var: kendi mağazanı açmak.', 'Söz verdiniz: bir gün bu işin mağazası da olacak.'];
+  const HEDEF = ['Hedefin belli: tabelasında kendi adın yazan bir mağaza.', 'Bir gün bu küçük odadan koca bir mağaza çıkacak.', 'Aklında tek şey var: kendi mağazanı açmak.', 'Söz verdiniz: Bir gün bu işin mağazası da olacak.'];
   // İşe alınabilecek kişiler: kim olduğu, ne der
   const ADAY = [
     ['Arkadaşın', 'Mahalleden arkadaşın. Eli işe yatkın, makineleri merak ediyor.'], ['Arkadaşın', 'Eski işinden tanışıyorsunuz. O da ayrılmış, iş arıyor.'], ['Kuzenin', 'Kuzenin bu yıl boşta. Para biriktirip araba almak istiyor.'],

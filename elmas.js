@@ -3,7 +3,7 @@
 (function (kok) {
   'use strict';
   const KAZAN = { erken: 1, zor: 2, seri: 3, seriBoy: 10, gorev: 5, ilk: 10, reklam: 2, gunluk: [1, 2, 3, 4, 5] };
-  const ILK = { yazici: ['2. yazıcın', S => S.yaz.length >= 2], calisan: ['İlk çalışanın', S => S.isci >= 2], oda: ['Geniş odan', S => S.alan >= 1], puan: ['4,5 puanın', S => S.puan >= 4.5] };
+  const ILK = { yazici: ['2. yazıcın', S => S.yaz.length >= 2], calisan: ['ilk çalışanın', S => S.isci >= 2], oda: ['geniş odan', S => S.alan >= 1], puan: ['4,5 puanın', S => S.puan >= 4.5] };
   // Kalıcı güçlendirmeler: motor S.guc üstünden okur
   const GUC = { sira: ['Uzun sıra', 25, 'Her makinede 3 yerine 4 iş sırada bekler.'], kapali: ['Gece vardiyası', 30, 'Oyun kapalıyken 8 yerine 12 saat kazanırsın.'], fil: ['Toptancı dostu', 40, 'Bütün filamentler hep %5 ucuz olur.'] };
   const ANLIK = { yenile: 2, sure: 3, kurtar: 5, tanit: 8, tl: 10 };
