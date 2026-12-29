@@ -82,7 +82,7 @@
   const HIZLAR = { yavas: { ad: 'Yavaş', c: 1.35, risk: 0, puan: .06 }, normal: { ad: 'Normal', c: 1, risk: 2, puan: .04 }, hizli: { ad: 'Hızlı', c: .78, risk: 12, puan: .01 } };
   const ALAN = [
     { ad: 'Küçük oda', yer: 2, bedel: 0, kira: 60 }, { ad: 'Geniş oda', yer: 4, bedel: 10000, kira: 120 },
-    { ad: '2. ofis', yer: 8, bedel: 25000, kira: 300 }, { ad: '3. ofis', yer: 12, bedel: 50000, kira: 550 },
+    { ad: '2. atölye', yer: 8, bedel: 25000, kira: 300 }, { ad: '3. atölye', yer: 12, bedel: 50000, kira: 550 },
   ];
   const MAGAZA = { bedel: 100000, makine: 8 }, magazaBedel = S => MAGAZA.bedel - (S.indirim || 0);
   const SORUNLAR = {
