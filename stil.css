@@ -166,3 +166,7 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 #kart .konusan{justify-content:flex-start;gap:12px}.yuz{width:64px;height:64px;flex:none}#kart .sonuc{font-weight:600;color:var(--mavi)}#uyari small{font-weight:500;font-size:13px}
 .gorev{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;padding:9px 13px;margin-bottom:8px;border-radius:16px;background:#16243A;color:#fff;font-size:14px;font-weight:600;line-height:1.25}.gorev b{color:#FFCB78}.gorev i{height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}.gorev u{display:block;height:100%;background:#F0A233;border-radius:3px}.gorev small{color:#D5E0EC;font-size:13px}.gorev.tamam{background:#2F7D55}.gorev.tamam b{color:#fff}.karanlik .gorev:not(.tamam){background:#0E1828}
 #kart .iyi{color:var(--mavi);font-weight:600;font-size:14px}
+/* İpuçları */
+#b-ipucu.yeni::after{content:'';position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:#F0A233;border:2px solid #fff}
+.ipuclari h3{margin:14px 0 2px;font-size:16px}.ipuclari h3:first-child{margin-top:0;color:var(--mavi)}.ipuclari p{margin:0;font-size:15px;line-height:1.4}
+.ipuclari{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
