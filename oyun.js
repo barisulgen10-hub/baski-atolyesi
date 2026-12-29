@@ -9,7 +9,7 @@
   const zorluk = o => o.zor >= 16 ? 'zor' : o.zor ? 'normal' : 'kolay';
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${o.ad}` : o.ad;
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '1.6', TARIH = '29 Aralık 2026, 15:40';   // surumle.sh yazar
+  const SURUM = '1.7', TARIH = '29 Aralık 2026, 15:44';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -28,7 +28,7 @@
   const gecerli = k => k && k.v === 1 && Array.isArray(k.yaz) && k.yaz.length ? k : null;
   const kayit = { devam: gecerli(oku('devam')), yedek: gecerli(oku('yedek')) };
   const ayar = Object.assign({ ses: true, uyari: false, zorluk: 'orta' }, oku('ayar'));
-  if (ayar.tus == null) ayar.tus = ayar.ses; if (typeof ayar.muzik !== 'number') ayar.muzik = ayar.ses ? 30 : 0; if (!M.ZORLUK[ayar.zorluk]) ayar.zorluk = 'orta';
+  if (ayar.tus == null) ayar.tus = ayar.ses; if (typeof ayar.muzik !== 'number') ayar.muzik = 30; if (ayar.muzikAcik == null) ayar.muzikAcik = true; if (!M.ZORLUK[ayar.zorluk]) ayar.zorluk = 'orta';
   let bulut = null, kirli = new Set(), yaziyor = false;
   function kaydet(yuva = 'devam') { if (!S || S.deneme) return;   // rehberin deneme oyunu kaydedilmez
     S.zaman = Date.now(); const k = JSON.parse(JSON.stringify(S)); kayit[yuva] = k; yaz(yuva, k); kirli.add(yuva); }
@@ -58,22 +58,25 @@
   const titre = p => { try { navigator.vibrate && ayar.ses && navigator.vibrate(p); } catch { } };
   /* Müzik: ilk dokunuşta başlar, arka plana geçince susar. Düzey 0-100. */
   let muzik = null, muzikAc = false;
-  const muzikDuzey = () => ayar.muzik / 100 * .6;
+  const muzikDuzey = () => ayar.ses && ayar.muzikAcik ? ayar.muzik / 100 * .6 : 0;
   async function muzikBasla() {
-    if (!ses || muzikAc || !ayar.muzik) return; muzikAc = true;
+    if (!ses || muzikAc || !muzikDuzey()) return; muzikAc = true;
     try {
       const d = await window.Muzik.hazirla(), b = ses.createBuffer(1, d.length, window.Muzik.HZ), k = ses.createBufferSource(), g = ses.createGain(); b.getChannelData(0).set(d); k.buffer = b; k.loop = true;
       g.gain.setValueAtTime(.0001, ses.currentTime); g.gain.linearRampToValueAtTime(muzikDuzey(), ses.currentTime + 2.5); k.connect(g).connect(ses.destination); k.start(); muzik = g;
     } catch { muzikAc = false; }
   }
   const sesAc = () => { try { ses = ses || new (window.AudioContext || window.webkitAudioContext)(); if (ses.state !== 'running') ses.resume()?.catch?.(() => { }); muzikBasla(); } catch { } };
-  const muzikSatir = c => `<label class="sesayar ${c}">${ik('nota')}<span>Müzik</span><input type="range" data-ayar="muzik" min="0" max="100" step="5" value="${ayar.muzik}" style="--d:${ayar.muzik}%" aria-label="Müzik sesi"><small>${ayar.muzik ? '%' + ayar.muzik : 'Kapalı'}</small></label>`;
+  // Oyun sesi kapalıysa müzik de susar; müziğin kendi tuşu sadece müziği kapatır.
+  const muzikYazi = () => ayar.ses && ayar.muzikAcik && ayar.muzik ? '%' + ayar.muzik : 'Kapalı';
+  function muzikAyarla() { yaz('ayar', ayar); if (muzik) { muzik.gain.cancelScheduledValues(ses.currentTime); muzik.gain.setTargetAtTime(muzikDuzey(), ses.currentTime, .05); } else sesAc(); }
+  const muzikSatir = c => `<div class="sesayar ${c}${ayar.ses ? '' : ' kapali'}"><button type="button" data-is="muzikac" role="switch" aria-label="Müzik" aria-checked="${ayar.ses && ayar.muzikAcik && ayar.muzik > 0}" ${ayar.ses ? '' : 'disabled'}>${ik('nota')}</button><span>Müzik</span><input type="range" data-ayar="muzik" min="0" max="100" step="5" value="${ayar.muzik}" style="--d:${ayar.muzik}%" aria-label="Müzik düzeyi" ${ayar.ses ? '' : 'disabled'}><small>${muzikYazi()}</small></div>`;
   addEventListener('input', e => {
-    const r = e.target; if (r.dataset?.ayar !== 'muzik') return; ayar.muzik = +r.value; yaz('ayar', ayar); r.style.setProperty('--d', r.value + '%'); r.nextElementSibling.textContent = ayar.muzik ? '%' + ayar.muzik : 'Kapalı';
-    if (muzik) { muzik.gain.cancelScheduledValues(ses.currentTime); muzik.gain.setTargetAtTime(muzikDuzey(), ses.currentTime, .05); } else sesAc();
+    const r = e.target; if (r.dataset?.ayar !== 'muzik') return; ayar.muzik = +r.value; ayar.muzikAcik = true; muzikAyarla();
+    r.style.setProperty('--d', r.value + '%'); r.nextElementSibling.textContent = muzikYazi(); r.parentElement.querySelector('button').setAttribute('aria-checked', ayar.muzik > 0);
   });
   addEventListener('visibilitychange', () => { if (!ses) return; if (document.hidden) ses.suspend()?.catch?.(() => { }); else ses.resume()?.catch?.(() => { }); });
-  if (ayar.muzik) setTimeout(() => window.Muzik?.hazirla(), 300);
+  if (muzikDuzey()) setTimeout(() => window.Muzik?.hazirla(), 300);
   addEventListener('pointerdown', () => { basili = true; sesAc(); }, true);
   for (const e of ['touchend', 'click']) addEventListener(e, () => { if (!ses || ses.state !== 'running') sesAc(); }, true);
   for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { basili = false; }, 60), true);
@@ -265,7 +268,8 @@
     'm-yedekle': () => { kayit.yedek = kayit.devam; yaz('yedek', kayit.yedek); kirli.add('yedek'); basla(); }, 'm-yeni': basla, 'm-anladim': () => { ayar.uyari = true; yaz('ayar', ayar); yeniOyun(); }, 'm-ac': v => { if (!kayit[v]) return; ac(kayit[v]); if (!ayar.ogrendi && !S.bitenIs && M.gun(S) === 1 && S.sip.length && !S.yaz.some(y => y.is)) rehberBasla(); },
     'm-nasil': () => { ac({ ...M.yeni('orta'), deneme: true }); rehberBasla(); }, 'r-ileri': () => rehber.n < ADIM.length - 1 ? rehberAdim(rehber.n + 1) : rehberBitir(), 'r-gec': rehberBitir, 'm-ses': () => { IS.ses(); menuCiz(); }, 'm-tus': () => { IS.tus(); menuCiz(); }, 'm-zorluk': () => { ayar.zorluk = sonraki(ayar.zorluk); yaz('ayar', ayar); menuCiz(); },
     tus: () => { ayar.tus = !ayar.tus; yaz('ayar', ayar); kart && kartCiz(); }, zorluk: () => { S.zorluk = sonraki(S.zorluk); kaydet(); kartCiz(); },
-    ses: () => { ayar.ses = !ayar.ses; yaz('ayar', ayar); kart && kartCiz(); }, yedekle: () => { kaydet('yedek'); kartKapat(); haber('Yedeğe kaydedildi', 1); }, anamenu: () => { kaydet(); S = null; kart = null; kartCiz(); menuAcik = true; $('menu').hidden = false; $('oyun').hidden = true; sayfa('ana'); kapakBoy = ''; },
+    ses: () => { ayar.ses = !ayar.ses; muzikAyarla(); kart && kartCiz(); },
+    muzikac: () => { ayar.muzikAcik = !(ayar.muzikAcik && ayar.muzik); if (!ayar.muzik) ayar.muzik = 30; muzikAyarla(); menuAcik ? menuCiz() : kartCiz(); }, yedekle: () => { kaydet('yedek'); kartKapat(); haber('Yedeğe kaydedildi', 1); }, anamenu: () => { kaydet(); S = null; kart = null; kartCiz(); menuAcik = true; $('menu').hidden = false; $('oyun').hidden = true; sayfa('ana'); kapakBoy = ''; },
     kapat: kartKapat, sekme: v => { sekme = v; $('liste').scrollTop = 0; }, gor: v => { gor = v === 'tum' ? v : +v; }, yazsekme: v => { yazSekme = v; }, marka: v => { marka = v; },
     ayrinti: () => { kart.ac = !kart.ac; kartCiz(); $('kart').scrollTop = 0; },
     siparis: v => { const o = S.sip.find(x => x.id === +v); o && kartAc({ t: 'siparis', id: o.id, y: enIyi(o), h: 'normal', f: M.varsayilanFil(S, o) }); }, k: (v, d) => { kart[d.a] = d.a === 'y' ? +v : v; kartCiz(); },
