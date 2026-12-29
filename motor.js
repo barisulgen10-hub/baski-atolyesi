@@ -208,7 +208,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (V.eksik && S.t - (S.filT ?? -99) > 30) { S.filT = S.t; return { tip: 'filyok', kim: 0, tur: V.eksik }; } return null;
   }
   /* Ara ödüller: kaçıncı teslimatta ne gelir. esya: süs, giy: yeni kıyafet, ozel: iki kat ödeyen özel müşteri */
-  const ODUL = [{ is: 5, esya: 'hali' }, { is: 15, giz: 1 }, { is: 30, ozel: [['Belediye Kültür Evi', 'Halk Kütüphanesi', 'Gençlik Merkezi'], 'isimlik'] }, { is: 50, esya: 'kahve' }, { is: 80, giz: 1 }, { is: 120, ozel: [['Oyuncak Müzesi', 'Masal Kahvesi', 'Maket Kulübü'], 'figur'] }, { is: 180, esya: 'kupa' }, { is: 250, ozel: [['Üniversite Atölyesi', 'Meslek Lisesi', 'Robot Takımı'], 'aparat'] }, { is: 330, giz: 1 }];
+  const ODUL = [{ is: 5, esya: 'cikartma' }, { is: 15, giz: 1 }, { is: 30, ozel: [['Belediye Kültür Evi', 'Halk Kütüphanesi', 'Gençlik Merkezi'], 'isimlik'] }, { is: 50, esya: 'kahve' }, { is: 80, giz: 1 }, { is: 120, ozel: [['Oyuncak Müzesi', 'Masal Kahvesi', 'Maket Kulübü'], 'figur'] }, { is: 180, esya: 'kupa' }, { is: 250, ozel: [['Üniversite Atölyesi', 'Meslek Lisesi', 'Robot Takımı'], 'aparat'] }, { is: 330, giz: 1 }];
   function odulVer(S) {
     const n = S.odul, a = ODUL[n]; if (!a || S.bitenIs < a.is) return null; S.odul++; S.odulBekle = { n };
     if (a.esya) { if (S.esya[a.esya]) S.odulBekle.para = true; S.esya[a.esya] = true; }
@@ -266,7 +266,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   const ILK_YAZICI = MODELLER.findIndex(m => m.ad === 'A1 Combo');
   function yeni(zorluk = 'orta') {
     const S = { v: 1, zorluk, t: 9, kasa: ZORLUK[zorluk].kasa, puan: 3, alan: 0, a1: true, yaz: [yazici(ILK_YAZICI)], sip: [], fil: { esun: 1000 }, sonFil: {},
-      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, isci: 1, calisan: ['Elif'], kisi: [{ rol: 'Kız arkadaşın', kadin: true, sac: '#3B2A22' }], aday: null, ben: null, sureV: 2, geceOto: true, geceIs: [0, 0], vekil: yeniVekil(), duvar: 0, desen: 0, zemin: 0, doseme: 0, pencere: 1, perde: 0, esya: {}, magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
+      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, isci: 1, calisan: ['Elif'], kisi: [{ rol: 'Kız arkadaşın', kadin: true, sac: '#3B2A22' }], aday: null, ben: null, sureV: 2, geceOto: true, geceIs: [0, 0], vekil: yeniVekil(), duvar: 0, desen: 0, zemin: 0, doseme: 0, pencere: 1, perde: 0, koltuk: 0, kmodel: 0, masa: 0, susu: 0, isik: 0, hali: 0, halir: 0, kapi: 0, esya: {}, magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
     S.sip.push(siparis(S, 'anahtarlik'), siparis(S, 'cakmak'), siparis(S, 'katlac'));
     return tamamla(S);
   }
@@ -276,7 +276,8 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   function tamamla(S) { S.fil = S.fil || {}; for (const f in FILAMENT) S.fil[f] = S.fil[f] || 0; S.sonFil = S.sonFil || {};
     if (!S.top) { S.hafta = bosDefter(); S.ay = bosDefter(); S.top = bosDefter(); S.oncekiNet = null; S.rapor = null; S.cagri = null; S.sip = S.sip.filter(o => o.tane); }
     if (!S.isci) { S.isci = S.zorluk === 'kolay' || S.alan >= 2 ? 2 : 1; S.calisan = S.calisan.slice(0, S.isci); S.kisi = [{ rol: 'Stajyer', kadin: false, sac: '#16243A' }, { rol: 'Stajyer', kadin: true, sac: '#5B3A22' }].slice(0, S.isci); S.aday = null; }   // eski kayıttaki stajyerler kalır
-    for (const a of ['duvar', 'desen', 'zemin', 'doseme', 'perde']) S[a] = S[a] || 0; if (S.pencere == null) S.pencere = 1; S.esya = S.esya || {};
+    for (const a of ['duvar', 'desen', 'zemin', 'doseme', 'perde', 'koltuk', 'kmodel', 'masa', 'susu', 'isik', 'halir', 'kapi']) S[a] = S[a] || 0; if (S.pencere == null) S.pencere = 1; S.esya = S.esya || {};
+    if (S.hali == null) { S.hali = S.esya.hali ? 1 : 0; if (S.odul > 0) S.esya.cikartma = true; } delete S.esya.hali;   // halı eskiden hediyeydi, artık baştan seçiliyor
     S.faruk = S.faruk || { tanis: 0, dost: 0, toh: Math.floor(Math.random() * 1e6), yaz: {}, fil: {}, alinan: {}, laf: 0, gor: -1 };   // yan komşu: tanışıldı mı, fırsatlar, gor: yüzüne en son hangi hafta bakıldı
     S.kredi = S.kredi || { biten: 0, borc: null }; for (const d of [S.hafta, S.ay, S.top]) { d.kredi = d.kredi || 0; d.faiz = d.faiz || 0; }
     if (S.geceOto == null) S.geceOto = true; S.geceIs = S.geceIs || [0, 0]; S.vekil = S.vekil || yeniVekil();

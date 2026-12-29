@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '5.6', TARIH = '30 Aralık 2026, 00:25';   // surumle.sh yazar
+  const SURUM = '5.8', TARIH = '30 Aralık 2026, 00:42';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -272,30 +272,43 @@
   ];
   const ipTus = t => !t ? '' : typeof t === 'string' ? `<button type="button" class="dugme" data-is="oneri" data-v="${t}" role="switch" aria-checked="${ayar.oneri[t]}">${ayar.oneri[t] ? ik('tamam') : ''}${ONERI[t][+ayar.oneri[t]]}</button>` : `<button type="button" class="dugme" data-is="${t[1]}" data-v="${t[2] || ''}">${t[0]}</button>`;
   const renkler = (ad, a, L, is) => `<h3 class="kucukbas">${ad}</h3><div class="renkler">${L.map((x, i) => `<button type="button" data-is="${is}" data-a="${a}" data-v="${i}" aria-label="${x[0]}${is === 'ben' && a === 'sac' ? ' ' + (i + 1) : ''}" aria-pressed="${(is === 'ben' ? S.ben : S)[a] === i}"><i style="background:${x[2] && is === 'ben' ? `linear-gradient(${x[1]} 45%,${x[2]} 45%)` : x[1]}"></i></button>`).join('')}</div>`;
-  const kimlik = () => `<div class="kimlik"><canvas id="onizle" width="220" height="284" role="img" aria-label="Karakterin"></canvas><div><label>Adın<input id="benad" maxlength="12" autocomplete="off" placeholder="Adını yaz" value="${esc(S.ben.ad)}"></label><div class="secim">${[['Erkek', 0], ['Kız', 1]].map(([t, v]) => `<button type="button" data-is="ben" data-a="kadin" data-v="${v}" aria-pressed="${S.ben.kadin === v}">${t}</button>`).join('')}</div></div></div><label class="yanad">${/^(Kız|Erkek) arkadaşın$/.test(S.kisi[0].rol) ? S.kisi[0].rol + 'ın' : 'Ekip arkadaşının'} adı<input id="sevad" maxlength="12" autocomplete="off" value="${esc(S.calisan[0])}"></label>`;
-  function onizle(z = 0) {
-    const t = $('onizle'); if (!kart || !t || !S?.ben) return; const w = t.width, h = t.height, c = t.getContext('2d'), odul = kart.t === 'odul', yakin = !odul && ['yuz', 'sac'].includes(kart.kb || 'yuz'), k = yakin ? 6.9 : 3.4, sz = odul && K.SURPRIZ[kart.giz], b = sz?.giy ? { ...S.ben, giy: sz.giy } : S.ben;
-    if (sz?.esya) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, h * .72); c.scale(5.4, 5.4); return Cizim.dost(c, sz.esya, z); }
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, yakin ? 118 + 57 * k + (b.boy - 1) * 3.6 * k : h - 14); c.scale(k, k); Cizim.insan(c, { ...K.gorunus(b), t: z, ben: true });
+  const kimlik = () => `<div class="kimlik"><canvas id="onizle" width="320" height="408" role="img" aria-label="Karakterin"></canvas><div><label>Adın<input id="benad" maxlength="12" autocomplete="off" placeholder="Adını yaz" value="${esc(S.ben.ad)}"></label><div class="secim">${[['Erkek', 0], ['Kız', 1]].map(([t, v]) => `<button type="button" data-is="ben" data-a="kadin" data-v="${v}" aria-pressed="${S.ben.kadin === v}">${t}</button>`).join('')}</div><label class="yanad">${/^(Kız|Erkek) arkadaşın$/.test(S.kisi[0].rol) ? S.kisi[0].rol + 'ın' : 'Ekip arkadaşının'} adı<input id="sevad" maxlength="12" autocomplete="off" value="${esc(S.calisan[0])}"></label></div></div>`;
+  /* Karakter ekranındaki mimik: sağa sola bakar, arada gülümser, bir şey seçince sevinir ya da göz kırpar */
+  const BAKIS = [[0, 0], [1, .1], [0, 0], [-1, 0], [0, 0], [.6, -.7], [0, 0], [-.5, .6]], yum = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+  function mimik(z) {
+    if (FX.az) return { bx: 0, by: 0, kas: 0, gul: 0, kirp: 0, eg: 0 };
+    const n = Math.floor(z / 1.7), a = BAKIS[n % 8], b = BAKIS[(n + 1) % 8], v = yum((z % 1.7 - 1.5) / .2), p = z - (kart.tep || -9), se = yum(p / .15) * yum((1.3 - p) / .3), gu = z % 7.5, ge = yum((gu - 5) / .4) * yum((7.1 - gu) / .4) * .5;
+    return { bx: (a[0] + (b[0] - a[0]) * v) * (1 - se), by: (a[1] + (b[1] - a[1]) * v) * (1 - se), kas: Math.max(se, (a[1] < 0 ? 1 - v : 0) * .7), gul: Math.max(se, ge), kirp: se > .5 && (kart.tepN || 0) % 3 === 0 ? 1 : 0, eg: Math.sin(z * .8) * .025 + se * .05 };
   }
-  const parca = (ad, is, a, L) => `<h3 class="kucukbas">${ad}</h3><div class="secim">${L.map((x, i) => `<button type="button" data-is="${is}" data-a="${a}" data-v="${i}" aria-pressed="${(is === 'ben' ? S.ben : S)[a] === i}">${x}</button>`).join('')}</div>`;
+  let onZ = 0;
+  function onizle(z) { z = onZ = z || onZ;
+    const t = $('onizle'); if (!kart || !t || !S?.ben) return; const w = t.width, h = t.height, c = t.getContext('2d'), odul = kart.t === 'odul', yakin = !odul && ['yuz', 'goz', 'agiz', 'sac'].includes(kart.kb || 'yuz'), k = yakin ? 12.4 : h / 83.5, sz = odul && K.SURPRIZ[kart.giz], b = sz?.giy ? { ...S.ben, giy: sz.giy } : S.ben;
+    if (sz?.esya) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, h * .72); c.scale(5.4, 5.4); return Cizim.dost(c, sz.esya, z); }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, yakin ? 190 + 57 * k + (b.boy - 1) * 3.6 * k : h - 14); c.scale(k, k); Cizim.insan(c, { ...K.gorunus(b), t: z, ben: true, yakin, mim: mimik(z) });
+  }
+  const parca = (ad, is, a, L) => `<h3 class="kucukbas">${ad}</h3><div class="secim${L.length > 6 ? ' dort' : L.length > 5 ? ' uc' : ''}">${L.map((x, i) => `<button type="button" data-is="${is}" data-a="${a}" data-v="${i}" aria-pressed="${(is === 'ben' ? S.ben : S)[a] === i}">${x}</button>`).join('')}</div>`;
   function karakterSec() {
     const b = kart.kb || 'yuz', renk = (ad, a, L) => renkler(ad, a, L, 'ben');
-    return kimlik() + `<div class="secim">${[['yuz', 'Yüz'], ['sac', 'Saç'], ['vucut', 'Vücut'], ['giy', 'Kıyafet']].map(([v, t]) => `<button type="button" data-is="karbol" data-v="${v}" aria-pressed="${v === b}">${t}</button>`).join('')}</div>` + {
-      yuz: () => renk('Ten rengi', 'ten', K.TEN.map((c, i) => ['Ten rengi ' + (i + 1), c])) + renk('Göz rengi', 'goz', K.GOZ) + (S.ben.kadin ? '' : parca('Sakal', 'ben', 'sakal', K.SAKAL)),
-      sac: () => renk('Saç rengi', 'sac', K.SACREN.map(c => ['Saç rengi', c])) + parca('Saç modeli', 'ben', 'model', K.MODEL.map(x => x[0])).replace('class="secim"', 'class="secim dort"'),
+    return kimlik() + `<div class="secim">${[['yuz', 'Yüz'], ['goz', 'Göz'], ['agiz', 'Ağız'], ['sac', 'Saç'], ['vucut', 'Vücut'], ['giy', 'Kıyafet']].map(([v, t]) => `<button type="button" data-is="karbol" data-v="${v}" aria-pressed="${v === b}">${t}</button>`).join('')}</div>` + {
+      yuz: () => renk('Ten rengi', 'ten', K.TEN.map((c, i) => ['Ten rengi ' + (i + 1), c])) + parca('Yüz biçimi', 'ben', 'yuzb', K.YUZ) + parca('İz', 'ben', 'iz', K.IZ),
+      goz: () => renk('Göz rengi', 'goz', K.GOZ) + parca('Göz biçimi', 'ben', 'gozb', K.GOZB) + parca('Kaş', 'ben', 'kas', K.KAS),
+      agiz: () => parca('Ağız', 'ben', 'agiz', K.AGIZ) + parca('Burun', 'ben', 'burun', K.BURUN) + (S.ben.kadin ? renk('Ruj', 'ruj', K.RUJ) : parca('Sakal', 'ben', 'sakal', K.SAKAL)),
+      sac: () => renk('Saç rengi', 'sac', K.SACREN.map(c => ['Saç rengi', c])) + parca('Saç modeli', 'ben', 'model', K.MODEL.map(x => x[0])),
       vucut: () => parca('Boy', 'ben', 'boy', K.BOY) + parca('Yapı', 'ben', 'yapi', K.YAPI),
       giy: () => dolap() + parca('Aksesuar', 'ben', 'aks', K.AKS),
     }[b]();
   }
   /* Atölye düzenleme: her seferinde tek bölüm görünür ki arkada oda kapanmasın */
   function odaSec(k, esya) {
-    const B = [['duvar', 'Duvar'], ['zemin', 'Zemin'], ['pencere', 'Pencere'], ...(esya ? [['esya', 'Eşya']] : [])], b = k.b || 'duvar';
-    return `<div class="secim">${B.map(([v, t]) => `<button type="button" data-is="odabol" data-v="${v}" aria-pressed="${v === b}">${t}</button>`).join('')}</div>` + {
+    const B = [['tarz', 'Tarz'], ['duvar', 'Duvar'], ['zemin', 'Zemin'], ['hali', 'Halı'], ['pencere', 'Pencere'], ['mobilya', 'Eşya'], ['esya', 'Süs']], b = k.b || 'tarz';
+    return `<div class="secim sekmeli">${B.map(([v, t]) => `<button type="button" data-is="odabol" data-v="${v}" aria-pressed="${v === b}">${t}</button>`).join('')}</div>` + {
       duvar: () => renkler('Duvar rengi', 'duvar', K.DUVAR, 'oda') + parca('Duvar deseni', 'oda', 'desen', K.DESEN),
       zemin: () => renkler('Zemin rengi', 'zemin', K.ZEMIN, 'oda') + parca('Döşeme', 'oda', 'doseme', K.DOSEME),
-      pencere: () => parca('Pencere', 'oda', 'pencere', K.PENCERE) + (S.pencere ? renkler('Perde', 'perde', K.PERDE, 'oda') : ''),
-      esya: () => Object.entries(K.ESYA).filter(([e, x]) => !x[3] || S.esya[e]).map(([e, [ad, f, y]]) => `<div class="esya"><div><b>${ad}</b><small>${y}</small></div>${S.esya[e] ? K.SURPRIZ[e] ? `<button type="button" class="dugme ikinci" data-is="sakla" data-v="${e}" role="switch" aria-checked="${!S.sakla?.[e]}">${S.sakla?.[e] ? 'Göster' : 'Gizle'}</button>` : '<span>Senin</span>' : `<button type="button" class="dugme" data-is="esyaal" data-v="${e}" ${S.kasa < f ? 'disabled' : ''}>${tl(f)}</button>`}</div>`).join(''),
+      pencere: () => parca('Pencere', 'oda', 'pencere', K.PENCERE) + (S.pencere ? renkler('Perde', 'perde', K.PERDE, 'oda') : '') + renkler('Kapı rengi', 'kapi', K.KOLTUK, 'oda'),
+      tarz: () => `<div class="secim kay tarzlar">${K.TARZ.map(([ad, o], i) => `<button type="button" data-is="tarz" data-v="${i}" aria-pressed="${Object.keys(o).every(a => S[a] === o[a])}"><img src="${Cizim.odaResmi(o)}" alt="">${ad}</button>`).join('')}</div>`,
+      hali: () => parca('Halı', 'oda', 'hali', K.HALI) + (S.hali ? renkler('Halı rengi', 'halir', K.KOLTUK, 'oda') : ''),
+      mobilya: () => parca('Koltuk', 'oda', 'kmodel', K.KMODEL) + renkler('Koltuk rengi', 'koltuk', K.KOLTUK, 'oda') + renkler('Masa rengi', 'masa', K.MASA, 'oda'),
+      esya: () => parca('Duvar süsü', 'oda', 'susu', K.SUSU) + renkler('Akşam ışığı', 'isik', K.ISIK, 'oda') + (!esya ? '' : '<h3 class="kucukbas">Satın al</h3>' + Object.entries(K.ESYA).filter(([e, x]) => !x[3] || S.esya[e]).map(([e, [ad, f, y]]) => `<div class="esya"><div><b>${ad}</b><small>${y}</small></div>${S.esya[e] ? K.SURPRIZ[e] ? `<button type="button" class="dugme ikinci" data-is="sakla" data-v="${e}" role="switch" aria-checked="${!S.sakla?.[e]}">${S.sakla?.[e] ? 'Göster' : 'Gizle'}</button>` : '<span>Senin</span>' : `<button type="button" class="dugme" data-is="esyaal" data-v="${e}" ${S.kasa < f ? 'disabled' : ''}>${tl(f)}</button>`}</div>`).join('')),
     }[b]();
   }
   const benOku = () => { const e = $('benad'); if (e) S.ben.ad = e.value.trim().slice(0, 12); const v = $('sevad')?.value.trim().slice(0, 12); if (v && v !== S.calisan[0]) { S.calisan[0] = v; sevSakla(); kaydet(); } };
@@ -477,7 +490,7 @@
   const CARPI = '<button type="button" class="carpi" data-is="kapat" aria-label="Kapat">' + X + '</button>';
   function carpiGoster() { const x = $('kart').querySelector('[aria-label^="Kapat"],[aria-label="Reklamı kapat"]'); if (x && !x.getAnimations?.().some(a => a.id === 'carpi')) { const a = x.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 240, iterations: 2 }); if (a) a.id = 'carpi'; } }
   function kartKapat() { if (['paket', 'reklam', 'kazanc'].includes(kart?.t)) return kartAc({ t: 'elmas', s: kart.t === 'reklam' ? 'kazan' : 'market' }); if (kart?.t === 'kimsin') return kimTamam(); if (kart?.t === 'atolyekur') { benSakla(); return kartAc({ t: 'giris' }); } if (kart?.t === 'susle') { benOku(); benSakla(); } const g = kart?.t === 'giris'; kart = null; kartCiz(); if (g) return rehberBasla(); odak?.isConnected && odak.focus({ preventScroll: true }); }
-  function kartCiz() { const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'kimsin', 'atolyekur'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); $('kart').classList.toggle('orta', ['ipucu', 'odul', 'reklam'].includes(kart?.t)); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', kart?.t === 'odul'); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
+  function kartCiz() { sahne.aksam = !!kart?.aks;   /* ışık rengi seçilirken atölye akşam gibi görünür */ const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'kimsin', 'atolyekur'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); $('kart').classList.toggle('orta', ['ipucu', 'odul', 'reklam'].includes(kart?.t)); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', kart?.t === 'odul'); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
 
   /* ---- Ana menü ---- */
   const ozet = k => k ? `${M.gun(k)}. gün, ${tl(k.kasa)}` : 'Boş';
@@ -606,10 +619,10 @@
     sahne: () => S.hik.bekle && kartAc({ t: 'sahne', id: S.hik.bekle }), sahnesec: v => { const kk = S.kasa; if (H.secim(S, +v)) { if (/^vekil/.test(kart.id)) { sekme = 'siparis'; $('liste').scrollTop = 0; } SES.para(); paraUcur(orta($('kart').querySelector('.yuz')), S.kasa - kk); kart.c = +v; kartCiz(); $('kart').scrollTop = 0; kaydet(); } },
     oneri: v => { oneriCevir(v); menuAcik ? menuCiz() : kartCiz(); }, ipsek: v => { kartKapat(); sekme = v; $('liste').scrollTop = 0; }, 'm-ipuc': () => sayfa('ipuc'),
     ipucu: () => { if (!ayar.ipucu) { ayar.ipucu = true; yaz('ayar', ayar); } ipSayfa = 0; kartAc({ t: 'ipucu' }); }, ipac: () => { if (kart.ac) return IS.ipgit(1); kart.ac = true; kartCiz(); }, ipgit: v => { ipSayfa = (ipSayfa + +v + IPUCU.length) % IPUCU.length; kart.ac = false; kartCiz(); },
-    ben: (v, d) => { benOku(); S.ben[d.a] = +v; if (d.a === 'kadin') { S.ben.model = +v; if (kart.yeni) hikKur(); } kartCiz(); }, oda: (v, d) => { benOku(); S[d.a] = +v; kartCiz(); }, kimtamam: () => kimTamam(), susle: v => { if (!S.ben) benKur(); kartAc({ t: 'susle', s: v || 'ben' }); }, suslesek: v => { benOku(); kart.s = v; kartCiz(); $('kart').scrollTop = 0; },
+    ben: (v, d) => { benOku(); S.ben[d.a] = +v; kart.tep = onZ; kart.tepN = (kart.tepN || 0) + 1; if (d.a === 'kadin') { S.ben.model = +v; if (kart.yeni) hikKur(); } kartCiz(); }, oda: (v, d) => { benOku(); S[d.a] = +v; kart.aks = d.a === 'isik'; kartCiz(); }, tarz: v => { Object.assign(S, K.TARZ[v][1]); kart.aks = false; kartCiz(); }, kimtamam: () => kimTamam(), susle: v => { if (!S.ben) benKur(); kartAc({ t: 'susle', s: v || 'ben' }); }, suslesek: v => { benOku(); kart.s = v; kartCiz(); $('kart').scrollTop = 0; },
     odulal: () => kartKapat(), odulgiy: v => { S.ben.giy = +v; benSakla(); kartKapat(); }, oto: () => { adOku(); S.oto = !S.oto; kaydet(); kartCiz(); }, geceoto: () => { adOku(); oneriCevir('gece'); kartCiz(); },
     karbol: v => { benOku(); kart.kb = v; kartCiz(); $('kart').scrollTop = 0; ortala(); },
-    odabol: v => { kart.b = v; kartCiz(); $('kart').scrollTop = 0; },
+    odabol: v => { kart.b = v; kart.aks = false; kartCiz(); $('kart').scrollTop = 0; },
     sakla: v => { S.sakla = { ...S.sakla, [v]: !S.sakla?.[v] }; kaydet(); kartCiz(); },
     esyaal: v => { if (!hata(M.esyaAl(S, v, K.ESYA[v][1]))) { SES.para(); haber(K.ESYA[v][0] + ' geldi', 1); kaydet(); kartCiz(); } },
     elmas: () => { E.gordu = 1; elYaz(); kartAc({ t: 'elmas' }); }, elsek: v => { kart.s = v; kartCiz(); $('kart').scrollTop = 0; },

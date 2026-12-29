@@ -148,7 +148,7 @@
     return E.n >= f ? { k: 'al', y: `“${isim}” al. ${neden}`, git: ['Elmaslara git', 'elmas'] } : { k: 'bekle', y: `Ufak şeylere harcama. “${isim}” için ${f - E.n} elmas daha biriktir. ${neden}` };
   }
   function sus(S) {
-    if (S.kasa < 5000) return { k: 'bekle', y: 'Halı, tablo güzel de karın doyurmaz, kanka. Kasan toparlansın, sonra süslersin.' };
+    if (S.kasa < 5000) return { k: 'bekle', y: 'Saat, tablo güzel de karın doyurmaz, kanka. Kasan toparlansın, sonra süslersin.' };
     return S.esya.kahve ? { k: '', y: 'Para kazandırmaz ama keyif verir. Kahve makinen de var, gerisi gönlüne kalmış.' } : { k: '', y: 'Para kazandırmaz, baştan söyleyeyim. Ama alacaksan kahve makinesi al, ben de gelir içerim.', git: ['Süslere bak', 'susle', 'oda'] };
   }
   const LAF = [
