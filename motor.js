@@ -181,7 +181,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   const isci = S => S.isci;
   /* İşe alınan herkesin bir görevi vardır, oyuncu seçer (S.kisi[i].vazife). Makineye birden çok kişi bakabilir, ötekiler tek kişiliktir. */
   const VAZIFE = {
-    makine: { ad: 'Makinelere baksın', hal: 'Makinelere bakıyor', y: 'Duran ve bozulan her makineyi düzeltir. 4 makineye iş de koyar, orada baskı %20 erken biter.' },
+    makine: { ad: 'Makinelere baksın', hal: 'Makinelere bakıyor', y: 'Duran ve bozulan her makineyi düzeltir. Pahalı iş bozulursa önce sana sorar. 4 makineye iş de koyar, orada baskı %20 erken biter.' },
     siparis: { ad: 'Siparişleri alsın', hal: 'Siparişleri alıyor', y: 'Marka, zor ve kaliteli işler dâhil hepsini makineye koyar, telefona bakar, pazarlıkla %8 fazla alır.' },
     malzeme: { ad: 'Malzemeye baksın', hal: 'Malzemeye bakıyor', y: 'Filament bitmeden en ucuz sağlamını, %10 pazarlıkla alır. Bakımı aksatmaz, baskı başarısı 3 puan artar.' },
     paket: { ad: 'Paketleme yapsın', hal: 'Paketleme yapıyor', y: 'Biten işi özenle paketler. Zamanında teslimde %10 bahşiş gelir, puanın hızlı artar.' },
@@ -467,7 +467,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   function bitir(S, yi) { const is = S.yaz[yi].is; if (!is || is.sorun || is.bozuk) return false; is.kalan = .001; is.bozda = is.sorunda = null; is.o.elmasla = true; return true; }
   // Bozulan baskı kaldığı yerden sürer; çöpe yazılan filament geri silinir
   function kurtar(S, yi) {
-    const is = S.yaz[yi].is; if (!is || !is.bozuk) return false; is.bozuk = false; is.bozda = null; is.o.bozuldu = true; S.bozulan = Math.max(0, S.bozulan - 1);
+    const is = S.yaz[yi].is; if (!is || !is.bozuk) return false; is.bozuk = false; is.bozda = null; is.sorSn = 0; is.o.bozuldu = true; S.bozulan = Math.max(0, S.bozulan - 1);
     for (const [k, v] of [['bozulan', 1], ['cop', filBedel(S, is)], ['copGram', is.o.gram]]) for (const d of [S.hafta, S.ay, S.top]) d[k] = Math.max(0, d[k] - v); return true;
   }
   // Makinedeki ve sıradaki işlerden süresine yetişmeyecek ilk iş
@@ -483,6 +483,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     isle(S, 'yer', dt * S.yaz.length);
     S.yaz.forEach((y, yi) => {
       const is = y.is; if (!is) { if (!S.vekil.acik && !gorevli(S, 'siparis') && (bakan(S, yi) ? S.oto : S.geceOto && gece(S)) && (y.bos = (y.bos || 0) + dt) >= .4) { y.bos = 0; const e = isciBaslat(S, yi); if (e) { ol.push(e); if (e.tip === 'basladi' && gece(S)) S.geceIs[1]++; } } return; }
+      if (is.bozuk && is.sorSn > 0) { is.o.son += dt; for (const q of y.sira) q.o.son += dt; return; }   // çalışan oyuncuya sordu, cevap bekliyor: müşterinin süresi durur
       const usta = (is.sorun || is.bozuk) && tamirci(S, yi); if (usta && (is.bak = (is.bak || 0) + dt) >= EKIP.sure * (is.bozuk ? 1.5 : 1) * (bakan(S, yi) ? 1 : 2)) { is.bak = 0; if (is.bozuk) { const e = yenidenBas(S, yi, usta); if (e) ol.push(e); } else { duzelt(S, yi); ol.push({ tip: 'hallet', yi, kim: usta }); } return; }
       if (is.sorun || (is.bozuk && ilkAy(S))) { is.o.son += dt; for (const q of y.sira) q.o.son += dt; return; }
       if (is.bozuk) return;

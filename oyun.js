@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '6.2', TARIH = '30 Aralık 2026, 01:47';   // surumle.sh yazar
+  const SURUM = '6.3', TARIH = '30 Aralık 2026, 01:55';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -173,9 +173,12 @@
     if (q) { const [x, y, X, Y] = [Math.min(...q.p.map(v => v[0])), Math.min(...q.p.map(v => v[1])), Math.max(...q.p.map(v => v[0])), Math.max(...q.p.map(v => v[1]))].map(Math.round); ar = `<button type="button" class="arsa" data-is="buyut-sor" aria-label="${a.ad}, ${tl(a.bedel)}" style="left:${x}px;top:${y}px;width:${X - x}px;height:${Y - y}px;clip-path:polygon(${q.p.map(v => `${(v[0] - x).toFixed()}px ${(v[1] - y).toFixed()}px`).join()})"><span style="left:${(q.o[0] - x).toFixed()}px;top:${(q.o[1] - y).toFixed()}px">+</span></button>`; }
     koy($('etiketler'), ar + h);
   }
+  /* Pahalı iş bozulunca çalışan sorar: elmasla kurtarılsın mı, baştan mı basılsın? Cevap gelmezse kendisi baştan basar. */
+  const SOR = { tl: 600, basili: .25, sn: 25 }, sorulur = yi => { const is = S.yaz[yi].is; return !!M.tamirci(S, yi) && E.n >= L.ANLIK.kurtar && 1 - is.kalan / is.sure >= SOR.basili && M.bedel(is.o, is.fil) >= SOR.tl; };
   function uyariCubugu() {
-    let h = ''; const i = S.yaz.findIndex((y, i) => y.is && y.is.sorun && !M.tamirci(S, i)), b = S.yaz.findIndex((y, i) => y.is && y.is.bozuk && !(M.tamirci(S, i) && !(S.fil[y.is.fil] < y.is.o.gram && S.kasa < 1000)));
+    let h = ''; const q = S.yaz.findIndex((y, i) => y.is?.bozuk && y.is.sorSn > 0 && M.tamirci(S, i)); const i = S.yaz.findIndex((y, i) => y.is && y.is.sorun && !M.tamirci(S, i)), b = S.yaz.findIndex((y, i) => y.is && y.is.bozuk && !(M.tamirci(S, i) && !(S.fil[y.is.fil] < y.is.o.gram && S.kasa < 1000)));
     if (S.cagri) h = `<div>${esc(S.cagri.o.marka)} arıyor</div><button type="button" data-is="cagri">Telefonu aç</button>`;
+    else if (q >= 0) { const is = S.yaz[q].is; h = `<div class="soru">${esc(buyuk(is.o.ad))} bozuldu, ${tl(M.bedel(is.o, is.fil))}<br><small>${esc(S.calisan[M.tamirci(S, q)])}: Elmasla kurtaralım mı? ${Math.ceil(is.sorSn)} sn</small></div><button type="button" data-is="elkurtar" data-v="${q}">Kurtar ${TAS}${L.ANLIK.kurtar}</button><button type="button" class="hayir" data-is="bastan" data-v="${q}">Baştan bas</button>`; }
     else if (i >= 0) { const y = S.yaz[i], s = M.SORUNLAR[y.is.sorun]; h = `<div>${esc(buyuk(y.is.o.ad))} ${s.baslik}<br>${esc(M.MODELLER[y.m].ad)}</div><button type="button" data-is="duzelt" data-v="${i}">${s.dugme}</button>`; }
     else if (b >= 0) h = `<div>${esc(buyuk(S.yaz[b].is.o.ad))} bozuldu<br>${esc(M.MODELLER[S.yaz[b].m].ad)}</div><button type="button" data-is="makine" data-v="${b}">Bak</button>`;
     else if (S.hik.bekle) { const s = H.BUL[S.hik.bekle], k = H.kisi(S, s.kim); h = `<div>${esc(k.ad)}<br><small>${s.kim === 'cem' || s.kim === 'sevgili' ? 'Sana bir şey soracak' : 'Atölyeye geldi'}</small></div><button type="button" data-is="sahne">Konuş</button>`; }
@@ -683,6 +686,7 @@
     elyenile: () => { if (!elOde(L.ANLIK.yenile)) return; M.yenile(S); SES.yeni(); haber('Yeni siparişler geldi', 1); kaydet(); if (kart) kartKapat(); sekme = 'siparis'; },
     eltl: () => { if (!tlVar() || !elOde(L.ANLIK.tl)) return; S.elTL = Math.floor(S.t / 168); M.ode(S, 300); SES.para(); paraUcur(orta(), 300); kaydet(); if (kart) kartCiz(); },
     elbitir: v => { const is = S.yaz[v]?.is; if (!is || is.sorun || is.bozuk || !elOde(M.bitirBedel(is))) return; M.bitir(S, +v); kartKapat(); }, elkurtar: v => { if (!S.yaz[v]?.is?.bozuk || !elOde(L.ANLIK.kurtar)) return; M.kurtar(S, +v); sahne.gorev(S, +v, 'duzelt'); haber('Baskı kurtuldu, kaldığı yerden sürüyor', 1); kaydet(); kartKapat(); },
+    bastan: v => { const is = S.yaz[v]?.is; if (!is?.bozuk) return; is.sorSn = 0; is.bak = 99; haber(`${S.calisan[M.tamirci(S, +v)]} baştan basıyor`); cizHepsi(); },
     elsure: v => { if (!M.gecikecek(S, +v) || !elOde(L.ANLIK.sure)) return; M.ekSure(S, +v); haber('Müşteri bekleyecek, tam ücret alırsın', 1); kaydet(); kartCiz(); },
     paket: v => kartAc({ t: 'paket', i: +v }), kazanc: () => kartAc({ t: 'kazanc' }), paketal: () => { const p = L.PAKET[kart.i]; if (hata(L.paketAl(E, kart.i))) return; elYaz(); SES.zafer(); kartKapat(); elVer(p.el, orta(), 'sahte alışveriş'); },
     reklam: () => { if (L.reklamKalan(E) > 0) kartAc({ t: 'reklam', r: E.izle % REKLAM.length, sn: 0 }); },
@@ -707,7 +711,7 @@
     else if (e.tip === 'filyok') haber(`${S.calisan[e.kim]}: ${e.tur ? e.tur + ' filament' : 'Filament'} bitti, alır mısın?`);
     else if (e.tip === 'odul') { const a = M.ODUL[e.n]; if (S.odulBekle.para) M.ode(S, K.ESYA[a.esya][1]); }
     else if (e.tip === 'bakim') { const kim = e.kim ?? M.hangiIsci(S, e.yi); sahne.gorev(S, e.yi, 'duzelt', kim); haber(`${S.calisan[kim]} bakım yaptı, −${tl(M.BAKIM)}`); }
-    else if (e.tip === 'hallet') { sahne.gorev(S, e.yi, 'bak', e.kim); haber(`${S.calisan[e.kim]} halletti`); } else if (e.tip === 'yenibas') { sahne.gorev(S, e.yi, 'bak', e.kim); haber(`${S.calisan[e.kim]} bozulan baskıyı yeniden başlattı${e.al ? ', filamentini de aldı' : ''}`, 1); } else if (e.tip === 'sorun' && M.tamirci(S, e.yi)) return; else if (e.tip === 'sorun') { SES.sorun(); titre([60, 50, 60]); } else if (e.tip === 'bozuldu') { SES.sorun(); titre(150); haber((e.nozul ? 'Baskı bozuldu, 200 TL’lik nozül de gitti' : 'Baskı bozuldu') + (M.tamirci(S, e.yi) ? `. ${S.calisan[M.tamirci(S, e.yi)]} ilgileniyor` : '')); }
+    else if (e.tip === 'hallet') { sahne.gorev(S, e.yi, 'bak', e.kim); haber(`${S.calisan[e.kim]} halletti`); } else if (e.tip === 'yenibas') { sahne.gorev(S, e.yi, 'bak', e.kim); haber(`${S.calisan[e.kim]} bozulan baskıyı yeniden başlattı${e.al ? ', filamentini de aldı' : ''}`, 1); } else if (e.tip === 'sorun' && M.tamirci(S, e.yi)) return; else if (e.tip === 'sorun') { SES.sorun(); titre([60, 50, 60]); } else if (e.tip === 'bozuldu') { SES.sorun(); titre(150); haber((e.nozul ? 'Baskı bozuldu, 200 TL’lik nozül de gitti' : 'Baskı bozuldu') + (M.tamirci(S, e.yi) && !(sorulur(e.yi) && (S.yaz[e.yi].is.sorSn = SOR.sn)) ? `. ${S.calisan[M.tamirci(S, e.yi)]} ilgileniyor` : '')); }
     else if (e.tip === 'bitti') { elTeslim(e); if (rehber) rehber.para = true; SES.para(); sahne.gorev(S, e.yi, 'al'); if (!e.o.veresiye) paraUcur(makineYeri(e.yi), e.tl); if (FX.az || e.gec || e.o.veresiye || e.bahsis) haber(e.o.veresiye ? `${e.o.kisi} teslim aldı, parası haftaya` : e.gec ? `Geç teslim, +${tl(e.tl)}` : `+${tl(e.tl)}${e.bahsis ? ', kalite farkı dâhil' : ''}`, !e.gec); }
     else if (e.tip === 'sahne') SES.kapi(); else if (e.tip === 'gorev') { SES.zafer(); { const a = orta(document.querySelector('.gorev') || $('liste')); paraUcur(a, e.tl); FX.konfeti(a.x, a.y, 26); if (!S.deneme) elVer(L.ver(E, L.KAZAN.gorev), { x: a.x, y: a.y - 34 }, '', 420); } haber(`Haftanın görevi tamam, +${tl(e.tl)} ve ${L.KAZAN.gorev} elmas`, 1); }
     else if (e.tip === 'yeni') { SES.yeni(); if (sekme === 'siparis' && !rehber) { cizHepsi(); FX.gir([...document.querySelectorAll('#liste [data-is=siparis]')].pop()); } } else if (e.tip === 'cagri') { SES.zil(); titre([200, 120, 200]); } else if (e.tip === 'kacti') haber(`${e.marka} aradı, açmadın`);
@@ -747,6 +751,7 @@
       }
       const isler = (!kart || !rehber && AKAR[kart.t]) && !durdu && !toren && (!rehber || !!rehber.L[rehber.n].akar); S.elde = kart?.t === 'siparis' ? kart.id : null; if (isler) ilerle(dt * (rehber ? rehber.L[rehber.n].akar : M.TEMPO));
       { const ac_ = isler && turboAcik(); sahne.turbo = ac_; $('sahne').classList.toggle('turbo', ac_); if (ac_ && (turbo.sn -= dt) <= 0) { turbo.sn = 0; yaz('ayar', ayar); const n = turboHak(); haber(n ? `Turbo bitti, ${n} hakkın kaldı` : 'Turbo bitti, 6 saate yeni hakkın gelir'); } }
+      if (isler && !kart) for (const y of S.yaz) if (y.is?.sorSn > 0) y.is.sorSn -= dt;
       if (S.cagri && isler && (zilS += dt) > 1.6) { zilS = 0; SES.zil(); }
       if (kart && isler && (kartS += dt) > 1 && !basili && z - elT > 1500 && kart.t !== 'susle' && kart.t !== 'calisan') { kartS = 0; kartCiz(); }   // açık penceredeki süre ve para da güncel kalır
       if (kart?.t === 'reklam' && (kart.sn += dt) >= L.REKLAM_SN) { const n = L.reklamBitti(E), a = orta(); SES.para(); kartKapat(); elVer(n, a, 'reklam ödülü'); }

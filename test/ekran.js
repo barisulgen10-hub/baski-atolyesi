@@ -4,7 +4,7 @@ const kok = path.join(__dirname, '..'), out = process.argv[2] || '/tmp';
 const parca = process.argv[3];
 if (!parca) {
   const { spawn } = require('child_process');
-  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
+  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
   return;
 }
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -376,6 +376,16 @@ const srv = http.createServer((q, r) => {
     await dok('#sekmeler [data-v=buyume]'); await dok('.kutucuk[data-is=susle]'); await dok('[data-is=suslesek][data-v=oda]'); await dok('[data-is=odabol][data-v=esya]'); await dok('[data-is=esyaal][data-v=bitki]'); const n1 = await resim(); await dok('[data-is=sakla][data-v=bitki]'); assert.equal(await p.textContent('[data-is=sakla][data-v=bitki]'), 'Koy'); await bek(200); await cek('223-kaldir'); const n2 = await resim(); assert(n2 < n1, `${n2} ${n1}`); await dok('[data-is=sakla][data-v=bitki]'); assert.equal(await resim(), n1);
     await dok('[data-is=odabol][data-v=mobilya]'); await dok('[data-a=kmodel][data-v="4"]'); assert.equal(await p.locator('.sepet').count(), 0); assert.equal(await p.locator('[data-a=koltuk]').count(), 0); await bek(200); await cek('224-koltuksuz'); await dok('#kart header [data-is=kapat]'); assert.equal(await S(() => __oyun.S.kmodel), 4);
   };
+  const b17 = async () => {   // pahalı iş bozulunca çalışan elması sorar
+    await gir(); await S(() => { const s = __oyun.S; s.odul = 9; s.hiz = 1; s.kasa = 60000; s.puan = 4; for (const x of __oyun.H.SAHNE) s.hik.gor[x.id] = 0; s.hik.bekle = null; s.gordu = Object.fromEntries(['atolyem', 'turbo', 'faruk', 'vekil', 'sorun', 'sira', 'puan', 'gece', 'filament', 'yazici', 'menu', 'hafta', 'arsa', 'elmas'].map(x => [x, 1])); s.t = 24 * 40 + 9; s.oto = s.geceOto = false; s.alan = 1; __oyun.M.iseAl(s, __oyun.H.aday(s)); __oyun.E.ilk = { calisan: 1, oda: 1, yazici: 1, puan: 1 }; });
+    const boz = (gram, el) => S(([gram, el]) => { const { S: s, M, E } = __oyun; E.n = el; s.sip = []; s.fil.esun = 6000; const o = { ...M.siparis(s, 'anahtarlik'), id: 9350, gram, renkli: false, tur: 'PLA', acele: false, fark: 0, sinif: 0, son: s.t + 200, teslim: 200 }; s.yaz[0].sira = []; s.yaz[0].is = { o, hiz: 'normal', fil: 'esun', sure: 20, kalan: 10, sorun: null, sorunda: null, bozda: .4, bozuk: false }; return M.bedel(o, 'esun'); }, [gram, el]);
+    const is = () => S(() => { const q = __oyun.S.yaz[0].is; return { bozuk: q.bozuk, kalan: q.kalan, fil: __oyun.S.fil.esun, el: __oyun.E.n, sn: q.sorSn || 0, bozuldu: !!q.o.bozuldu }; }), soru = '#uyari .soru', duzel = () => p.waitForFunction(() => !__oyun.S.yaz[0].is.bozuk, null, { timeout: 9000 });
+    assert(await boz(480, 12) >= 600); await p.waitForSelector(soru); assert(/Elmasla kurtaralım mı/.test(await p.textContent(soru))); await cek('230-soru'); const s0 = await S(() => __oyun.S.yaz[0].is.o.son - __oyun.S.t); await bek(2500); const a1 = await is(); assert(a1.bozuk, 'sormadan bastı'); assert(Math.abs(await S(() => __oyun.S.yaz[0].is.o.son - __oyun.S.t) - s0) < .2, 'beklerken süre işledi');
+    await dok('[data-is=elkurtar]'); const a2 = await is(); assert(!a2.bozuk && a2.kalan < 11 && a2.fil === 6000 && a2.el === 7, JSON.stringify(a2)); await bek(300); assert.equal(await p.locator(soru).count(), 0);
+    await boz(480, 12); await p.waitForSelector(soru); await dok('[data-is=bastan]'); await duzel(); const a3 = await is(); assert(a3.fil === 5520 && a3.el === 12 && a3.bozuldu, JSON.stringify(a3));
+    await boz(480, 12); await p.waitForSelector(soru); await p.setViewportSize({ width: 360, height: 600 }); await bek(300); await cek('231-kucuk'); await p.setViewportSize({ width: 390, height: 844 }); await S(() => { __oyun.S.yaz[0].is.sorSn = .3; }); await duzel(); assert.equal((await is()).el, 12);   // cevap yoksa kendisi basar
+    for (const [g, el] of [[100, 12], [480, 4]]) { await boz(g, el); await p.waitForFunction(() => __oyun.S.yaz[0].is.bozuk, null, { timeout: 5000 }); await bek(250); assert.equal(await p.locator(soru).count(), 0); await duzel(); assert.equal((await is()).el, el); }   // ucuz iş ya da az elmas: sormaz
+  };
   const b15 = async () => {   // süs fiyatları ve stüdyo açılışı
     // Açılış kendi kendine biter; yükleme acele etmez; dokununca hemen geçer
     const z0 = Date.now(); await p.goto(`http://localhost:${srv.address().port}/`); assert.match(await p.getAttribute('#acilis', 'aria-label'), /Gamba Game Studios/); await bek(3000); await cek('210-gamba'); await bek(2600); await cek('211-yukleme'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 15000 }); const s = (Date.now() - z0) / 1000; assert(s > 7, 'açılış çok kısa ' + s); assert(await p.locator('[data-is=m-basla]').isVisible()); assert.equal(await p.locator('meta[name=theme-color]').count(), 0);
@@ -418,7 +428,7 @@ const srv = http.createServer((q, r) => {
     await p.setViewportSize({ width: 360, height: 600 }); await dok('.kutucuk[data-is=calisan]'); await dok('[data-is=vazifeler][data-v="1"]'); await bek(300); await cek('207-kucuk'); await dok('[data-is=vazifetamam]');
   };
   try {
-    await ({ 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
+    await ({ 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
     console.log(`${parca}. parça: bütün adımlar geçti`);
   } catch (e) { console.log(`${parca}. parça KALDI:`, e.message.slice(0, 900)); await cek('hata' + parca); process.exitCode = 1; }
   console.log(`${parca}. parça sayfa hataları:`, hata.length, hata.slice(0, 5).join('\n')); if (hata.length) process.exitCode = 1; await b.close(); srv.close();
