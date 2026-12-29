@@ -9,7 +9,7 @@ const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/'
     await p.addInitScript(() => { window.claude = { use: async n => n === 'user' ? { id: async () => 'ben' } : n === 'db' ? { doc: k => ({ get: async () => { const v = await _oku(k); return { exists: !!v, data: () => v }; }, set: v => _yaz(k, v) }) } : null }; });
     await p.goto(`http://localhost:${srv.address().port}/`); await p.click('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden' }); return p;
   };
-  const p = await telefon(); await p.click('[data-is=m-basla]'); await p.click('[data-is=m-anladim]'); await p.click('#kart .dugme'); await p.click('[data-is=r-gec]'); await p.evaluate(() => { __oyun.S.kasa = 7777; });
+  const p = await telefon(); await p.click('[data-is=m-basla]'); await p.click('[data-is=m-anladim]'); await p.click('[data-is=kimtamam]'); await p.click('#kart .dugme'); await p.click('[data-is=r-gec]'); await p.evaluate(() => { __oyun.S.kasa = 7777; });
   await p.click('#b-menu'); await p.click('[data-is=yedekle]'); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { get: () => true }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }); await p.waitForTimeout(400);
   assert.deepEqual(Object.keys(depo).sort(), ['data/users/ben/devam', 'data/users/ben/yedek']);
   const q = await telefon(); await q.click('[data-is=m-kayit]'); assert.match(await q.textContent('[data-v=devam]'), /7\.777/); await q.click('[data-v=yedek]'); assert.equal(await q.evaluate(() => Math.round(__oyun.S.kasa)), 7777);

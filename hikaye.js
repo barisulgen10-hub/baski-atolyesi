@@ -1,7 +1,7 @@
 /* Hikaye ve haftalık görevler. Ekrandan bağımsızdır, motorun üstünde çalışır (test/denge.js de kullanır). */
 (function (kok) {
   'use strict';
-  const M = typeof module !== 'undefined' && module.exports ? require('./motor.js') : kok.Motor;
+  const M = typeof module !== 'undefined' && module.exports ? require('./motor.js') : kok.Motor, K = typeof module !== 'undefined' && module.exports ? require('./kadro.js') : kok.Kadro;
   // ad, kim olduğu, çizim: saç rengi, saç biçimi, üst rengi
   const KISI = {
     nermin: { ad: 'Nermin Teyze', kim: 'Üst kat komşun', sac: '#B9BEC6', tip: 'topuz', ust: '#7A5C8E' },
@@ -16,6 +16,7 @@
   const is = (S, id, kod, a) => { h(S).isler[id] = 'acik'; S.sip.unshift(M.ozel(S, kod, { hik: id, ...a })); };
   const oldu = (S, id) => h(S).isler[id] === 'oldu', bitti = (S, id) => ['oldu', 'gec'].includes(h(S).isler[id]), secti = (S, id, n) => h(S).gor[id] === n;
   /* Sahneler sırayla denenir. kos: ne zaman, y: ne der, sec: [tuş, ne olur, cevabı, etkisi, yapılabilir mi] */
+  const sevgili = S => /^(Kız|Erkek) arkadaşın$/.test(S.kisi[0].rol);
   const SAHNE = [
     { id: 'nermin1', kim: 'nermin', kos: S => S.bitenIs >= 2, y: () => 'Gürültüyü merak edip indim, meğer makineymiş. Pazar torbaları elimi kesiyor evladım. Şu katlaçtan bana iki tane yapar mısın? Biri sağ elime, biri sol elime.', sec: [
       ['Yarı fiyatına yaparım', S => is(S, 'nermin1', 'katlac', { adet: 2, kisi: 'Nermin Teyze', fark: -.5, soz: 'Çayı da ben getiririm.' }), 'Ayol sen ne iyi çocuksun. Bütün apartmana seni anlatacağım.', 'Sipariş listene eklendi, yarı fiyat.'],
@@ -30,9 +31,15 @@
     { id: 'serkan1', kim: 'serkan', kos: S => S.bitenIs >= 18, y: () => 'Karşıya Turbo Baskı’yı açtım, haberin olsun. Gramı 1 liradan basıyorum. Kapatmaya karar verirsen makineni ikinci el alırım, düşün.', sec: [
       ['Ben de kampanya yaparım', S => etki(S, 6, { lam: 1.8, fark: -.2 }), 'Hah, bak sen. Görelim kim dayanıyor.', '6 gün boyunca %20 indirim var ama çok daha fazla sipariş gelecek.'],
       ['Kalitemle yarışırım', S => etki(S, 6, { lam: .8, puan: 3 }), 'Kalite mi? Millet ucuza bakar kardeşim.', '6 gün boyunca daha az sipariş gelecek, ama zamanında teslim puanını 3 kat artıracak.']] },
-    { id: 'cem1', kim: 'cem', kos: S => S.yaz.length >= 2, y: () => 'Usta, sorun çıkmasın diye her makineye kontrol listesi hazırladım. Akşamları da kalıp bakarım. Karşılığında ufak bir prim olur mu?', sec: [
+    { id: 'cem1', kim: 'cem', kos: S => S.yaz.length >= 2 && !sevgili(S), y: () => 'Usta, sorun çıkmasın diye her makineye kontrol listesi hazırladım. Akşamları da kalıp bakarım. Karşılığında ufak bir prim olur mu?', sec: [
       ['Al sana 1.000 TL prim', S => { M.ode(S, -1000, 'maas'); S.prim = S.t + 28 * 24; }, 'Sağ ol usta! Bu makineler artık bana emanet.', '−1.000 TL. 4 hafta boyunca yarı yarıya az sorun çıkacak.', S => S.kasa >= 1000],
       ['Şimdilik olmaz', () => { }, 'Anladım usta. Ben yine elimden geleni yaparım.', 'Bir şey değişmedi.']] },
+    { id: 'sevgili1', kim: 'sevgili', kos: S => S.yaz.length >= 2 && sevgili(S), y: () => 'Sorun çıkmasın diye her makineye kontrol listesi hazırladım, akşamları da ben bakarım. Karşılığında beni şöyle güzel bir yemeğe çıkarır mısın?', sec: [
+      ['Bu akşam yemek benden', S => { M.ode(S, -1000, 'maas'); S.prim = S.t + 28 * 24; }, 'İşte bu! Liste hazır, makineler artık bana emanet.', '−1.000 TL. 4 hafta boyunca yarı yarıya az sorun çıkacak.', S => S.kasa >= 1000],
+      ['Bu ara işler çok yoğun', () => { }, 'Peki, ama ilk mağazayı açınca kurtuluşun yok.', 'Bir şey değişmedi.']] },
+    { id: 'sevgili2', kim: 'sevgili', kos: S => 'sevgili1' in h(S).gor && S.alan >= 1 && sevgili(S), y: () => 'İlk bastığımız anahtarlığı saklamıştım, çerçeveletip getirdim. Nereye asalım? Girişe mi, makinelerin üstüne mi?', sec: [
+      ['Girişe, herkes görsün', S => puan(S, .12), 'Gelen müşteri önce onu görsün, nereden başladığımızı bilsin.', 'Müşteriler çok beğendi, puanın arttı.'],
+      ['Makinelerin üstüne, uğur olsun', S => { S.prim = Math.max(S.prim || 0, S.t) + 10 * 24; }, 'O zaman makineler bize ayıp edemez artık.', '10 gün boyunca yarı yarıya az sorun çıkacak.']] },
     { id: 'defne1', kim: 'defne', kos: S => S.bitenIs >= 32, y: () => 'Kulüpte dört kişiyiz, karakterlerimizin figürünü bastırmak istiyoruz. Ama öğrenciyiz, bütçemiz belli. Bir güzellik yapar mısın?', sec: [
       ['Öğrenciye %30 indirim', S => is(S, 'defne1', 'figur', { kisi: 'Defne', fark: -.3, soz: 'Yüzleri düzgün çıkarsa süper olur.' }), 'Gerçekten mi? Kulüpte seni herkese söyleyeceğim!', 'Sipariş listene eklendi, %30 indirimli.'],
       ['Fiyatım belli', S => is(S, 'defne1', 'figur', { kisi: 'Defne', soz: 'Yüzleri düzgün çıkarsa süper olur.' }), 'Peki, aramızda toplarız. Yeter ki güzel çıksın.', 'Sipariş listene eklendi.']] },
@@ -55,7 +62,7 @@
       ['Hakkını ödeyemem', S => { S.indirim = 10000; }, 'Açılışta çaylar benden, baştan söyleyeyim.', 'İlk mağazanın bedeli 10.000 TL düştü.']] },
   ];
   const BUL = Object.fromEntries(SAHNE.map(s => [s.id, s])), ARA = 40;   // iki sahne arasında en az bu kadar oyun saati
-  const kisi = (S, k) => k === 'cem' ? { ...KISI.cem, ad: S.calisan[0] } : KISI[k];
+  const kisi = (S, k) => k === 'cem' ? { ...KISI.cem, ad: S.calisan[0] } : k === 'sevgili' ? { ad: S.calisan[0], kim: S.kisi[0].rol, sac: S.kisi[0].sac, tip: S.kisi[0].kadin ? 'uzun' : 'kisa', ust: '#5E95CF' } : KISI[k];
   function tamamla(S) { S.hik = S.hik || { gor: {}, isler: {}, bit: {}, bekle: null, son: S.t }; return S; }
 
   /* Haftanın görevi: hafta başında verilir, hedefi son haftanın temposuna göre seçilir. */
@@ -92,9 +99,17 @@
   /* Mağaza açılışında, verdiğin kararlara göre son söz */
   function final(S) {
     const H = h(S), a = ['Açılışta Nermin Teyze çay dağıttı.']; if ('kadir2' in H.gor) a.push('Tabelayı Kadir Usta astı.'); if ('defne3' in H.gor) a.push('Defne şampiyon kaskını vitrine koydu.');
-    a.push(S.serkan ? 'Serkan ilk müşteriyi kapıda karşıladı.' : 'serkan3' in H.gor ? 'Serkan’ın eski makinesi arkada ilk siparişi basıyordu.' : 'Karşıdaki Turbo Baskı’nın ışıkları sönüktü.'); a.push(`${S.calisan[0]} bütün gün gülümsedi.`); return a.join(' ');
+    a.push(S.serkan ? 'Serkan ilk müşteriyi kapıda karşıladı.' : 'serkan3' in H.gor ? 'Serkan’ın eski makinesi arkada ilk siparişi basıyordu.' : 'Karşıdaki Turbo Baskı’nın ışıkları sönüktü.'); a.push(sevgili(S) ? `Kurdeleyi ${kucuk(S.kisi[0].rol)} ${S.calisan[0]} ile beraber kestin.` : `${S.calisan[0]} bütün gün gülümsedi.`); return a.join(' ');
   }
-  const GIRIS = S => `Fabrikadaki işinden ayrıldın. Birikiminle bir A1 Combo aldın, apartmanın altındaki küçük odayı kiraladın. Stajyerin ${S.calisan[0]} de bugün başladı. Hedefin belli: tabelasında kendi adın yazan bir mağaza.`;
-  const api = { GIRIS, SAHNE, BUL, kisi, tamamla, tik, secim, olurMu, gorevYazi, final };
+  /* Yeni oyunun açılışı: hikaye ve isim rastgele. gorulen: bu telefonda daha önce çıkan açılışlar, hepsi bitene kadar tekrar gelmez. */
+  const kucuk = s => s[0].toLocaleLowerCase('tr') + s.slice(1), sec = a => a[Math.floor(Math.random() * a.length)];
+  function kur(S, gorulen = []) {
+    const n = K.ACILIS.map((_, i) => i), yeni = n.filter(i => !gorulen.includes(i)), i = sec(yeni.length ? yeni : n.filter(i => i !== gorulen[gorulen.length - 1]));
+    const e = !!(S.ben && S.ben.kadin); S.calisan = [sec((e ? K.ERKEK : K.KADIN).filter(x => !S.ben || x !== S.ben.ad))]; S.kisi = [{ rol: e ? 'Erkek arkadaşın' : 'Kız arkadaşın', kadin: !e, sac: sec(K.SAC) }]; S.acilis = [i, Math.floor(Math.random() * K.DESTEK.length), Math.floor(Math.random() * K.HEDEF.length)]; return S;
+  }
+  const GIRIS = S => { const [a, b, c] = S.acilis || [0, 0, 0]; return `${K.ACILIS[a]} ${K.DESTEK[b].replace('{g}', S.calisan[0]).replace('{r}', S.kisi[0].rol).replace('{k}', kucuk(S.kisi[0].rol))} ${K.HEDEF[c]}`; };
+  /* İşe alınabilecek kişi; başkası istenirse yenisi gelir */
+  function aday(S, baska) { if (!S.aday || baska) { const kadin = Math.random() < .5, eski = S.aday, [rol, soz] = sec(K.ADAY.filter(x => !eski || x[1] !== eski.soz)); S.aday = { ad: sec((kadin ? K.KADIN : K.ERKEK).filter(x => !S.calisan.includes(x) && (!eski || x !== eski.ad))), kadin, sac: sec(K.SAC), rol, soz }; } return S.aday; }
+  const api = { GIRIS, kur, aday, SAHNE, BUL, kisi, tamamla, tik, secim, olurMu, gorevYazi, final };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Hikaye = api;
 })(typeof window !== 'undefined' ? window : globalThis);

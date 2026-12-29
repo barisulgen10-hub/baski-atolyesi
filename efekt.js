@@ -28,7 +28,7 @@
 
   /* Mağaza açılışı: bina önce baskı gibi katman katman yükselir, sonra boyanır, ışıkları yanar, kurdele kesilir. */
   const SURE = 5600, KES = 3500;
-  function dukkan(c, w, h, z, adlar) {
+  function dukkan(c, w, h, z, adlar, tabela) {
     const { Iso, Sahne } = window.Cizim, k = Math.min(w / 8, h / 7.4), g = new Iso(c, w / 2 + .52 * k, h * .5, k), A = ['#F9BE62', '#F0A233', '#CC7F1A'], arasi = (a, b) => Math.max(0, Math.min(1, (z - a) / (b - a)));
     const W = 3, D = 2.2, H = 2.1, p = arasi(300, 1900), boya = arasi(2000, 2700), isik = arasi(2900, 3200), y0 = -.9, x0 = -1.5, X = x0 + W, Y = y0 + D;
     g.box(x0 - .7, y0 - .7, -.25, W + 1.4, D + 2.2, .25, ['#C9D2DC', '#A3B0BF', '#8593A5']); g.poly([[x0 - .7, Y + .85], [X + .7, Y + .85], [X + .7, Y + 1.5], [x0 - .7, Y + 1.5]], '#9AA8B8');
@@ -44,23 +44,23 @@
         g.poly([[X, y0 + .5, .5], [X, y0 + 1.7, .5], [X, y0 + 1.7, 1.3], [X, y0 + .5, 1.3]], isik ? '#F5CF86' : '#6E9BC9');
         const t = arasi(2700, 2950); for (let i = 0; i < 8; i++) { const a = x0 + i * W / 8, e = a + W / 8; g.poly([[a, Y, 1.62], [e, Y, 1.62], [e, Y + .5 * t, 1.62 - .24 * t], [a, Y + .5 * t, 1.62 - .24 * t]], i % 2 ? '#EEF2F6' : '#F0A233'); }
         const s = arasi(2850, 3100), sh = .46 * s; g.box(x0 + .25, Y - .16, H, W - .5, .14, sh, ['#5E9BDB', '#1B4577', '#163A66']);
-        if (s === 1) { const [px, py] = g.p(x0 + W / 2, Y - .02, H + .23); c.save(); c.transform(Math.cos(Math.PI / 6), .5, 0, 1, px, py); c.font = `800 ${k * .27}px Inter, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('BASKI ATÖLYESİ', 0, 0, k * 2.3); c.restore(); }
+        if (s === 1) { const [px, py] = g.p(x0 + W / 2, Y - .02, H + .23); c.save(); c.transform(Math.cos(Math.PI / 6), .5, 0, 1, px, py); c.font = `800 ${k * .27}px Inter, system-ui, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(tabela, 0, 0, k * 2.3); c.restore(); }
         if (isik) { const [u, v] = g.p(x0 + 1.4, Y + .5, 0), r = k * 2.1, q = c.createRadialGradient(u, v, 0, u, v, r); q.addColorStop(0, `rgba(255,214,130,${.5 * isik})`); q.addColorStop(1, 'rgba(255,214,130,0)'); c.save(); c.translate(0, v * .5); c.scale(1, .5); c.fillStyle = q; c.fillRect(u - r, v - r, r * 2, r * 2); c.restore(); }
         const e = arasi(3150, 3350); if (e > 0) {
-          const r = Y + .95, a = [x0 + 1.75, r], b2 = [x0 + 3.02, r], o = [(a[0] + b2[0]) / 2, r], f = arasi(KES, KES + 420); adlar.forEach((ad, i) => Sahne.prototype.kisi.call({ c, g }, { n: i, x: i ? x0 + 3.35 : x0 + 1.25, y: r + (i ? .05 : .1), t: z / 1000, alkis: z > KES }));
+          const r = Y + .95, a = [x0 + 1.75, r], b2 = [x0 + 3.02, r], o = [(a[0] + b2[0]) / 2, r], f = arasi(KES, KES + 420); adlar.forEach((q, i) => Sahne.prototype.kisi.call({ c, g }, { ...q, n: i, x: i ? x0 + 3.35 : x0 + 1.25, y: r + (i ? .05 : .1), t: z / 1000, alkis: z > KES }));
           for (const q of [a, b2]) g.box(q[0] - .04, q[1] - .04, 0, .08, .08, .62 * e, ['#EEF2F6', '#B9C4D0', '#8E9DB0']);
           if (e === 1) { if (!f) g.cizgi([[...a, .55], [...o, .46], [...b2, .55]], '#F0A233', 4); else { g.cizgi([[...a, .55], [a[0] + (o[0] - a[0]) * (1 - f * .85), r, .46 * (1 - f)]], '#F0A233', 4); g.cizgi([[...b2, .55], [b2[0] + (o[0] - b2[0]) * (1 - f * .85), r, .46 * (1 - f)]], '#F0A233', 4); } }
         }
       }
     }
   }
-  function magaza(adlar, ses, bitti) {
+  function magaza(adlar, tabela, ses, bitti) {
     if (az.matches) return bitti();
     const el = document.getElementById('dukkan'), t = el.querySelector('canvas'), b = el.querySelector('h2'); let t0 = 0, son = false, kesti = false; b.className = ''; el.hidden = false;
     const kapat = () => { if (son) return; son = true; el.onclick = null; el.hidden = true; bitti(); }; el.onclick = kapat;
     const kare = a => {
       if (son) return; t0 = t0 || a; const z = a - t0, r = t.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d); if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
-      const c = t.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, r.width, r.height); dukkan(c, r.width, r.height, z, adlar);
+      const c = t.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, r.width, r.height); dukkan(c, r.width, r.height, z, adlar, tabela);
       if (z > KES && !kesti) { kesti = true; b.className = 'ac'; ses(); konfeti(r.width * .25, r.height * .55, 40); konfeti(r.width * .75, r.height * .55, 40); }
       if (z > SURE) return kapat(); requestAnimationFrame(kare);
     };
