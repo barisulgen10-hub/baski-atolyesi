@@ -16,7 +16,7 @@
     ['K2 Plus Combo', C, 72683, 4, 0.7, 1, 'kapali', 'gri'], ['P3C Combo', B, 72887, 2, 0.6, 1, 'kapali', 'mavi'],
     ['H2S Combo', B, 78358, 2, 0.65, 1, 'kapali', 'gri'], ['H2D Combo', B, 114312, 2, 0.55, 1, 'kapali', 'gri'],
     ['H2C Combo', B, 123516, 2, 0.5, 1, 'kapali', 'mavi'], ['H3C Combo', B, 160103, 1, 0.45, 1, 'kapali', 'mavi'],
-  ].map((m, i) => ({ id: i, ad: m[0], marka: m[1], fiyat: m[2], hata: m[3], sure: m[4], renkli: !!m[5], kasa: m[6], govde: m[7] }));
+  ].map((m, i) => ({ id: i, ad: m[0], marka: m[1], fiyat: m[2], hata: m[3], sure: m[4], renkli: !!m[5], kasa: m[6], govde: m[7], gizli: /^Ender/.test(m[0]) }));   // gizli: mağazada satılmaz, sıra numarası eski kayıtlar için durur
 
   // anahtar: ad, tür, kilo fiyatı (TL, Aralık 2026 piyasası), başarıya etkisi, süre çarpanı, ücrete ek pay
   const FILAMENT = Object.fromEntries([
@@ -71,7 +71,7 @@
   const PROMO = 15, AGIRLIK = [3.2, 8, 1];   // promosyon kaç sipariş sonra açılır; grupların gelme ağırlığı
   const IS = Object.fromEntries(ISLER.map(j => [j.kod, j]));
 
-  const HIZLAR = { yavas: { ad: 'Yavaş', c: 1.35, risk: 0, puan: .06 }, normal: { ad: 'Normal', c: 1, risk: 5, puan: .04 }, hizli: { ad: 'Hızlı', c: .78, risk: 17, puan: .01 } };
+  const HIZLAR = { yavas: { ad: 'Yavaş', c: 1.35, risk: 0, puan: .06 }, normal: { ad: 'Normal', c: 1, risk: 2, puan: .04 }, hizli: { ad: 'Hızlı', c: .78, risk: 12, puan: .01 } };
   const ALAN = [
     { ad: 'Küçük oda', yer: 2, bedel: 0, kira: 60 }, { ad: 'Geniş oda', yer: 4, bedel: 15000, kira: 150 },
     { ad: '2. ofis', yer: 8, bedel: 40000, kira: 500 }, { ad: '3. ofis', yer: 12, bedel: 75000, kira: 900 },
@@ -94,10 +94,12 @@
   const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'], gunAdi = S => GUNLER[(gun(S) - 1) % 7];
   const saat = S => S.t % 24;
   const gece = S => saat(S) < 9 || saat(S) >= 23;
-  const sorunOrani = S => { const g = gun(S); return g <= 10 ? .22 : g <= 20 ? .17 : g <= 30 ? .12 : .05; };
+  const sorunOrani = S => { const g = gun(S); return g <= 1 ? 0 : g <= 10 ? .12 : g <= 20 ? .1 : g <= 30 ? .08 : .04; };   // ilk gün sorunsuz
+  const SORUN_ARA = 30, BOZ_ARA = 48;   // iki minik sorun ve (ilk ayda) iki bozulma arasında en az bu kadar saat geçer
   const ilkAy = S => gun(S) <= 30;
 
   function agirlikli(u) { let x = rnd() * u.reduce((s, j) => s + AGIRLIK[j.grup], 0); for (const j of u) if ((x -= AGIRLIK[j.grup]) < 0) return j; return u[u.length - 1]; }
+  const teslimSuresi = o => Math.round(o.acele ? 14 + o.saat * 2.2 : 36 + o.saat * 3);
   function siparis(S, kod, acele, arayan) {
     const j = IS[kod], o = { id: S.no++, kod, ad: j.ad, tane: j.tane, zor: j.zor, tur: j.tur, renkli: j.renkli, acele: !!acele, soz: sec(j.soz) };
     if (kod === 'promo') {
@@ -111,7 +113,8 @@
       const [a, b] = j.adet, ust = S.bitenIs < 6 ? a + (b - a) * .5 : b, n = arasi(a, ust); o.adet = b >= 20 ? Math.round(n / 5) * 5 : Math.round(n);
     }
     o.gram = o.tane * o.adet; o.saat = basSaat(o.gram, o.zor); o.ucret = bedel(o);
-    o.son = S.t + (acele ? 3 + o.saat * arasi(.8, 1.05) : 12 + o.saat * arasi(1.6, 2.8));
+    // Listede beklerken son = müşterinin vazgeçeceği an. Teslim süresi iş başlatılınca işler (basla).
+    o.teslim = teslimSuresi(o); o.son = S.t + (acele ? arasi(18, 28) : arasi(40, 64));
     return o;
   }
   /* Telefon siparişi: haftada ortalama 2, düzensiz. Zamanında teslim oranı düştükçe arama seyrekleşir. */
@@ -140,9 +143,10 @@
   }
   const yazici = m => ({ m, saat: 0, sira: [], is: null });
 
+  const ILK_YAZICI = MODELLER.findIndex(m => m.ad === 'A1 Combo');
   function yeni() {
-    const S = { v: 1, t: 9, kasa: 3000, puan: 3, alan: 0, yaz: [yazici(0)], sip: [], fil: { esun: 1000 }, sonFil: {},
-      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sonSorun: false, calisan: ['Cem', 'Elif'], magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
+    const S = { v: 1, t: 9, kasa: 3000, puan: 3, alan: 0, a1: true, yaz: [yazici(ILK_YAZICI)], sip: [], fil: { esun: 1000 }, sonFil: {},
+      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, calisan: ['Cem', 'Elif'], magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
     S.sip.push(siparis(S, 'anahtarlik'), siparis(S, 'cakmak'), siparis(S, 'katlac'));
     return tamamla(S);
   }
@@ -150,6 +154,10 @@
   function tamamla(S) { S.fil = S.fil || {}; for (const f in FILAMENT) S.fil[f] = S.fil[f] || 0; S.sonFil = S.sonFil || {};
     if (!S.top) { S.hafta = bosDefter(); S.ay = bosDefter(); S.top = bosDefter(); S.oncekiNet = null; S.rapor = null; S.cagri = null; S.sip = S.sip.filter(o => o.tane); }
     S.maas = S.maas || 0; for (const d of [S.hafta, S.ay, S.top]) d.maas = d.maas || 0;
+    if (S.sorunT == null) S.sorunT = S.bozT = -99;
+    if (!S.a1) { S.a1 = true; for (const y of S.yaz) if (MODELLER[y.m].gizli) y.m = ILK_YAZICI; }   // eski kayıttaki Ender'ler A1 Combo olur
+    for (const o of [...S.sip, ...(S.cagri ? [S.cagri.o] : [])]) if (!o.teslim) { o.teslim = teslimSuresi(o); o.son = Math.max(o.son, S.t + 30); }
+    for (const y of S.yaz) { let b = S.t + (y.is ? y.is.kalan : 0); for (const q of [y.is, ...y.sira]) if (q && !q.o.teslim) { if (q !== y.is) b += q.sure; q.o.teslim = teslimSuresi(q.o); q.o.son = Math.max(q.o.son, b + 10); } }
     return S; }
   const bahsisPay = (o, hiz, fil) => (o.zor >= 16 && hiz === 'yavas' ? .15 : 0) + FILAMENT[fil].prim;
 
@@ -162,7 +170,7 @@
     let bekle = y.is ? y.is.kalan : 0;
     for (const q of y.sira) bekle += q.sure;
     const bahsis = Math.round(o.ucret * bahsisPay(o, hiz, fil));
-    const gec = S.t + bekle + sure > o.son;
+    const gec = S.t + bekle + sure > S.t + o.teslim;
     const gelir = gec ? Math.round(o.ucret * .5) : o.ucret + bahsis;
     return { sans, sure, filTL, elek, bahsis, gec, bekle, gelir, kar: gelir - filTL - elek, asinma, riskler: { zor: j.zor, yazici: m.hata, hiz: h.risk, asinma, bonus: f.bonus } };
   }
@@ -174,12 +182,12 @@
     const is = { o: q.o, hiz: q.hiz, fil: q.fil, sure: q.sure, kalan: q.sure, sorun: null, sorunda: null, bozda: null, bozuk: false };
     const deneyim = S.bitenIs + S.yaz.filter(z => z.is).length;
     const sans = hesap(S, q.o, { m: y.m, saat: y.saat, sira: [], is: null }, q.hiz, q.fil).sans;
-    if (deneyim >= 1 && !S.sonSorun && rnd() < sorunOrani(S)) {
+    if (deneyim >= 1 && S.t - S.sorunT >= SORUN_ARA && rnd() < sorunOrani(S)) {
       const tip = sec(Object.keys(SORUNLAR));
       is.sorunda = { tip, p: tip === 'katman' ? arasi(.06, .14) : tip === 'dosya' ? arasi(.02, .08) : arasi(.25, .8) };
-      S.sonSorun = true;
-    } else S.sonSorun = false;
-    if (deneyim >= 3 && !(is.sorunda && ilkAy(S)) && rnd() * 100 >= sans) is.bozda = arasi(.4, .9);
+      S.sorunT = S.t;
+    }
+    if (deneyim >= 3 && gun(S) > 1 && !(ilkAy(S) && (is.sorunda || S.t - S.bozT < BOZ_ARA)) && rnd() * 100 >= sans) { is.bozda = arasi(.4, .9); S.bozT = S.t; }
     y.is = is;
   }
   function basla(S, oid, yi, hiz, fil) {
@@ -190,14 +198,14 @@
     if (y.is && y.sira.length >= SIRA) return 'Bu yazıcının sırası dolu';
     if (S.fil[fil] < g) return 'Filament yetmiyor';
     const h = hesap(S, o, y, hiz, fil);
-    S.sonFil[o.tur] = fil; S.fil[fil] -= g; S.sip.splice(i, 1);
+    S.sonFil[o.tur] = fil; S.fil[fil] -= g; S.sip.splice(i, 1); o.son = S.t + o.teslim;
     const q = { o, hiz, fil, sure: h.sure };
     if (y.is) y.sira.push(q); else kur(S, y, q);
     return '';
   }
   function siradanCikar(S, yi, n) {
     const q = S.yaz[yi].sira.splice(n, 1)[0]; if (!q) return;
-    S.fil[q.fil] += q.o.gram; S.sip.unshift(q.o);
+    S.fil[q.fil] += q.o.gram; q.o.son = S.t + 24; S.sip.unshift(q.o);
   }
   function siradaki(S, y) { y.is = null; const q = y.sira.shift(); if (q) kur(S, y, q); }
   function duzelt(S, yi) {
@@ -273,7 +281,7 @@
     if (S.arama && !S.cagri && S.t >= S.arama && saat(S) >= 10 && saat(S) < 19 && rnd() < dt * .3) {
       const kim = arayanSec(S); if (kim) { S.cagri = { t: S.t, o: siparis(S, 'promo', false, kim) }; ol.push({ tip: 'cagri', marka: kim }); aramaKur(S); }
     }
-    const once = S.sip.length; S.sip = S.sip.filter(o => o.son > S.t + 1); if (S.sip.length < once) ol.push({ tip: 'gitti' });
+    const once = S.sip.length; S.sip = S.sip.filter(o => o.son > S.t); if (S.sip.length < once) ol.push({ tip: 'gitti' });
     if (!gece(S)) {
       const n = S.yaz.length, bos = S.yaz.filter(y => !y.is).length, renk = S.yaz.some(y => MODELLER[y.m].renkli);
       const yapilir = S.sip.filter(o => renk || !o.renkli).length;

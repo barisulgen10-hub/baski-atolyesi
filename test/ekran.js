@@ -20,7 +20,7 @@ const srv = http.createServer((q, r) => {
   const doldur = (alan, mod) => S(([alan, mod]) => {
     const s = __oyun.S, M = __oyun.M; s.alan = alan; s.yaz = mod.map(m => ({ m, saat: 20, sira: [], is: null })); s.kasa = 90000;
     for (let i = 0; i < mod.length - 1; i++) {
-      const o = { ...M.yeni().sip[0], id: 900 + i, gram: 150, tane: 150, adet: 1, saat: 30, son: s.t + 90, ucret: 950, ad: 'Figür', soz: 'x' }; if (i % 2) Object.assign(o, { marka: 'Yıldız Emlak', adet: 50, ad: 'anahtarlık' });
+      const o = { ...M.yeni().sip[0], id: 900 + i, gram: 150, tane: 150, adet: 1, saat: 30, teslim: 90, son: s.t + 90, ucret: 950, ad: 'Figür', soz: 'x' }; if (i % 2) Object.assign(o, { marka: 'Yıldız Emlak', adet: 50, ad: 'anahtarlık' });
       s.sip.push(o); s.fil.esun = 9000; M.basla(s, o.id, i, 'normal', 'esun'); Object.assign(s.yaz[i].is, { bozda: null, sorunda: null }); s.yaz[i].is.kalan *= .15 + .08 * i;
     }
     s.sip = s.sip.filter(o => o.id < 900);
@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => {
   const gir = async () => { await p.goto(`http://localhost:${srv.address().port}/`); await dok('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); await dok('[data-is=m-basla]'); await dok('text=Anladım'); await bek(300); };
   const b1 = async () => {
     await p.goto(`http://localhost:${srv.address().port}/`); await bek(1100); await cek('00-acilis'); await bek(1100); await cek('00b-acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); await cek('01-menu');
-    await dok('text=Katkı verenler'); assert(await p.locator('text=Claude').isVisible()); await dok('text=Geri');
+    await dok('text=Katkı verenler'); assert(await p.locator('text=Barış ve Claude').isVisible()); await cek('01b-katki'); await dok('text=Geri');
     await dok('[data-is=m-basla]'); await cek('02-uyari'); await dok('text=Anladım'); await bek(600); await cek('03-baslangic');
     await dok('[data-is=siparis]'); await bek(250); await cek('04-siparis'); assert(await S(() => __oyun.S.sip.every(o => o.acele || o.ucret === o.gram * 3)));
     const h0 = await p.textContent('.sans b'); await dok('text=Yavaş'); assert.notEqual(h0, await p.textContent('.sans b')); await dok('[data-is=basla]'); assert(await S(() => !!__oyun.S.yaz[0].is));
@@ -37,7 +37,7 @@ const srv = http.createServer((q, r) => {
     await S(() => { const s = __oyun.S; if (!s.yaz[0].is) __oyun.M.basla(s, s.sip[0].id, 0, 'normal', 'esun'); Object.assign(s.yaz[0].is, { bozuk: false, bozda: null, sorunda: null, sorun: 'dolasti' }); });
     await bek(500); await cek('06-sorun'); await dok('#uyari button'); assert(await S(() => !__oyun.S.yaz[0].is.sorun));
     for (const [n, t] of [['07-yazici', 'Yazıcılar'], ['08-filament', 'Filament'], ['09-buyume', 'Büyüme']]) { await dok(`#sekmeler >> text=${t}`); if (n[1] === '7') await dok('text=Yazıcı al'); await bek(250); await cek(n); }
-    await S(() => { __oyun.S.kasa = 60000; }); await dok('#sekmeler >> text=Yazıcılar'); await dok('text=A1 Combo'); await bek(200); await cek('10-satinal'); await dok('[data-is=satinal]'); assert.equal(await S(() => __oyun.S.yaz.length), 2);
+    await S(() => { __oyun.S.kasa = 60000; }); await dok('#sekmeler >> text=Yazıcılar'); await dok('#liste >> text=A1 Combo'); assert(!/Ender/.test(await p.textContent('#liste'))); await bek(200); await cek('10-satinal'); await dok('[data-is=satinal]'); assert.equal(await S(() => __oyun.S.yaz.length), 2);
     await dok('#etiketler .arsa'); await dok('[data-is=buyut]'); assert.equal(await S(() => __oyun.S.alan), 1);
     await S(() => { const s = __oyun.S; s.marka = { 'Ahmet Eczanesi': 2, 'Köşe Kebap': 1, 'Sahil Otel': 1, 'Usta Berber': 1, 'Yıldız Emlak': 3 }; s.sip = []; s.gecmis = [true]; s.bitenIs = 40; s.puan = 4.3; s.arama = 1; s.t = 24 * 33 + 11; __oyun.M.tohum(() => .0001); });
     await p.waitForFunction(() => __oyun.S.cagri, null, { timeout: 15000 }); await S(() => __oyun.M.tohum()); await bek(400); await cek('11-ariyor'); await dok('#uyari button'); await bek(200); await cek('12-telefon'); await dok('[data-is=cagri-al]'); assert(await S(() => __oyun.S.sip.some(o => o.telefon)));
