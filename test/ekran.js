@@ -4,7 +4,7 @@ const kok = path.join(__dirname, '..'), out = process.argv[2] || '/tmp';
 const parca = process.argv[3];
 if (!parca) {
   const { spawn } = require('child_process');
-  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
+  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
   return;
 }
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -14,6 +14,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'content-type': TUR[path.extname(f)] || 'text/plain' }); r.end(fs.readFileSync(f));
 }).listen(0, async () => {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  await c.addInitScript(() => { Date.prototype.getHours = () => window.__saat ?? 14; });   // gerçek gece saatinde de aynı sonuç
   const p = await c.newPage(), hata = [];
   p.on('pageerror', e => hata.push(e.stack)); p.on('console', m => m.type() === 'error' && !/ERR_|Failed to load/.test(m.text()) && hata.push(m.text()));
   const cek = n => p.screenshot({ path: `${out}/${n}.png` }), dok = async s => {   // küçük ekranda ilk sipariş alttaki tuşların arkasında kalabilir: oyuncu gibi önce kaydırılır
@@ -348,7 +349,7 @@ const srv = http.createServer((q, r) => {
     // Alınabilecek yeni bir şey çıkınca tuşta nokta yanar, bakınca söner
     await sek('siparis'); await bek(200); assert.equal(await nokta(), 0); await S(() => { const s = __oyun.S; s.yaz.push(__oyun.M.yazici(12)); s.kasa = 12000; __oyun.ciz(); }); await bek(200); assert.equal(await nokta(), 1); await cek('191-nokta'); await sek('buyume'); await sek('siparis'); await bek(200); assert.equal(await nokta(), 0);
     // Ekipman: parası düşer, bir kere alınır, etkisi hesaba girer
-    await S(() => { const s = __oyun.S; s.sip.push({ ...__oyun.M.siparis(s, 'anahtarlik'), id: 9300 }); window.__o = __oyun.M.hesap(s, s.sip[0], s.yaz[0], 'normal', 'esun'); }); await sek('buyume'); await dok('.kutucuk[data-is=donanim]'); await cek('192-ekipman'); const k0 = await T(() => __oyun.S.kasa);
+    await S(() => { const s = __oyun.S; s.sip.push({ ...__oyun.M.siparis(s, 'anahtarlik'), id: 9300 }); window.__o = __oyun.M.hesap(s, s.sip.find(o => o.id === 9300), s.yaz[0], 'normal', 'esun'); }); await sek('buyume'); await dok('.kutucuk[data-is=donanim]'); await cek('192-ekipman'); const k0 = await T(() => __oyun.S.kasa);
     for (const k of ['tabla', 'kurutucu', 'sayfa', 'paket', 'alet', 'ups']) await dok(`[data-is=donal][data-v=${k}]`); assert.equal(await p.locator('[data-is=donal]').count(), 0); assert(Math.abs(k0 - await T(() => __oyun.S.kasa) - 9900) < 100); assert.equal(await T(() => __oyun.S.hafta.yatirim), 9900); await bek(300); await cek('193-hepsi'); await kapat();
     assert.deepEqual(await S(() => { const s = __oyun.S, M = __oyun.M, h = M.hesap(s, s.sip.find(o => o.id === 9300), s.yaz[0], 'normal', 'esun'); return [h.sans - __o.sans, Math.round(h.sure / __o.sure * 100), M.bakimSaat(s), M.donanimAl(s, 'ups')]; }), [3, 92, 300, 'Bu zaten var']);
     // Yer büyütme penceresi, rakamlar, Faruk
@@ -386,6 +387,20 @@ const srv = http.createServer((q, r) => {
     await boz(480, 12); await p.waitForSelector(soru); await p.setViewportSize({ width: 360, height: 600 }); await bek(300); await cek('231-kucuk'); await p.setViewportSize({ width: 390, height: 844 }); await S(() => { __oyun.S.yaz[0].is.sorSn = .3; }); await duzel(); assert.equal((await is()).el, 12);   // cevap yoksa kendisi basar
     for (const [g, el] of [[100, 12], [480, 4]]) { await boz(g, el); await p.waitForFunction(() => __oyun.S.yaz[0].is.bozuk, null, { timeout: 5000 }); await bek(250); assert.equal(await p.locator(soru).count(), 0); await duzel(); assert.equal((await is()).el, el); }   // ucuz iş ya da az elmas: sormaz
   };
+  const b18 = async () => {   // gece nöbeti: 12'den sonra bir kere sorar, kapalıyken daha çok kazandırır
+    const hazir = () => S(() => { const s = __oyun.S; s.odul = 9; s.hiz = 1; s.sip = []; s.arama = 1e9; s.kasa = 20000; s.bitenIs = 3; for (const x of __oyun.H.SAHNE) s.hik.gor[x.id] = 0; s.hik.bekle = null; s.gordu = Object.fromEntries(['atolyem', 'turbo', 'faruk', 'vekil', 'sorun', 'sira', 'puan', 'gece', 'filament', 'yazici', 'menu', 'hafta', 'arsa', 'elmas'].map(x => [x, 1])); });
+    await gir(); await hazir(); await bek(6500); assert(await p.locator('#kart').isHidden(), 'gündüz sordu'); await dok('#b-menu'); assert.equal(await p.locator('[data-is=nobet]').count(), 0); await dok('#kart [data-is=kapat]');
+    await S(() => { window.__saat = 0; }); await p.waitForSelector('[data-is=nobetver]', { timeout: 9000 }); await bek(300); const ad = await S(() => __oyun.S.calisan[0]); assert((await p.textContent('#kart')).includes(`siparişleri ${ad} yönetebilir`)); await cek('240-nobet'); assert.deepEqual(await S(async () => { const L = []; for (let i = 0; i < 12; i++) { await new Promise(requestAnimationFrame); L.push(document.querySelector('#sahne').classList.contains('turbo')); } return [...new Set(L)]; }), [false], 'turbo kapalıyken parıltı'); await dok('#kart .dugme.ikinci'); assert(await S(() => !__oyun.S.nobet)); await bek(6500); assert(await p.locator('#kart').isHidden(), 'gecede iki kere sordu');
+    const git = sa => S(sa => { const s = __oyun.S, g = d => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => d }); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); }, k = s.kasa, n = Date.now; g(true); Date.now = () => n() + sa * 36e5; g(false); Date.now = n; return s.kasa - k; }, sa);
+    const duz = await git(6); assert(/ufak tefek/.test(await p.textContent('#kart'))); await dok('#kart .dugme');
+    const ver = async () => { await dok('#b-menu'); await bek(200); await dok('[data-is=nobet]'); await dok('[data-is=nobetver]'); await S(() => { __oyun.S.nobet = Date.now() + 36e5 * 5; }); }; await dok('#b-menu'); await bek(250); await cek('241-menu'); await dok('#kart header [data-is=kapat]'); await ver(); await dok('#b-menu'); assert(/bu gece nöbette/.test(await p.textContent('#kart'))); await dok('#kart header [data-is=kapat]');
+    const kisa = await git(.5); assert(kisa > 0 && await S(() => __oyun.S.nobet > 0), 'kısa arada nöbet bitti'); await dok('#kart .dugme');
+    const gece = await git(6); assert(Math.abs(gece / duz - 1.5) < .05, `${gece} ${duz}`); assert(/gece nöbetindeydi/.test(await p.textContent('#kart'))); await bek(250); await cek('242-sabah'); await dok('#kart .dugme'); assert(await S(() => !__oyun.S.nobet)); assert(Math.abs(await git(6) - duz) < 60); await dok('#kart .dugme');
+    await ver(); const cok = await git(50); assert(Math.abs(cok / duz - 1.5 * 10 / 6) < .06, 'sınır ' + cok / duz); assert(/en fazla 10 saat/.test(await p.textContent('#kart'))); await dok('#kart .dugme');
+    // Oyunu tamamen kapatıp sabah açınca da nöbet sayılır
+    await ver(); await dok('#b-menu'); await dok('text=Ana menü'); const once = await S(() => { const s = JSON.parse(localStorage['baski.devam']); s.zaman = Date.now() - 6 * 36e5; s.nobet = Date.now() - 36e5; localStorage['baski.devam'] = JSON.stringify(s); return s.kasa; }); await p.reload(); await dok('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); await dok('[data-is=m-kayit]'); await dok('[data-is=m-ac]'); await bek(400); assert(/gece nöbetindeydi/.test(await p.textContent('#kart'))); assert(Math.abs((await S(() => __oyun.S.kasa) - once) / duz - 1.5) < .1); await dok('#kart .dugme');
+    await p.setViewportSize({ width: 360, height: 600 }); await S(() => { window.__saat = 1; }); await dok('#b-menu'); await dok('[data-is=nobet]'); await bek(300); await cek('243-kucuk');
+  };
   const b15 = async () => {   // süs fiyatları ve stüdyo açılışı
     // Açılış kendi kendine biter; yükleme acele etmez; dokununca hemen geçer
     const z0 = Date.now(); await p.goto(`http://localhost:${srv.address().port}/`); assert.match(await p.getAttribute('#acilis', 'aria-label'), /Gamba Game Studios/); await bek(3000); await cek('210-gamba'); await bek(2600); await cek('211-yukleme'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 15000 }); const s = (Date.now() - z0) / 1000; assert(s > 7, 'açılış çok kısa ' + s); assert(await p.locator('[data-is=m-basla]').isVisible()); assert.equal(await p.locator('meta[name=theme-color]').count(), 0);
@@ -415,7 +430,7 @@ const srv = http.createServer((q, r) => {
     await dok('[data-is=iseal]'); assert(await p.locator('[data-is=vazifesec][data-v=siparis]').isDisabled()); await bek(200); await cek('203-dolu'); await dok('[data-is=vazifesec][data-v=malzeme]'); await dok('[data-is=vazifetamam]'); await dok('[data-is=iseal]'); await dok('[data-is=vazifesec][data-v=paket]'); await dok('[data-is=vazifetamam]'); await kapat(); assert.deepEqual(await T(() => __oyun.S.kisi.slice(1).map(k => k.vazife)), ['siparis', 'malzeme', 'paket']);
     // Siparişçi marka ve zor işi de kendisi koyar, telefonu açar
     await dok('#sekmeler [data-v=siparis]'); await S(() => { const s = __oyun.S, M = __oyun.M; s.t = 24 * 10 + 12; s.fil.esun = 6000; s.sip = [{ ...M.siparis(s, 'figur'), id: 9400 }, { ...M.siparis(s, 'anahtarlik'), id: 9401, marka: 'Yıldız Emlak' }].map(o => Object.assign(o, { renkli: false, tur: 'PLA', son: s.t + 99, teslim: 200 })); __oyun.ciz(); }); await bek(250); assert(/siparişleri alıyor/.test(await p.textContent('#liste .vekil'))); await cek('204-liste');
-    await p.waitForFunction(() => [9400, 9401].every(id => __oyun.S.yaz.some(y => [y.is, ...y.sira].some(q => q?.o.id === id))), null, { timeout: 12000 }); assert.equal(await T(() => __oyun.S.yaz.find(y => y.is?.o.id === 9400).is.hiz), 'yavas');
+    await p.waitForFunction(() => [9400, 9401].every(id => __oyun.S.yaz.some(y => [y.is, ...y.sira].some(q => q?.o.id === id))), null, { timeout: 12000 }); assert.equal(await T(() => __oyun.S.yaz.flatMap(y => [y.is, ...y.sira]).find(q => q?.o.id === 9400).hiz), 'yavas');
     await S(() => { const s = __oyun.S; s.sip = []; s.cagri = { t: s.t, o: { ...__oyun.M.siparis(s, 'promo'), id: 9402, son: s.t + 99 } }; }); await p.waitForFunction(() => !__oyun.S.cagri && [...__oyun.S.sip, ...__oyun.S.yaz.flatMap(y => [y.is?.o, ...y.sira.map(q => q.o)])].some(o => o?.id === 9402), null, { timeout: 8000 }); await cek('205-telefon');
     // Malzemeci filamenti bitmeden, ucuz ve pazarlıklı alır; bakım yapar
     const k0 = await T(() => { const s = __oyun.S; s.sip = []; for (const f in s.fil) s.fil[f] = 0; return s.kasa; }); await p.waitForFunction(() => Object.values(__oyun.S.fil).some(g => g > 500), null, { timeout: 8000 }); const f = await T(() => Object.keys(__oyun.S.fil).find(k => __oyun.S.fil[k] > 500)); assert(await S(f => __oyun.M.FILAMENT[f].tur === 'PLA' && __oyun.M.FILAMENT[f].fiyat <= 900 && Math.abs(__oyun.M.filFiyat(__oyun.S, f) / __oyun.M.FILAMENT[f].fiyat - .9) < .001, f), f); assert(k0 - await T(() => __oyun.S.kasa) < 900); await cek('206-filament');
@@ -428,7 +443,7 @@ const srv = http.createServer((q, r) => {
     await p.setViewportSize({ width: 360, height: 600 }); await dok('.kutucuk[data-is=calisan]'); await dok('[data-is=vazifeler][data-v="1"]'); await bek(300); await cek('207-kucuk'); await dok('[data-is=vazifetamam]');
   };
   try {
-    await ({ 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
+    await ({ 18: b18, 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
     console.log(`${parca}. parça: bütün adımlar geçti`);
   } catch (e) { console.log(`${parca}. parça KALDI:`, e.message.slice(0, 900)); await cek('hata' + parca); process.exitCode = 1; }
   console.log(`${parca}. parça sayfa hataları:`, hata.length, hata.slice(0, 5).join('\n')); if (hata.length) process.exitCode = 1; await b.close(); srv.close();

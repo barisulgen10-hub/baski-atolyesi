@@ -155,10 +155,12 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   /* Hikaye ve görev parası: gelir yazılır; ödeme ise verilen kaleme gider. */
   function ode(S, tl, kalem) { S.kasa += tl; if (kalem) isle(S, kalem, -tl); else { isle(S, 'gelir', tl); S.kazanc += tl; } }
   /* Oyun kapalıyken: ekip küçük işlerle makineleri döndürür. Oyun saati ilerlemez, zarar yazmaz. */
-  const KAPALI = { saatTL: 150, enAz: 10 / 60, enCok: 8 };
-  function kapaliKazanc(S, gercekSaat) {
-    if (!(gercekSaat >= KAPALI.enAz) || !S.bitenIs) return null; const saat = Math.min(kapaliSaat(S), gercekSaat);
-    const tl = Math.round(saat * KAPALI.saatTL * S.yaz.reduce((t, y) => t + 1 / MODELLER[y.m].sure, 0) * S.puan / 4 * (1 + .15 * (isci(S) - 1)) / 10) * 10; return tl > 0 ? { tl, saat, gercek: gercekSaat, dolu: gercekSaat > kapaliSaat(S) } : null;
+  /* Gece nöbeti: gece 12'den sonra oyuncu izin verirse yanındaki kişi sipariş de alır, daha uzun ve daha kazançlı çalışır.
+     ÜCRETLİ SÜRÜM NOTU: App Store sürümünde ücretsiz verilmeyecek, ücretli sunulacak (bkz. CLAUDE.md). */
+  const KAPALI = { saatTL: 150, enAz: 10 / 60, enCok: 8 }, NOBET = { kat: 1.5, saat: 2 };
+  function kapaliKazanc(S, gercekSaat, nobet = false) {
+    if (!(gercekSaat >= KAPALI.enAz) || !S.bitenIs) return null; const sinir = kapaliSaat(S) + (nobet ? NOBET.saat : 0), saat = Math.min(sinir, gercekSaat);
+    const tl = Math.round(saat * KAPALI.saatTL * (nobet ? NOBET.kat : 1) * S.yaz.reduce((t, y) => t + 1 / MODELLER[y.m].sure, 0) * S.puan / 4 * (1 + .15 * (isci(S) - 1)) / 10) * 10; return tl > 0 ? { tl, saat, gercek: gercekSaat, sinir, nobet, dolu: gercekSaat > sinir } : null;
   }
   /* Telefon siparişi: haftada ortalama 2, düzensiz. Zamanında teslim oranı düştükçe arama seyrekleşir. */
   const teslimOrani = S => S.gecmis.length ? S.gecmis.filter(Boolean).length / S.gecmis.length : 1;

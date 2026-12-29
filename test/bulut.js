@@ -6,7 +6,7 @@ const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/'
   const telefon = async () => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.on('pageerror', e => { console.log('HATA', e.message); process.exitCode = 1; });
     await p.exposeFunction('_oku', k => depo[k] || null); await p.exposeFunction('_yaz', (k, v) => { depo[k] = v; });
-    await p.addInitScript(() => { window.claude = { use: async n => n === 'user' ? { id: async () => 'ben' } : n === 'db' ? { doc: k => ({ get: async () => { const v = await _oku(k); return { exists: !!v, data: () => v }; }, set: v => _yaz(k, v) }) } : null }; });
+    await p.addInitScript(() => { Date.prototype.getHours = () => 14; window.claude = { use: async n => n === 'user' ? { id: async () => 'ben' } : n === 'db' ? { doc: k => ({ get: async () => { const v = await _oku(k); return { exists: !!v, data: () => v }; }, set: v => _yaz(k, v) }) } : null }; });
     await p.goto(`http://localhost:${srv.address().port}/`); await p.click('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden' }); return p;
   };
   const p = await telefon(); await p.click('[data-is=m-basla]'); await p.click('[data-is=m-anladim]'); await p.click('[data-is=kimtamam]'); await p.click('#kart .dugme'); await p.click('#kart .dugme'); await p.click('[data-is=r-gec]'); await p.evaluate(() => { __oyun.S.kasa = 7777; });

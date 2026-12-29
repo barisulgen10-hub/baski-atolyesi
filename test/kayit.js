@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), http = require('http'), fs = require
 const kok = path.join(__dirname, '..'), TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, cik = process.argv[2];
 const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/' ? 'index.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TUR[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(0, async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] }), U = `http://localhost:${srv.address().port}/`;
-  const baglam = async (hazirlik, w = 390, h = 844) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); if (hazirlik) await c.addInitScript(hazirlik); return c; };
+  const baglam = async (hazirlik, w = 390, h = 844) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); await c.addInitScript(() => { Date.prototype.getHours = () => 14; }); if (hazirlik) await c.addInitScript(hazirlik); return c; };
   const sayfa = async c => { const p = await c.newPage(); p.on('pageerror', e => { console.log('HATA', e.message); process.exitCode = 1; }); await p.goto(U); await acil(p); return p; };
   const acil = async p => { await p.tap('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden' }); };
   const yeni = async p => { await p.tap('[data-is=m-basla]'); await p.tap('[data-is=m-anladim]'); await p.tap('[data-is=kimtamam]'); await p.tap('#kart .dugme'); await p.tap('#kart .dugme'); await p.tap('[data-is=r-gec]'); };
