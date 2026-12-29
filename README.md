@@ -1,6 +1,6 @@
 # Baskı Atölyesi
 
-Telefonda dikey oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html` dosyasını açmak yeterli.
+Telefonda dikey ya da yatay oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html` dosyasını açmak yeterli.
 
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `cizim.js`: atölye çizimi

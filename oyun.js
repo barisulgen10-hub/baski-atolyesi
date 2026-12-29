@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '6.4', TARIH = '30 Aralık 2026, 02:04';   // surumle.sh yazar
+  const SURUM = '6.5', TARIH = '30 Aralık 2026, 02:12';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -608,8 +608,9 @@
   }
   function rehberYer() {
     const el = document.querySelector(rehber.L[rehber.n].hedef), b = $('rehber'); if (!el) return; const r = yeri(el), w = b.offsetWidth, h = b.offsetHeight, orta = r.x + r.w / 2;
-    const alt = r.y + r.h / 2 < r.H * .45, x = Math.max(12, Math.min(r.W - w - 12, orta - w / 2)), y = Math.max(8, Math.min(r.H - h - 8, alt ? r.y + r.h + 15 : r.y - h - 15)), iz = [Math.round(x), Math.round(y), alt, Math.round(orta - x)].join();
-    if (iz === rehber.iz) return; rehber.iz = iz; b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; b.style.setProperty('--ok', Math.max(20, Math.min(w - 20, orta - x)) + 'px'); b.classList.toggle('altta', alt);
+    const yan = r.W > r.H * 1.2;   // yatay tutuşta baloncuk hedefin yanına geçer, üstünü örtmez
+    const alt = r.y + r.h / 2 < r.H * .45, x = Math.max(12, Math.min(r.W - w - 12, !yan ? orta - w / 2 : orta > r.W * .5 ? r.x - w - 15 : r.x + r.w + 26)), y = Math.max(8, Math.min(r.H - h - 8, yan ? r.y + r.h / 2 - h / 2 : alt ? r.y + r.h + 15 : r.y - h - 15)), iz = [Math.round(x), Math.round(y), alt, Math.round(orta - x)].join();
+    if (iz === rehber.iz) return; rehber.iz = iz; b.style.left = Math.round(x) + 'px'; b.style.top = Math.round(y) + 'px'; b.style.setProperty('--ok', Math.max(20, Math.min(w - 20, orta - x)) + 'px'); b.classList.toggle('altta', alt); b.classList.toggle('yatik', yan);
   }
   function rehberAdim(n) {
     const a = rehber.L[n]; rehber.n = n; if (!rehber.tek) S.rehber = n; if (!rehber.tek || a.id !== 'sorun') a.gir?.(); if (a.sek) { sekme = a.sek; $('liste').scrollTop = 0; } cizHepsi();
