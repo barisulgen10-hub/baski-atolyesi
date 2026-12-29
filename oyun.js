@@ -10,7 +10,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${o.ad}` : o.ad;
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '3.2', TARIH = '29 Aralık 2026, 16:46';   // surumle.sh yazar
+  const SURUM = '3.3', TARIH = '29 Aralık 2026, 16:49';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -157,19 +157,26 @@
     const arka = k.tip === 'uzun' ? `<path d="M17 46V24c0-19 30-19 30 0v22z" fill="${s}"/>` : '';
     return `<svg class="yuz" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#D5E1EE"/>${arka}<path d="M10 64c0-15 9-19 22-19s22 4 22 19z" fill="${k.ust}"/><path d="M27 36h10v11c0 4-10 4-10 0z" fill="#D9A27C"/><path d="M22 23c0-9 20-9 20 0v7c0 13-20 13-20 0z" fill="#EDBB96"/>${sac}<path d="M27 28v2.5M37 28v2.5" stroke="#22304A" stroke-width="2.4" stroke-linecap="round"/><path d="M28.5 36.5h7" stroke="#A8674A" stroke-width="1.8" stroke-linecap="round"/></svg>`;
   }
+  // İpuçları: ortada ufak kutu, her sayfada tek kelime; dokununca açılır. [kelime, başlık, açıklama]
+  let ipSayfa = 0;
   const IPUCU = [
-    ['3x’te daha hızlı büyürsün', () => 'Sağ üstteki 1x tuşuna bas. 2. yazıcı 1x’te yaklaşık 30, 2x’te 15, 3x’te 10 dakikada alınır. Siparişler de o hızda geçer, listeyi boş bırakma.'],
-    ['Geceye uzun iş bırak', () => 'Gece 23.00 ile 09.00 arası sipariş gelmez. Akşamdan sıraya iş koy, makine sabaha kadar çalışsın.'],
-    ['Makineyi boş bırakma', () => `Her makine bir işi basarken ${M.SIRA} işi de sırada bekletir. Maaş ve kira, makine boşken de işler.`],
-    ['Filamenti işe göre seç', () => 'Satış fiyatı, kullandığın filamentin gramının 3 katıdır. “Kaliteli” ve “premium” işlerde pahalı filament daha çok kazandırır, standart işte boşa gider.'],
-    ['Zor işi yavaş bas', () => 'Figür, oto parçası ve kask daha kolay bozulur. Yavaş basarsan hem sağlam çıkar hem %15 fazla kazandırır.'],
-    ['Acele işi kaçırma', () => 'Acele işler %50 fazla öder ama listede kısa bekler. Geç teslim edersen yarı ücret alırsın.'],
-    ['Bakımı unutma', () => `100 saat çalışan makine daha çok hata yapar. Makineye dokun, ${tl(M.BAKIM)} bakım yaptır.`],
-    ['Hafta sonuna para ayır', () => `Stajyer maaşı (${tl(M.maasi(S) * M.isci(S))}) ve elektrik hafta sonunda kesilir.`],
-    ['Oyunu kapatsan da kazanırsın', () => `Sen yokken stajyerin en fazla ${M.KAPALI.enCok} saat küçük işler basar. Dönünce paran hazır olur.`],
+    ['3x', '3x’te daha hızlı büyürsün', () => 'Sağ üstteki 1x tuşuna bas. 2. yazıcı 1x’te 30, 3x’te yaklaşık 10 dakikada alınır.'],
+    ['Gece', 'Geceye uzun iş bırak', () => 'Gece 23.00’ten 09.00’a kadar sipariş gelmez. Akşamdan sıraya iş koy.'],
+    ['Sıra', 'Makineyi boş bırakma', () => `Her makine basarken ${M.SIRA} işi de sırada bekletir.`],
+    ['Filament', 'Filamenti işe göre seç', () => 'Kaliteli ve premium işte pahalı filament daha çok kazandırır. Standart işte boşa gider.'],
+    ['Zor iş', 'Zor işi yavaş bas', () => 'Figür, oto parçası ve kaskı yavaş basarsan sağlam çıkar, %15 fazla kazandırır.'],
+    ['Acele', 'Acele işi kaçırma', () => '%50 fazla öder ama listede kısa bekler. Geç kalırsan yarı ücret alırsın.'],
+    ['Bakım', '100 saatte bir bakım yap', () => `Yoksa makine daha çok hata yapar. Makineye dokun, bakım ${tl(M.BAKIM)}.`],
+    ['Maaş', 'Hafta sonuna para ayır', () => `Stajyer maaşı (${tl(M.maasi(S) * M.isci(S))}) ve elektrik hafta sonunda kesilir.`],
+    ['Kapalıyken', 'Oyunu kapatsan da kazanırsın', () => `Stajyerin sen yokken en fazla ${M.KAPALI.enCok} saat küçük işler basar.`],
   ];
   const KART = {
-    ipucu: () => bas('İpuçları') + `<div class="ipuclari">${IPUCU.map(([a, y]) => `<h3>${a}</h3><p>${y()}</p>`).join('')}</div>`,
+    ipucu(k) {
+      const [a, b, y] = IPUCU[ipSayfa], ok = (n, ad, d) => `<button type="button" class="ipok" data-is="ipgit" data-v="${n}" aria-label="${ad}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
+      return `<div class="ipust"><h2 id="kartbaslik">İpucu</h2><button type="button" class="ipok" data-is="kapat" aria-label="Kapat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>`
+        + `<button type="button" class="ipkutu${k.ac ? ' acik' : ''}" data-is="ipac" aria-expanded="${!!k.ac}">${k.ac ? `<b>${b}</b><span>${y()}</span>` : `<strong>${a}</strong><small>Dokun, aç</small>`}</button>`
+        + `<div class="ipalt">${ok(-1, 'Önceki ipucu', 'M12.5 4l-6 6 6 6')}<span>${ipSayfa + 1} / ${IPUCU.length}</span>${ok(1, 'Sonraki ipucu', 'M7.5 4l6 6-6 6')}</div>`;
+    },
     giris: () => bas('İlk gün') + `<p>${esc(H.GIRIS(S))}</p><button type="button" class="dugme" data-is="kapat">${ik('oynat')}Başlayalım</button>`,
     sahne(k) {
       const s = H.BUL[k.id], p = H.kisi(S, s.kim), c = s.sec[k.c], yazi = v => typeof v === 'function' ? v(S) : v;
@@ -254,7 +261,7 @@
   let odak = null;
   function kartAc(k) { odak = document.activeElement; kart = k; kartCiz(); $('kart').scrollTop = 0; const sr = $('kart').querySelector('.kay'), se = sr?.querySelector('[aria-pressed=true]'); if (se) sr.scrollLeft = se.offsetLeft - (sr.clientWidth - se.offsetWidth) / 2; $('kart').focus({ preventScroll: true }); }
   function kartKapat() { const g = kart?.t === 'giris'; kart = null; kartCiz(); if (g) return rehberBasla(); odak?.isConnected && odak.focus({ preventScroll: true }); }
-  function kartCiz() { const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = $('kart').querySelector('.kay')?.scrollLeft; koy($('kart'), h); { const kucuk = kart?.t === 'siparis' || kart?.t === 'buyut'; $('kart').classList.toggle('mini', kucuk); $('perde').classList.toggle('ince', kucuk); } if (x) $('kart').querySelector('.kay').scrollLeft = x; }
+  function kartCiz() { const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = $('kart').querySelector('.kay')?.scrollLeft; koy($('kart'), h); { const kucuk = kart?.t === 'siparis' || kart?.t === 'buyut'; $('kart').classList.toggle('mini', kucuk); $('kart').classList.toggle('orta', kart?.t === 'ipucu'); $('perde').classList.toggle('ince', kucuk); } if (x) $('kart').querySelector('.kay').scrollLeft = x; }
 
   /* ---- Ana menü ---- */
   const ozet = k => k ? `${M.gun(k)}. gün, ${tl(k.kasa)}` : 'Boş';
@@ -352,7 +359,7 @@
     filal: (v, d) => { if (!hata(M.filamentAl(S, v, +d.n))) haber(`${d.n} kg ${M.FILAMENT[v].ad} geldi`, 1); }, 'buyut-sor': () => kartAc({ t: 'buyut' }), buyut: () => { if (!hata(M.buyut(S))) { if (kart) kartKapat(); SES.zafer(); haber(M.ALAN[S.alan].ad + ' senin', 1); kaydet(); } },
     magaza: () => { if (!hata(M.magazaAc(S))) { SES.zafer(); titre([80, 60, 160]); kaydet(); kartAc({ t: 'zafer' }); } }, calisan: () => kartAc({ t: 'calisan' }), adkaydet: () => { [0, 1].forEach(i => { const v = $('ad' + i)?.value.trim(); if (v) S.calisan[i] = v.slice(0, 12); }); kartKapat(); kaydet(); },
     sahne: () => S.hik.bekle && kartAc({ t: 'sahne', id: S.hik.bekle }), sahnesec: v => { if (H.secim(S, +v)) { SES.para(); kart.c = +v; kartCiz(); $('kart').scrollTop = 0; kaydet(); } },
-    ipucu: () => { if (!ayar.ipucu) { ayar.ipucu = true; yaz('ayar', ayar); } kartAc({ t: 'ipucu' }); },
+    ipucu: () => { if (!ayar.ipucu) { ayar.ipucu = true; yaz('ayar', ayar); } ipSayfa = 0; kartAc({ t: 'ipucu' }); }, ipac: () => { if (kart.ac) return IS.ipgit(1); kart.ac = true; kartCiz(); }, ipgit: v => { ipSayfa = (ipSayfa + +v + IPUCU.length) % IPUCU.length; kart.ac = false; kartCiz(); },
     rapor: () => kartAc({ t: 'rapor' }), raporsec: v => { kart.ay = +v; kartCiz(); },
     cagri: () => kartAc({ t: 'cagri' }), 'cagri-al': () => { const o = M.cagriAc(S, true); SES.para(); kartKapat(); sekme = 'siparis'; haber(`${o.marka} siparişi listede`, 1); }, 'cagri-red': () => { M.cagriAc(S, false); kartKapat(); },
   };
