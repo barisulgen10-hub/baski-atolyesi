@@ -1,5 +1,5 @@
 /* Oyunu bilgisayara oynatır: node test/denge.js [oyun sayısı] [yavas|normal|hizli|akilli] [kolay|orta|zor] */
-const M = require('../motor.js'), H = require('../hikaye.js'), L = require('../elmas.js'), N = +process.argv[2] || 200;
+const M = require('../motor.js'), H = require('../hikaye.js'), L = require('../elmas.js'), F = require('../faruk.js'), N = +process.argv[2] || 200;
 const ALIS = [4, 9, 12, 12, 15, 15, 15, 15, 15];   // sıradaki yazıcı modelleri
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function oyna(tohum, tarz) {
@@ -27,10 +27,17 @@ function oyna(tohum, tarz) {
       if (en) { if (S.fil[en.f] < en.o.gram) M.filamentAl(S, en.f, Math.ceil(en.o.gram / 1000)); if (!M.basla(S, en.o.id, i, en.h, en.f)) tikla++; }
     });
     if (S.vekil.acik) for (const [f, g] of [['esun', 1200], ['filameon', 600]]) if (S.fil[f] < g && S.kasa > 1000 && (f === 'esun' || S.vekil.eksik === 'PETG')) M.filamentAl(S, f, 1); if (S.vekil.acik && S.vekil.eksik === 'TPU' && S.kasa > 3000) M.filamentAl(S, 'tpu', 1);
+    const FAR = +process.argv[10] || 0;   // 10. değer: 1 yazıcı almadan önce Faruk'un indirimini sorar, 2 yazıcıyı ve büyümeyi tamamen Faruk'a bırakır
+    if (FAR === 2) {
+      const m = S.yaz.length < 8 && F.sor(S, 'makine'), y = F.sor(S, 'yer');
+      if (m && m.k === 'al' && !M.satinAl(S, m.git[2])) not(`${S.yaz.length}. yazıcı`); else if (S.alan < 2 && y.k === 'al' && !M.buyut(S)) not(M.ALAN[S.alan].ad);
+      if (S.yaz.length >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; } if (M.gun(S) === 31) not('30 gün'); continue;
+    }
+    if (FAR && S.yaz.length < 8) F.sor(S, 'yazici', ALIS[S.yaz.length - 1]);
     const n = S.yaz.length; if (+process.argv[5] && n >= M.EKIP.makine * M.isci(S) - 1 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) M.iseAl(S, H.aday(S));
     if (n >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; }  // mağaza
     if (n >= M.ALAN[S.alan].yer) { if (S.alan < 2 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }
-    else if (n < 8 && S.kasa >= M.MODELLER[ALIS[n - 1]].fiyat + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
+    else if (n < 8 && S.kasa >= M.yaziciFiyat(S, ALIS[n - 1]) + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
     if (M.gun(S) === 31) not('30 gün');
   }
   const T = S.top, fark = ilkKasa + T.gelir - T.elektrik - T.kira - T.maas - T.bakim - T.alis - T.yatirim - S.kasa; if (Math.abs(fark) > .5) throw new Error('Defter kasayla tutmuyor: ' + fark);

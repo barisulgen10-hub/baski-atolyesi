@@ -4,6 +4,7 @@ Telefonda dikey oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html
 
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `cizim.js`: atölye çizimi
+- `faruk.js`: yan komşu Faruk’un tavsiyeleri ve haftalık fırsatları
 - `muzik.js`: arka plan müziği (notalardan üretilir)
 - `oyun.js`: ekranlar, ses, kayıt
 - `stil.css`: görünüm

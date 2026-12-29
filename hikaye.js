@@ -33,6 +33,7 @@
     yasar: { ad: 'Hurdacı Yaşar', kim: 'El arabası kapının önünde', sac: '#6B7480', tip: 'kisa', ust: '#7A6A52', aks: 2, sapka: '#4A5E78', sakal: 2, ten: '#C08457' },
     murvet: { ad: 'Falcı Mürvet', kim: 'Kahveyi kendi getirmiş', sac: '#16243A', tip: 'uzun', ust: '#7A3E63', kadin: true, ten: '#DDA078' },
     yolcu: { ad: 'Garip Müşteri', kim: 'Yakasında 2075 yazan bir rozet var', sac: '#9AA6B5', tip: 'dik', ust: '#3FB6A0', tur: 'ceket', on: '#16243A', aks: 1, ten: '#F8DAC4' },
+    faruk: { ad: 'Faruk', kim: 'Yan komşun, o da 3D baskıcı', sac: '#2A2F3A', tip: 'kivircik', ust: '#4F8C74', aks: 2, sapka: '#F0A233', sakal: 3, ten: '#EDBB96', goz: '#5B3720' },
     cem: { ad: 'Stajyerin', kim: 'Stajyer', sac: '#2A2F3A', tip: 'kisa', ust: '#F2F5F8' },
   };
   const h = S => S.hik, etki = (S, gun, e) => { S.etki = { ...e, son: S.t + gun * 24 }; };
@@ -109,6 +110,15 @@
     { id: 'serkan1', kim: 'serkan', kos: S => esik(S, 'rakip', 14, 10), y: () => 'Karşıya Turbo Baskı’yı açtım, haberin olsun. Gramı 1 liradan basıyorum. Kapatmaya karar verirsen makineni ikinci el alırım, düşün.', sec: [
       ['Ben de kampanya yaparım', S => etki(S, 6, { lam: 1.8, fark: -.2 }), 'Hah, bak sen. Görelim kim dayanıyor.', '6 gün boyunca %20 indirim var ama çok daha fazla sipariş gelecek.'],
       ['Kalitemle yarışırım', S => etki(S, 6, { lam: .8, puan: 3 }), 'Kalite mi? Millet ucuza bakar, kardeşim.', '6 gün boyunca daha az sipariş gelecek, ama zamanında teslim puanını 3 kat artıracak.']] },
+    /* Faruk: herkesin oyununda aynı komşu. İlk teslimattan sonra tanışmaya gelir, sonra ona her şey danışılır (faruk.js) */
+    { id: 'faruk1', kim: 'faruk', hemen: true, kos: S => S.bitenIs >= 1, y: () => 'Selam komşu, ben Faruk! Yan taraftayım, ben de 3D baskı yapıyorum. Bu işe girerken çok para yaktım, sen yakma. Bir şey alacağın zaman önce bana sor, kanka.', sec: [
+      ['Memnun oldum, Faruk', S => { S.faruk.tanis = 1; }, 'Ben de, kanka. Yazıcı, filament, sipariş, ne olursa sor. Duvara vursan duyarım zaten.', 'Artık Faruk’a danışabilirsin. Ekrandaki yüzüne dokunman yeter.'],
+      ['Gel, bir çay iç', S => { S.faruk.tanis = 1; S.faruk.cay = 1; puan(S, .05); }, 'Çaya hayır denmez! Bak, bu sokakta iki kişi vızıldıyoruz, birbirimizi kollayacağız.', 'Artık Faruk’a danışabilirsin. Ekrandaki yüzüne dokunman yeter. Puanın da biraz arttı.']] },
+    { id: 'faruk2', kim: 'faruk', kos: S => S.faruk.tanis && esik(S, 'komsu', 18, 6), y: () => 'Kanka, yandım! Makinemin beyni gitti, parçası haftaya geliyor. Elimde 25 çakmak kılıfı kaldı, müşteri kapıda. Sen bassan? Parası da senin olsun.', sec: [
+      ['Lafı mı olur, basarım', S => is(S, 'faruk2', 'cakmak', { kisi: 'Faruk', soz: 'Rengi fark etmez, yeter ki çıksın.' }), 'Adamsın! Bunu unutmam, kanka.', 'Sipariş listene eklendi.'],
+      ['Şu an çok doluyum', () => { }, 'Olsun, kanka, sıkma canını. Küçük Nazmi’yi uyandırmayı denerim.', 'Bir şey değişmedi.']] },
+    { id: 'faruk3', kim: 'faruk', kos: S => oldu(S, 'faruk2'), y: () => 'Müşteri kılıflara bayıldı, ben de rezil olmaktan kurtuldum. Bütün toptancılara seni kardeşim diye tanıttım. Artık bana ne veriyorlarsa sana da o.', sec: [
+      ['Sağ ol, kardeşim', S => { S.faruk.dost = 1; S.faruk.yaz = {}; S.faruk.fil = {}; }, 'Ne demek! Hadi, işinin başına. Vızıltı kesilmesin.', 'Faruk’un bulduğu indirimler kalıcı olarak arttı.']] },
     { id: 'vekil1', kim: 'sevgili', hemen: true, kos: S => M.gun(S) >= M.VEKIL_GUN && sevgili(S), y: () => 'Günlerdir başını siparişlerden kaldıramadın. Bundan sonra siparişleri ben alayım, makineye de ben koyayım. Sen işi büyütmeye bak, olur mu?', sec: [
       ['Süper, siparişler sende', S => { S.vekil.var = S.vekil.acik = true; }, 'Anlaştık! Defteri bana ver, sen büyük işleri düşün.', 'Sıradan siparişleri makineye artık kendisi koyacak. Marka, zor ve özel işler sana kalır.'],
       ['Şimdilik ben bakayım', S => { S.vekil.var = true; }, 'Peki. Yorulursan bana söyle, defter hazır.', 'Fikrini değiştirirsen Siparişler sayfasından açabilirsin.']] },
@@ -278,7 +288,7 @@
   function secim(S, n) { const H = h(S), s = BUL[H.bekle]; if (!s || !s.sec[n] || !olurMu(S, s.sec[n])) return null; H.gor[s.id] = n; H.bekle = null; H.son = S.t; s.sec[n][1](S); return s.id; }
   /* Mağaza açılışında, verdiğin kararlara göre son söz */
   function final(S) {
-    const H = h(S), K2 = H.kol, a = [SON[K2.komsu]]; if (K2.esnaf + '2' in H.gor) a.push(SON[K2.esnaf]); if (K2.renk + '3' in H.gor) a.push(SON[K2.renk]);
+    const H = h(S), K2 = H.kol, a = [SON[K2.komsu]]; if (S.faruk.tanis) a.push('Faruk tabelayı kendi elleriyle basıp getirdi.'); if (K2.esnaf + '2' in H.gor) a.push(SON[K2.esnaf]); if (K2.renk + '3' in H.gor) a.push(SON[K2.renk]);
     a.push(S.serkan ? `${S.serkan} ilk müşteriyi kapıda karşıladı.` : K2.rakip + '3' in H.gor ? 'Rakibinden aldığın makine arkada ilk siparişi basıyordu.' : `Karşıdaki ${dukkan(S)} tabelasının ışıkları sönüktü.`); a.push(sevgili(S) ? `Kurdeleyi ${kucuk(S.kisi[0].rol)} ${S.calisan[0]} ile beraber kestin.` : `${S.calisan[0]} bütün gün gülümsedi.`); return a.join(' ');
   }
   /* Yeni oyunun açılışı: hikaye ve isim rastgele. gorulen: bu telefonda daha önce çıkan açılışlar, hepsi bitene kadar tekrar gelmez. */
