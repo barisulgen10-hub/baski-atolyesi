@@ -33,7 +33,7 @@
   // kod, ad, tane gramı, [en az, en çok adet], zorluk riski, en az puan, çok renkli, tür, grup (0 ilk ürünler, 1 promosyon, 2 diğer), müşteri sözleri
   const ISLER = [
     ['anahtarlik', 'Anahtarlık', 7, [10, 40], 0, 0, 0, 'PLA', 0, ['İsimleri doğru yazın lütfen.', 'Halkası sağlam olsun.', 'Dün lazımdı aslında.']],
-    ['cakmak', 'Çakmak kılıfı', 15, [5, 20], 4, 0, 0, 'PLA', 0, ['Çakmağım tam otursun.', 'Üstüne plaka yazar mısın?', 'Çakmaklar hep kayboluyor, bol olsun.']],
+    ['cakmak', 'Çakmak kılıfı', 7, [10, 40], 4, 0, 0, 'PLA', 0, ['Çakmağım tam otursun.', 'Üstüne plaka yazar mısın?', 'Çakmaklar hep kayboluyor, bol olsun.']],
     ['katlac', 'Katlaç', 20, [4, 15], 0, 0, 0, 'PLA', 0, ['Toplu alınca indirim yok mu?', 'Komşu gördü, o da istiyor.', 'Kenarları pürüzsüz olsun.']],
     ['promo', 'Promosyon', 0, [0, 0], 4, 0, 0, 'PLA', 1, ['Logo net görünsün.', 'Faturayı şirkete keselim.', 'Müşterilerimize dağıtacağız.', 'Beğenirsek devamı gelir.', 'Hepsi aynı renk olsun.', 'Açılışa yetişmesi lazım.']],
     ['stand', 'Telefon standı', 55, [2, 6], 0, 0, 0, 'PLA', 2, ['Masada dursun, sallanmasın.', 'Kılıflı telefon da sığsın.']],
@@ -53,6 +53,10 @@
   const GRAM_TL = 3, ACELE = .5, MALZEME = { PLA: 0, PETG: 0, ABS: .5, TPU: .5 };
   const bedel = o => Math.round(o.gram * GRAM_TL * (1 + (o.acele ? ACELE : 0) + MALZEME[o.tur]));
   const basSaat = (gram, zor) => Math.round((.5 + gram * (zor >= 16 ? .034 : .024)) * 10) / 10;   // gram başına baskı süresi
+  /* Anahtarlık ve çakmak kılıfı: tanesi 20 dk, bir tablaya 25 adet sığar. Tabla doldukça toplam süre kısalır, dolu tablada %18. */
+  const TABLA = 25, TANE_DK = 20, TABLA_AZ = .18, tablali = (kod, ad) => kod === 'anahtarlik' || kod === 'cakmak' || (kod === 'promo' && /anahtarl|çakmak kılıfı/.test(ad));
+  const tablaDk = k => k ? k * TANE_DK * (1 - TABLA_AZ * (k - 1) / (TABLA - 1)) : 0;
+  const tablaSaat = n => Math.round((Math.floor(n / TABLA) * tablaDk(TABLA) + tablaDk(n % TABLA)) / 6) / 10;
   // Promosyon veren markalar (hepsi uydurma): ad, ürünler [ad, tane gramı]
   const MARKALAR = [
     ['Ahmet Eczanesi', [['ilaç kutulu anahtarlık', 12], ['haftalık ilaç kutusu', 22]]],
@@ -119,7 +123,7 @@
     } else {
       const [a, b] = j.adet, ust = S.bitenIs < 6 ? a + (b - a) * .5 : b, n = arasi(a, ust); o.adet = b >= 20 ? Math.round(n / 5) * 5 : Math.round(n);
     }
-    o.gram = o.tane * o.adet; o.saat = basSaat(o.gram, o.zor); o.ucret = bedel(o);
+    o.gram = o.tane * o.adet; if (tablali(kod, o.ad)) { o.saat = tablaSaat(o.adet); o.tabla = Math.ceil(o.adet / TABLA); } else o.saat = basSaat(o.gram, o.zor); o.ucret = bedel(o);
     // Listede beklerken son = müşterinin vazgeçeceği an. Teslim süresi iş başlatılınca işler (basla).
     o.teslim = teslimSuresi(S, o); o.son = S.t + (acele ? arasi(18, 28) : arasi(40, 64)) * zorlukAyar(S).sure;
     return o;
@@ -304,6 +308,6 @@
     if (S.kasa < BORC + 700 && S.yaz.every(y => !y.is || y.is.bozuk) && Object.values(S.fil).every(g => g < 300)) { const y = S.yaz.find(y => y.is); S.fil[y ? y.is.fil : 'esun'] += 1000; ol.push({ tip: 'yardim' }); }
     return ol;
   }
-  const api = { ZORLUK, maasi, hangiIsci, isci, GRAM_TL, ACELE, MALZEME, KWH, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
+  const api = { TABLA, tablaSaat, siparis, ZORLUK, maasi, hangiIsci, isci, GRAM_TL, ACELE, MALZEME, KWH, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);

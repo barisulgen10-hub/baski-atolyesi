@@ -9,7 +9,7 @@
   const zorluk = o => o.zor >= 16 ? 'zor' : o.zor ? 'normal' : 'kolay';
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${o.ad}` : o.ad;
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '1.8', TARIH = '29 Aralık 2026, 15:53';   // surumle.sh yazar
+  const SURUM = '1.9', TARIH = '29 Aralık 2026, 15:55';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -154,7 +154,7 @@
       if (k.ac) {
         h += `<div class="dokum"><p class="soz">“${esc(o.soz)}”</p>`;
         const u = M.uygunFil(o).filter(f => f === k.f || S.fil[f] > 0); h += `<div class="secim kay">${u.map(f => `<button type="button" data-is="k" data-a="f" data-v="${f}" aria-pressed="${f === k.f}">${M.FILAMENT[f].ad}<small>${kg(S.fil[f])} var</small></button>`).join('')}<button type="button" data-is="filgit" data-v="${o.tur}">Başka filament<small>${M.uygunFil(o).length} çeşit ${o.tur}</small></button></div><p>${esc(F.ad)}: ${etki(F)}</p>`;
-        h += `<div class="ikili">${satirlar([z.zor && [zorluk(o) === 'zor' ? 'Zor model' : 'Normal model', '−' + z.zor], ['Yazıcı', '−' + z.yazici], z.hiz && ['Hız', '−' + z.hiz], z.asinma && ['Aşınma', '−' + z.asinma], z.bonus && ['Filament', (z.bonus > 0 ? '+' : '−') + Math.abs(z.bonus)], z.zorluk && [M.ZORLUK[S.zorluk].ad + ' oyun', (z.zorluk > 0 ? '+' : '−') + Math.abs(z.zorluk)]])}${satirlar([['Baskı', sure(c.sure)], c.bekle > 0 && ['Sıra bekler', sure(c.bekle)], ['Teslim süresi', sure(o.teslim)]])}</div>`;
+        h += `<div class="ikili">${satirlar([z.zor && [zorluk(o) === 'zor' ? 'Zor model' : 'Normal model', '−' + z.zor], ['Yazıcı', '−' + z.yazici], z.hiz && ['Hız', '−' + z.hiz], z.asinma && ['Aşınma', '−' + z.asinma], z.bonus && ['Filament', (z.bonus > 0 ? '+' : '−') + Math.abs(z.bonus)], z.zorluk && [M.ZORLUK[S.zorluk].ad + ' oyun', (z.zorluk > 0 ? '+' : '−') + Math.abs(z.zorluk)]])}${satirlar([['Baskı', sure(c.sure)], o.tabla && ['Tabla', o.tabla > 1 ? o.tabla + ' tabla' : o.adet + ' / ' + M.TABLA], c.bekle > 0 && ['Sıra bekler', sure(c.bekle)], ['Teslim süresi', sure(o.teslim)]])}</div>`;
         const ham = o.gram * M.GRAM_TL, mal = Math.round(ham * M.MALZEME[o.tur]), acl = o.ucret - ham - mal, yari = c.gec ? o.ucret + c.bahsis - c.gelir : 0;
         h += satirlar([[`${o.tane} g × ${o.adet} adet`, sayi(o.gram) + ' g'], [`${sayi(o.gram)} g × ${M.GRAM_TL} TL`, tl(ham)], acl > 0 && ['Acele farkı', '+' + tl(acl)], mal > 0 && [`${o.tur} malzeme farkı`, '+' + tl(mal)], c.bahsis && ['Kalite farkı', '+' + tl(c.bahsis)], yari > 0 && ['Geç teslim kesintisi', '−' + tl(yari)], ['Kazanç', tl(c.gelir), 1], [`Filament (${sayi(o.gram)} g × ${kurus(F.fiyat / 1000)})`, '−' + tl(c.filTL)], ['Elektrik (faturaya yazılır)', '−' + tl(c.elek)], ['Kâr', tl(c.kar), 1]]);
         h += '</div>';
