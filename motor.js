@@ -192,7 +192,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   const ILK_YAZICI = MODELLER.findIndex(m => m.ad === 'A1 Combo');
   function yeni(zorluk = 'orta') {
     const S = { v: 1, zorluk, t: 9, kasa: ZORLUK[zorluk].kasa, puan: 3, alan: 0, a1: true, yaz: [yazici(ILK_YAZICI)], sip: [], fil: { esun: 1000 }, sonFil: {},
-      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, isci: 1, calisan: ['Elif'], kisi: [{ rol: 'Kız arkadaşın', kadin: true, sac: '#3B2A22' }], aday: null, ben: null, duvar: 0, zemin: 0, esya: {}, magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
+      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, isci: 1, calisan: ['Elif'], kisi: [{ rol: 'Kız arkadaşın', kadin: true, sac: '#3B2A22' }], aday: null, ben: null, duvar: 0, desen: 0, zemin: 0, doseme: 0, pencere: 1, perde: 0, esya: {}, magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
     S.sip.push(siparis(S, 'anahtarlik'), siparis(S, 'cakmak'), siparis(S, 'katlac'));
     return tamamla(S);
   }
@@ -200,7 +200,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   function tamamla(S) { S.fil = S.fil || {}; for (const f in FILAMENT) S.fil[f] = S.fil[f] || 0; S.sonFil = S.sonFil || {};
     if (!S.top) { S.hafta = bosDefter(); S.ay = bosDefter(); S.top = bosDefter(); S.oncekiNet = null; S.rapor = null; S.cagri = null; S.sip = S.sip.filter(o => o.tane); }
     if (!S.isci) { S.isci = S.zorluk === 'kolay' || S.alan >= 2 ? 2 : 1; S.calisan = S.calisan.slice(0, S.isci); S.kisi = [{ rol: 'Stajyer', kadin: false, sac: '#16243A' }, { rol: 'Stajyer', kadin: true, sac: '#5B3A22' }].slice(0, S.isci); S.aday = null; }   // eski kayıttaki stajyerler kalır
-    S.duvar = S.duvar || 0; S.zemin = S.zemin || 0; S.esya = S.esya || {};
+    for (const a of ['duvar', 'desen', 'zemin', 'doseme', 'perde']) S[a] = S[a] || 0; if (S.pencere == null) S.pencere = 1; S.esya = S.esya || {};
     S.maas = S.maas || 0; for (const d of [S.hafta, S.ay, S.top]) d.maas = d.maas || 0;
     if (!ZORLUK[S.zorluk]) S.zorluk = 'orta';
     if (S.sorunT == null) S.sorunT = S.bozT = -99;
