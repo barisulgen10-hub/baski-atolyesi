@@ -12,3 +12,5 @@ Telefonda dikey oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html
 - `test/`: denemeler (`node test/ekran.js <klasör>`, `node test/bulut.js`, `node test/denge.js`, `node test/muzik.js`)
 
 Kayıt, oynanan telefonun tarayıcısında durur.
+
+`gamba.js`: Gamba Game Studios açılış ekranı. Oyundan bağımsızdır, başka oyuna aynen kopyalanır; nasıl kullanılacağı dosyanın başında yazar.

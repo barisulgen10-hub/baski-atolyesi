@@ -81,6 +81,10 @@
     return kadin ? { tip: al(['uzun', 'kuyruk', 'kut', 'uzun', 'kivircik', 'topuz']), ten: al([TEN[0], TEN[1], TEN[1], TEN[2]]), goz: al(GOZ)[1], sakal: 0, boy: al([0, 1, 1]) } : { tip: al(['kisa', 'dik', 'kisa', 'kivircik']), ten: al([TEN[0], TEN[1], TEN[2], TEN[2]]), goz: al(GOZ)[1], sakal: al([0, 1, 0, 3, 2]), boy: al([1, 1, 2]) };
   }
   const gorunus = b => ({ kadin: !!b.kadin, tip: MODEL[b.model][1], sac: SACREN[b.sac], gom: GIY[b.giy][1], on: GIY[b.giy][2] || null, tur: TUR[b.giy], aks: b.aks, ten: TEN[b.ten], goz: GOZ[b.goz][1], sakal: b.kadin ? 0 : b.sakal, boy: b.boy, yapi: b.yapi, yuzb: b.yuzb, iz: b.iz, gozb: b.gozb, kas: b.kas, burun: b.burun, agiz: b.agiz, ruj: b.kadin && b.ruj ? RUJ[b.ruj][1] : null });
-  const api = { KADIN, ERKEK, SAC, ACILIS, DESTEK, HEDEF, ADAY, MODEL, AKS, SACREN, GIY, GIYACIK, SURPRIZ, DUVAR, ZEMIN, DESEN, DOSEME, PENCERE, PERDE, ODA, KOLTUK, KMODEL, MASA, SUSU, HALI, ISIK, TARZ, YUZ, IZ, GOZB, KAS, BURUN, AGIZ, RUJ, ESYA, TEN, GOZ, SAKAL, BOY, YAPI, kisilik, BEN, gorunus };
+  /* Süs fiyatları (TL), listelerle aynı sırada. İlk seçenekler dükkanla birlikte gelir, ücretsizdir. */
+  const kat = (n, a, m = n, b = a) => Array.from({ length: n }, (_, i) => !i ? 0 : i < m ? a : b);
+  const FIYAT = { duvar: kat(16, 40, 10, 60), desen: [0, 50, 90, 120, 60, 80, 50, 70], zemin: kat(16, 60, 8, 80), doseme: [0, 90, 40, 150, 120, 70], pencere: [0, 0, 150, 120, 180, 140], perde: kat(8, 40, 6, 50), kapi: kat(12, 50), koltuk: kat(12, 60), kmodel: [0, 180, 90, 120], masa: kat(8, 50), susu: [0, 60, 90, 110, 50], isik: kat(5, 40), hali: [0, 120, 100, 110, 110, 160, 150, 180], halir: kat(12, 30) };
+  const TAKIM = .2;   // hazır tarzı bütün alınca indirim
+  const api = { FIYAT, TAKIM, KADIN, ERKEK, SAC, ACILIS, DESTEK, HEDEF, ADAY, MODEL, AKS, SACREN, GIY, GIYACIK, SURPRIZ, DUVAR, ZEMIN, DESEN, DOSEME, PENCERE, PERDE, ODA, KOLTUK, KMODEL, MASA, SUSU, HALI, ISIK, TARZ, YUZ, IZ, GOZB, KAS, BURUN, AGIZ, RUJ, ESYA, TEN, GOZ, SAKAL, BOY, YAPI, kisilik, BEN, gorunus };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Kadro = api;
 })(typeof window !== 'undefined' ? window : globalThis);
