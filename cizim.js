@@ -35,8 +35,10 @@
     if (sinir) { const [p, q, r, s] = sinir; g.yol([[p, q, z], [r, q, z], [r, s, z], [p, s, z]]); c.closePath(); c.clip(); }
     g.yol([[x, y, z], [X, y, z], [X + dx, y + dy, z], [X + dx, Y + dy, z], [x + dx, Y + dy, z], [x, Y, z]]); c.closePath(); c.fillStyle = GOLGE; c.fill(); c.restore();
   }
-  function binaGolge(g, x, y, w, d) {   // odanın altındaki yumuşak gölge
-    for (const t of [1, .8, .6, .4, .2]) { const s = .25 + t * .55, e = t * .18; g.yol([[x + s - e, y + s - e, -.2], [x + w + s, y + s - e, -.2], [x + w + s, y + d + s, -.2], [x + s - e, y + d + s, -.2]]); g.c.closePath(); g.c.fillStyle = 'rgba(22,36,58,.07)'; g.c.fill(); }
+  /* Atölyenin zemini kaldırımdan sadece bir eşik kadar yüksektir; şehir de bu kadar aşağıdan çizilir */
+  const ESIK = .07;
+  function binaGolge(g, x, y, w, d) {   // eşiğin dibindeki ince gölge: oda yere oturur
+    for (const t of [.3, .2, .1]) { g.yol([[x, y, -ESIK], [x + w + t, y, -ESIK], [x + w + t, y + d + t, -ESIK], [x, y + d + t, -ESIK]]); g.c.closePath(); g.c.fillStyle = 'rgba(22,36,58,.09)'; g.c.fill(); }
   }
   function duvarGolge(g, x, y, w, d, sol) {   // duvar diplerindeki koyuluk
     for (const t of [.22, .45, .7]) { g.poly([[x, y], [x + w, y], [x + w, y + t], [x, y + t]], 'rgba(22,36,58,.05)'); if (sol) g.poly([[x, y], [x + t * 1.6, y], [x + t * 1.6, y + d], [x, y + d]], 'rgba(22,36,58,.05)'); }
@@ -133,9 +135,11 @@
     const n = Math.round(d / .55); g.poly([[x, y], [x + w, y], [x + w, y + d], [x, y + d]], f1);
     if (karo) { const p = Math.round(w / .78), q = Math.round(d / .78), a = w / p, b = d / q; for (let i = 0; i < p; i++) for (let j = i % 2; j < q; j += 2) g.poly([[x + i * a, y + j * b], [x + i * a + a, y + j * b], [x + i * a + a, y + j * b + b], [x + i * a, y + j * b + b]], f2); }
     else for (let i = 1; i < n; i++) g.cizgi([[x, y + d * i / n], [x + w, y + d * i / n]], f2, .8);
-    g.poly([[x, y + d, -.2], [x + w, y + d, -.2], [x + w, y + d, 0], [x, y + d, 0]], '#8593A5'); g.poly([[x + w, y, -.2], [x + w, y + d, -.2], [x + w, y + d, 0], [x + w, y, 0]], '#6E7E92');
+    g.poly([[x, y + d, -ESIK], [x + w, y + d, -ESIK], [x + w, y + d, 0], [x, y + d, 0]], '#8593A5'); g.poly([[x + w, y, -ESIK], [x + w, y + d, -ESIK], [x + w, y + d, 0], [x + w, y, 0]], '#6E7E92');
   }
-  function arsa(g, x, y, w, d) { const q = [[x, y], [x + w, y], [x + w, y + d], [x, y + d]]; g.poly(q, 'rgba(47,111,181,.10)'); g.cizgi([...q, q[0]], '#2F6FB5', 2, [7, 6]); }
+  function arsa(g, x, y, w, d, sol) {   // odaya bitişik kenar çizilmez
+    const q = [[x, y, -ESIK], [x + w, y, -ESIK], [x + w, y + d, -ESIK], [x, y + d, -ESIK]]; g.poly(q, 'rgba(47,111,181,.10)'); g.cizgi(sol ? q : [...q.slice(1), q[0]], '#2F6FB5', 2, [7, 6]);
+  }
 
   // Yazıcı yerleri: sıra numarasına göre oda köşesi
   const YER = []; for (const [x, y] of [[0, 0], [W1 - .1, 0], [W1 - .1, 7]]) for (const yy of [.25, 5.05]) for (const xx of [.75, 3.1]) YER.push([x + xx, y + yy]);
@@ -301,7 +305,7 @@
       const L = this.sehirKat, s = M.saat(S), b = S.alan >= 2, { ox, oy, k } = this.g, imza = [S.alan, ox, oy, k, this.w, this.h, this.d].join(); L.dt += window.Efekt?.az ? 0 : dt * (S.hiz > 1 ? 1.5 : 1);
       if (imza !== L.imza || su - L.su > (this.ort > 40 ? 120 : 48)) {
         L.imza = imza; L.su = su; L.x.setTransform(1, 0, 0, 1, 0, 0); L.x.clearRect(0, 0, L.c.width, L.c.height); L.x.setTransform(this.sd, 0, 0, this.sd, 0, 0);
-        this.sehir.ciz(new Iso(L.x, ox, oy, k), this.w, this.h, this.sd, { ex: b ? W1 + W2 : W1, ey: b ? D2 * 2 : D2, avlu: b ? D2 : 0, ka: karanlik(s), dt: Math.min(.25, L.dt), saat: s, zemin: zemin(s) }); L.dt = 0;
+        this.sehir.ciz(new Iso(L.x, ox, oy + ESIK * k, k), this.w, this.h, this.sd, { ex: b ? W1 + W2 : W1, ey: b ? D2 * 2 : D2, avlu: b ? D2 : 0, ka: karanlik(s), dt: Math.min(.25, L.dt), saat: s, zemin: zemin(s) }); L.dt = 0;
       }
       this.c.drawImage(L.c, 0, 0, this.tuval.width, this.tuval.height);
     }
@@ -374,13 +378,13 @@
     kapiCiz(S, arka) {
       const g = this.g, [w, y] = this.kapiYeri(S), a = y - .48, b = y + .48, z = 2.2, q = this.kapi * 1.45, X = w - Math.sin(q) * .9, Y = a + Math.cos(q) * .9;
       const kanat = () => { g.poly([[w, a + .04, .03], [X, Y, .03], [X, Y, z - .08], [w, a + .04, z - .08]], 'rgba(47,111,181,.62)'); const n = (t, h) => [w + (X - w) * t, a + .04 + (Y - a - .04) * t, h]; g.poly([n(.2, 1.15), n(.8, 1.15), n(.8, 1.95), n(.2, 1.95)], 'rgba(213,232,250,.6)'); const [u, v] = g.p(...n(.86, .98)); this.c.fillStyle = '#F0A233'; this.c.beginPath(); this.c.arc(u, v, Math.max(1.4, g.k * .055), 0, 7); this.c.fill(); };
-      if (arka) { g.box(w, y - .62, -.16, 1, 2.3, .16, ['#C3CEDA', '#A7B4C3', '#96A5B6']); g.poly([[w + .12, a + .06, .01], [w + .52, a + .06, .01], [w + .52, b - .06, .01], [w + .12, b - .06, .01]], '#3D5878'); if (this.kapi > .4) kanat(); return; }
+      if (arka) { g.box(w, y - .62, -ESIK, 1, 2.3, ESIK, ['#C3CEDA', '#A7B4C3', '#96A5B6']); g.poly([[w + .12, a + .06, .01], [w + .52, a + .06, .01], [w + .52, b - .06, .01], [w + .12, b - .06, .01]], '#3D5878'); if (this.kapi > .4) kanat(); return; }
       if (this.kapi <= .4) kanat(); const R = ['#F6F8FA', '#DCE4EC', '#C3CEDA']; g.box(w - .05, a - .08, 0, .1, .1, z, R); g.box(w - .05, b, 0, .1, .1, z, R); g.box(w - .05, a - .08, z, .1, b - a + .18, .1, R);
     }
     /* Büyütülecek alanın ekrandaki köşeleri ve artının yeri */
     arsa(S, gor) {
       const a = S.alan, k = a === 0 ? [0, D1, W1, D2, 3.9, 5.6] : a === 1 ? [W1, 0, W1 + W2, D2, W1 + 2.2, 6] : a === 2 && gor === 'tum' ? [W1, D2, W1 + W2, D2 * 2, 11, 10.5] : null; if (!k) return null;
-      const g = this.g, o = g.p(k[4], k[5]); return { p: [g.p(k[0], k[1]), g.p(k[2], k[1]), g.p(k[2], k[3]), g.p(k[0], k[3])], o: [Math.min(o[0], this.w - 24), Math.min(o[1], this.h - 20)] };
+      const g = this.g, o = g.p(k[4], k[5]); return { p: [g.p(k[0], k[1], -ESIK), g.p(k[2], k[1], -ESIK), g.p(k[2], k[3], -ESIK), g.p(k[0], k[3], -ESIK)], o: [Math.min(o[0], this.w - 24), Math.min(o[1], this.h - 20)] };
     }
     /* Aplikler: yan/u/z duvardaki yeri, yer: yere düşen ışığın ortası */
     lambalar(S) {
@@ -395,7 +399,7 @@
         const L = this.golgeKat, x = L.x, imza = an + S.yaz.length + '|' + Math.round(ka * 50) + '|' + Math.round(la * 25);
         if (imza !== L.imza) {
           L.imza = imza; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.w, this.h);
-          const yol = new Path2D(), kutu = (X, Y, w, d, h) => { [[X, Y + d, -.2], [X, Y + d, h], [X, Y, h], [X + w, Y, h], [X + w, Y, -.2], [X + w, Y + d, -.2]].forEach((q, i) => { const [u, v] = g.p(...q); i ? yol.lineTo(u, v) : yol.moveTo(u, v); }); yol.closePath(); };
+          const yol = new Path2D(), kutu = (X, Y, w, d, h) => { [[X, Y + d, -ESIK], [X, Y + d, h], [X, Y, h], [X + w, Y, h], [X + w, Y, -ESIK], [X + w, Y + d, -ESIK]].forEach((q, i) => { const [u, v] = g.p(...q); i ? yol.lineTo(u, v) : yol.moveTo(u, v); }); yol.closePath(); };
           kutu(0, 0, S.alan >= 2 ? W1 + W2 : W1, S.alan ? D2 : D1, H); if (S.alan >= 3) { kutu(W1, D2, W2, D2, 0); S.yaz.forEach((y, i) => i > 7 && kutu(YER[i][0], YER[i][1], 1.6, 1.6, 2.4)); }
           x.save(); x.clip(yol); x.fillStyle = gr(ka * (.42 + .22 * la)); x.fillRect(0, 0, this.w, this.h);
           if (la > 0) { const G = new Iso(x, g.ox, g.oy, k), renk = (op, a) => op === 'sil' ? `rgba(0,0,0,${a * la})` : `rgba(255,186,86,${a * la})`;
@@ -417,7 +421,7 @@
     katman(g, S, n) {
       const a = S.alan, x2 = W1 - .1, [, dA, dS] = K.DUVAR[S.duvar] || K.DUVAR[0], zm = K.ZEMIN[S.zemin] || K.ZEMIN[0], bolme = [dS, dS, dA], E = S.esya;
       if (n === 0) {
-        if (a === 0) arsa(g, 0, D1, W1, D2 - D1); if (a === 1) arsa(g, W1, 0, W2, D2); binaGolge(g, 0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1); oda(g, 0, 0, W1, a ? D2 : D1, zm, S.doseme); if (a >= 2) oda(g, W1, 0, W2, D2, zm, S.doseme); if (E.hali) hali(g, 2.1, a ? 2.65 : 2.4);
+        if (a === 0) arsa(g, 0, D1, W1, D2 - D1); if (a === 1) arsa(g, W1, 0, W2, D2, true); binaGolge(g, 0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1); oda(g, 0, 0, W1, a ? D2 : D1, zm, S.doseme); if (a >= 2) oda(g, W1, 0, W2, D2, zm, S.doseme); if (E.hali) hali(g, 2.1, a ? 2.65 : 2.4);
         const w = a >= 2 ? W1 + W2 : W1, d = a ? D2 : D1; duvar(g, false, w, dA, S.desen); duvar(g, true, d, dS, S.desen); if (E.tablo) tablo(g); for (const l of this.lambalar(S)) if (!l.ayak) aplik(g, l);
         const prd = S.perde ? K.PERDE[S.perde][1] : null; pencere(g, true, 1.75, S.pencere, prd); if (a) pencere(g, true, 5.6, S.pencere, prd); if (a >= 2) pencere(g, false, 13.6, S.pencere, prd, .9);
         const s = [0, 0, w, d]; duvarGolge(g, 0, 0, w, d, true); golge(g, .4, .2, 4.95, 1.75, .87, 0, s); golge(g, 5.75, .1, 1.75, .65, .95, 0, s); golge(g, .15, 2.75, .75, .75, .8, 0, s);

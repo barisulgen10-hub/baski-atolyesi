@@ -5,6 +5,8 @@
   const YOL = 3.2, UZAK = 34, KOYU = .84;   // yolun eni, yolların uzunluğu, gece karanlığı
   const RENK = [['#F6F8FA', '#DCE3EB', '#BCC7D3'], ['#6FA3DB', '#3F7DC0', '#2F639D'], ['#4A5E78', '#34465D', '#263548'], ['#C6D0DB', '#A8B5C4', '#8C9BAD'], ['#F6BE62', '#EBA23A', '#C9811F'], ['#D98A72', '#C06B52', '#9F523C']];
   const BINA = [['#DCE4ED', '#C3CEDB', '#AAB8C8'], ['#D2DDEA', '#B5C5D8', '#9BAEC5'], ['#E6E2DA', '#D2CBBF', '#B9B0A2'], ['#C9D5E3', '#A9BACE', '#8FA3BB']], CATI = ['#C98F6B', '#A9745A', '#8E5F4A'];
+  const ARALIK = [24, 42];   // aynı şeritteki iki aracın arası: cadde sakin, ağırlık yayalarda
+  const YAYA = ['#2F6FB5', '#F0A233', '#4A5E78', '#8DB6E0', '#B4634C', '#4F8C74', '#7A3E63', '#E6EBF1'], SAC = ['#3B2A22', '#16243A', '#8C5A2B', '#B9BEC6', '#5B3A22'];
   const rast = (a, b) => a + Math.random() * (b - a);
   const tuval = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; };
   const daire = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
@@ -18,26 +20,42 @@
       for (const eks of ['x', 'y']) for (const on of [0, 1]) for (const yon of [1, -1]) {
         const a = eks === 'x' ? 1 : 0, orta = on ? I[a + 2] + YOL / 2 : I[a] - YOL / 2, b = 1 - a, bas = -UZAK, son = (b ? ey : ex) + UZAK, kes = [[O[b], I[b]], [I[b + 2], O[b + 2]]];
         const L = { eks, on, yon, c: orta + (eks === 'x' ? .78 : -.78) * yon, bas: yon > 0 ? bas : -son, son: yon > 0 ? son : -bas, dur: kes.map(([p, q]) => yon > 0 ? p - .55 : -q - .55).sort((p, q) => p - q), v: [] };
-        for (let s = L.son - rast(0, 6); s > L.bas; s -= rast(5, 12)) L.v.push(this.araba(s)); this.serit.push(L);
+        for (let s = L.son - rast(0, 6); s > L.bas; s -= rast(...ARALIK)) { L.v.push(this.araba(s)); L.v[L.v.length - 1].gizli = Math.random() > .8; } this.serit.push(L);
       }
-      for (let i = 0; i < 9; i++) { const eks = i % 2 ? 'x' : 'y', a = eks === 'x' ? 1 : 0, dis = i % 3 === 0; this.yaya.push({ eks, c: dis ? O[a + 2] + .5 : I[a + 2] - .42, bas: dis ? I[1 - a] : I[1 - a] + 1, son: I[3 - a] - .5, s: rast(0, I[3 - a]), yon: Math.random() < .5 ? 1 : -1, v: rast(.55, .95), renk: ['#2F6FB5', '#F0A233', '#4A5E78', '#8DB6E0', '#B4634C'][i % 5], t: rast(0, 9) }); }
+// Yayalar iki kaldırımda blok çevresinde yürür: içteki atölyenin adasında, dıştaki yolun karşısında (köşelerde yaya geçidinden geçer)
+      const ic = [I[0] + .45, I[1] + .45, I[2] - .45, I[3] - .45], dis = [O[0] - .42, O[1] - .42, O[2] + .42, O[3] + .42];
+      for (const [r, gec, ara] of [[ic, false, 4.2], [dis, true, 3.8]]) {
+        const boy = 2 * (r[2] - r[0] + r[3] - r[1]), n = Math.round(boy / ara);
+        for (let i = 0; i < n; i++) { const s = (i + rast(.1, .7)) * boy / n, yon = Math.random() < .5 ? 1 : -1, v = rast(.42, .72), kisi = (ds, o, b) => this.yaya.push({ r, gec, boy, s: s + ds, yon, v, o, b, renk: YAYA[Math.floor(rast(0, YAYA.length))], sac: SAC[Math.floor(rast(0, SAC.length))], t: rast(0, 9), sira: Math.random() }); kisi(0, rast(-.12, .12), rast(.94, 1.06)); if (Math.random() < .28) { const e = this.yaya[this.yaya.length - 1]; e.o = -.17; kisi(.12, .2, Math.random() < .45 ? .68 : 1); this.yaya[this.yaya.length - 1].sira = e.sira; } }   // bazıları çift ya da çocuğuyla
+      }
     }
-    araba(s) { const r = Math.random(), tur = r < .08 ? 'otobus' : r < .22 ? 'kamyonet' : r < .36 ? 'taksi' : 'araba'; return { s, v: 2, tur, boy: { otobus: 4.6, kamyonet: 2.9 }[tur] || 2.35, hiz: rast(2.6, 3.8), renk: tur === 'taksi' ? RENK[4] : tur === 'otobus' ? RENK[1] : RENK[Math.random() < .2 ? 5 : Math.floor(rast(0, 4))], gizli: false }; }
+    araba(s) { const r = Math.random(), tur = r < .03 ? 'otobus' : r < .13 ? 'kamyonet' : r < .28 ? 'taksi' : 'araba'; return { s, v: 1.2, tur, boy: { otobus: 4.6, kamyonet: 2.9 }[tur] || 2.35, hiz: rast(1.3, 1.9), renk: tur === 'taksi' ? RENK[4] : tur === 'otobus' ? RENK[1] : RENK[Math.random() < .2 ? 5 : Math.floor(rast(0, 4))], gizli: false }; }
 
     /* Işıklar sırayla yanar: önce bir yön, sonra öteki. Arabalar kırmızıda ve öndekine gelince durur. */
-    yesil(eks) { const f = this.t % 16; return eks === 'x' ? f < 6.6 : f >= 8 && f < 14.6; }
+    yesil(eks) { const f = this.t % 22; return eks === 'x' ? f < 6 : f >= 11 && f < 17; }
+    /* Yayanın çevredeki yeri: s kadar yürüyünce hangi noktada. o: kaldırımda yana kayma */
+    yeri(y, s = y.s) { const [a, b, c, d] = y.r, w = c - a, h = d - b; s = (s + y.boy) % y.boy; return s < w ? [a + s, b + y.o, 'x'] : s < w + h ? [c + y.o, b + s - w, 'y'] : s < 2 * w + h ? [c - (s - w - h), d + y.o, 'x'] : [a + y.o, d - (s - 2 * w - h), 'y']; }
+    /* Yaya geçidinde mi: kestiği yolda arabaların gittiği yön */
+    yolda(y, s) { const [u, v, e] = this.yeri(y, s), { I, O } = this, p = e === 'x' ? u : v, n = e === 'x' ? 0 : 1; return (p > O[n] && p < I[n]) || (p > I[n + 2] && p < O[n + 2]) ? (e === 'x' ? 'y' : 'x') : ''; }
+    /* Araçlara kırmızı yandı ve karşıya varacak kadar süre var mı */
+    gecilir(eks) { const f = this.t % 22; return eks === 'x' ? f > 10.5 && f < 14.5 : f > 21.5 || f < 3.5; }
     ilerle(dt, saat) {
-      this.t += dt; const yogun = saat < 6 ? .25 : saat < 8 || saat >= 22 ? .5 : saat < 10 || (saat >= 17 && saat < 20) ? 1 : .8;
+      this.t += dt; const yogun = saat < 6 ? .3 : saat < 8 || saat >= 22 ? .55 : saat < 10 || (saat >= 17 && saat < 20) ? 1 : .8;
       for (const L of this.serit) {
         const kirmizi = !this.yesil(L.eks); let onde = null;
         for (const a of L.v) {
           let sinir = onde ? onde.s - onde.boy / 2 - .75 : 1e9; const bur = a.s + a.boy / 2;
           if (kirmizi) for (const d of L.dur) if (bur <= d + .1 && d < sinir) { sinir = d; break; }
-          const hedef = Math.min(a.hiz, Math.sqrt(Math.max(0, 5 * (sinir - bur)))); a.v += Math.max(-9 * dt, Math.min(2.4 * dt, hedef - a.v)); a.s += Math.min(Math.max(0, a.v) * dt, Math.max(0, sinir - bur)); onde = a;
+          const hedef = Math.min(a.hiz, Math.sqrt(Math.max(0, 5 * (sinir - bur)))); a.v += Math.max(-9 * dt, Math.min(1.4 * dt, hedef - a.v)); a.s += Math.min(Math.max(0, a.v) * dt, Math.max(0, sinir - bur)); onde = a;
         }
-        while (L.v.length && L.v[0].s > L.son) { L.v.shift(); const n = this.araba(0), e = L.v[L.v.length - 1]; n.s = Math.min(L.bas, (e ? e.s : 0) - rast(5, 10)); n.gizli = Math.random() > yogun; L.v.push(n); }
+        while (L.v.length && L.v[0].s > L.son) { L.v.shift(); const n = this.araba(0), e = L.v[L.v.length - 1]; n.s = Math.min(L.bas, (e ? e.s : 0) - rast(...ARALIK)); n.gizli = Math.random() > yogun; L.v.push(n); }
       }
-      for (const y of this.yaya) { y.t += dt; y.s += y.v * y.yon * dt; if (y.s > y.son) y.yon = -1; else if (y.s < y.bas) y.yon = 1; }
+      this.kalabalik = saat < 6 ? .22 : saat < 8 || saat >= 22 ? .5 : 1;
+      for (const y of this.yaya) {
+        const s = (y.s + y.v * y.yon * dt + y.boy) % y.boy; y.bekler = false;
+        if (y.gec) { const a = this.yolda(y, y.s), b = this.yolda(y, s); if (b && !a && !this.gecilir(b)) { y.bekler = true; continue; } }
+        y.t += dt; y.s = s;
+      }
     }
 
     /* ---- Duran şeyler ---- */
@@ -49,7 +67,7 @@
       // Yollar, kaldırımlar, şerit çizgileri, yaya geçitleri
       const kal = '#E9EEF3', yol = '#C3CDD8', cz = '#EDF1F5';
       for (const [a, b] of [[O[0], I[0]], [I[2], O[2]]]) q(a - .9, S0, b + .9, SY, kal); for (const [a, b] of [[O[1], I[1]], [I[3], O[3]]]) q(S0, a - .9, SX, b + .9, kal);
-      q(I[0], I[1], I[2], I[3], '#E4EAF1');
+      q(I[0], I[1], I[2], I[3], '#DFE6EE'); for (let x = I[0] + 1.1; x < I[2] - .1; x += 1.1) z.cizgi([[x, I[1]], [x, I[3]]], '#D2DBE5', .8); for (let y = I[1] + 1.1; y < I[3] - .1; y += 1.1) z.cizgi([[I[0], y], [I[2], y]], '#D2DBE5', .8);   // taş döşeli meydan: atölyenin bastığı yer belli olsun
       for (const [a, b] of [[O[0], I[0]], [I[2], O[2]]]) q(a, S0, b, SY, yol); for (const [a, b] of [[O[1], I[1]], [I[3], O[3]]]) q(S0, a, SX, b, yol);
       const kesX = [[O[0], I[0]], [I[2], O[2]]], kesY = [[O[1], I[1]], [I[3], O[3]]], icte = (v, K) => K.some(([a, b]) => v > a - 1.5 && v < b + 1);
       for (const [a, b] of kesX) for (let y = S0; y < SY; y += 1.7) if (!icte(y, kesY)) q((a + b) / 2 - .05, y, (a + b) / 2 + .05, y + .8, cz); for (const [a, b] of kesY) for (let x = S0; x < SX; x += 1.7) if (!icte(x, kesX)) q(x, (a + b) / 2 - .05, x + .8, (a + b) / 2 + .05, cz);
@@ -96,7 +114,7 @@
       else { ic(.2, .8, .58, .34, cam); ic(.25, .75, .92, .05, r); if (a.tur === 'taksi') ic(.43, .57, .97, .14, RENK[0]); }
       for (const m of [.2, .8]) { const P = []; for (let i = 0; i < 10; i++) { const u = Math.cos(i / 5 * Math.PI) * .2, v = .2 + Math.sin(i / 5 * Math.PI) * .2; P.push(X ? [x0 + b * m + u, y0 + by + .01, v] : [x0 + bx + .01, y0 + b * m + u, v]); } g.poly(P, '#2C3A4D'); }
     }
-    yayaCiz(g, y) { const X = y.eks === 'x', [u, v] = g.p(X ? y.s : y.c, X ? y.c : y.s), k = g.k * .8, c = g.c, a = Math.sin(y.t * 9) * .16; c.fillStyle = 'rgba(22,36,58,.14)'; c.beginPath(); c.ellipse(u + k * .1, v, k * .3, k * .13, 0, 0, 7); c.fill(); c.lineCap = 'round'; c.strokeStyle = '#34465D'; c.lineWidth = k * .16; c.beginPath(); c.moveTo(u, v - k * .65); c.lineTo(u + a * k, v); c.moveTo(u, v - k * .65); c.lineTo(u - a * k, v); c.stroke(); c.strokeStyle = y.renk; c.lineWidth = k * .4; c.beginPath(); c.moveTo(u, v - k * .8); c.lineTo(u, v - k * 1.15); c.stroke(); daire(c, u, v - k * 1.55, k * .2, '#E3B08E'); c.fillStyle = '#3B2A22'; c.beginPath(); c.arc(u, v - k * 1.6, k * .2, Math.PI, 0); c.fill(); }
+    yayaCiz(g, o) { const y = o.yaya, [u, v] = g.p(o.x, o.y), k = g.k * .8 * y.b, c = g.c, a = y.bekler ? .05 : Math.sin(y.t * 6.5) * .15; c.fillStyle = 'rgba(22,36,58,.14)'; c.beginPath(); c.ellipse(u + k * .1, v, k * .3, k * .13, 0, 0, 7); c.fill(); c.lineCap = 'round'; c.strokeStyle = '#34465D'; c.lineWidth = k * .16; c.beginPath(); c.moveTo(u, v - k * .65); c.lineTo(u + a * k, v); c.moveTo(u, v - k * .65); c.lineTo(u - a * k, v); c.stroke(); c.strokeStyle = y.renk; c.lineWidth = k * .4; c.beginPath(); c.moveTo(u, v - k * .8); c.lineTo(u, v - k * 1.15); c.stroke(); daire(c, u, v - k * 1.55, k * .2, '#E3B08E'); c.fillStyle = y.sac; c.beginPath(); c.arc(u, v - k * 1.6, k * .2, Math.PI, 0); c.fill(); }
 
     /* Atölyeden önce çağrılır; atölye bunun üstüne çizilir. ka: 0 gündüz, 1 gece */
     ciz(g, w, h, d, { ex, ey, avlu, ka, dt, saat, zemin }) {
@@ -107,8 +125,8 @@
         if (a.gizli) continue; const s = a.s * L.yon, x = L.eks === 'x' ? s : L.c, y = L.eks === 'x' ? L.c : s, [u, v] = g.p(x, y), p = g.k * a.boy; if (u < -p || u > w + p || v < -p || v > h + p) continue;
         a.yon = L.yon; ((L.eks === 'y' && y < O[1]) || (L.eks === 'x' && !L.on && x < O[0]) ? uzak : yakin).push({ e: L.eks, x, y, a, z: x + y });
       }
-      uzak.sort((p, q) => p.z - q.z); for (const y of this.yaya) yakin.push({ yaya: y, z: y.s + y.c }); yakin.sort((p, q) => p.z - q.z);
-      kat('zemin'); for (const o of uzak) this.arac(g, o.e, o.x, o.y, o.a, d); kat('bina'); for (const o of yakin) o.yaya ? this.yayaCiz(g, o.yaya) : this.arac(g, o.e, o.x, o.y, o.a, d); kat('on');
+      uzak.sort((p, q) => p.z - q.z); for (const y of this.yaya) { if (y.sira > (this.kalabalik ?? 1)) continue; const [x, Y2] = this.yeri(y); yakin.push({ yaya: y, x, y: Y2, z: x + Y2 }); } yakin.sort((p, q) => p.z - q.z);
+      kat('zemin'); for (const o of uzak) this.arac(g, o.e, o.x, o.y, o.a, d); kat('bina'); for (const o of yakin) o.yaya ? this.yayaCiz(g, o) : this.arac(g, o.e, o.x, o.y, o.a, d); kat('on');
       for (const [x, y, eks] of [[O[2] + .35, O[3] + .35, 'x'], [this.I[2] - .35, O[3] + .35, 'y'], [O[0] - .35, O[3] + .35, 'y'], [O[2] + .35, O[1] - .35, 'x']]) { const [u, v] = g.p(x, y, 1.9); g.cizgi([[x, y, 0], [x, y, 1.9]], '#5B6C82', Math.max(1, g.k * .07)); g.c.fillStyle = '#2C3A4D'; const r = Math.max(2, g.k * .15); c.fillRect(u - r * 1.3, v - r * 2.6, r * 2.6, r * 5.2); const f = this.yesil(eks); daire(c, u, v + (f ? 1 : -1) * r * 1.2, r * .85, f ? '#5CC48C' : '#E2694C'); }
       if (ka < 1) { c.fillStyle = `rgba(221,228,236,${.16 * (1 - ka)})`; c.fillRect(0, 0, w, h); }   // hafif pus: atölye öne çıksın
       if (ka > 0) {
