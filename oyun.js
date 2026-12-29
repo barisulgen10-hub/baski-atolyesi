@@ -10,7 +10,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${o.ad}` : o.ad;
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '4.5', TARIH = '29 Aralık 2026, 18:00';   // surumle.sh yazar
+  const SURUM = '4.6', TARIH = '29 Aralık 2026, 18:05';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -198,7 +198,7 @@
     ['Filament', 'Filamenti işe göre seç', () => 'Kaliteli ve premium işte pahalı filament daha çok kazandırır. Standart işte boşa gider.', ['Filamentlere git', 'ipsek', 'filament']],
     ['Zor iş', 'Zor işi yavaş bas', () => 'Figür, oto parçası ve kask yavaşta sağlam çıkar, %15 fazla kazandırır. Açıkken hız hazır seçili gelir.', 'yavas'],
     ['Acele', 'Acele işi kaçırma', () => '%50 fazla öder ama kısa bekler. Açıkken listenin en üstünde durur.', 'acele'],
-    ['Bakım', '100 saatte bir bakım yap', () => `Yoksa makine daha çok hata yapar. Açıkken ekibin kendisi yapar, ${tl(M.BAKIM)} kasadan düşer.`, 'bakim'],
+    ['Bakım', '200 saatte bir bakım yap', () => `Yoksa makine daha çok hata yapar. Açıkken ekibin kendisi yapar, ${tl(M.BAKIM)} kasadan düşer.`, 'bakim'],
     ['Maaş', 'Hafta sonuna para ayır', () => S ? `Ekip maaşı (${tl(M.maasi(S) * M.isci(S))}) ve elektrik hafta sonunda kesilir.` : 'Ekip maaşı ve elektrik hafta sonunda kesilir.', ['Ekibine bak', 'calisan']],
     ['Çalışan', 'Çalışan al, rahat et', () => `${M.EKIP.makine} makinenin sorununu çözer, sıradaki işi başlatır, baskı %${M.EKIP.hiz * 100} erken biter. 3-4 makinen olunca al.`, ['Çalışanlara git', 'calisan']],
     ['Kapalıyken', 'Oyunu kapatsan da kazanırsın', () => `Ekibin sen yokken en fazla ${M.KAPALI.enCok} saat küçük işler basar. Bu hep açık.`],
@@ -298,7 +298,7 @@
         else h += satirlar([['İlerleme', '%' + p], ['Kalan baskı', sure(is.kalan)], ['Teslime', sure(is.o.son - S.t)], ['Ücret', tl(is.o.ucret)]]);
       }
       if (y.sira.length) h += '<h3>Sırada</h3>' + y.sira.map((q, n) => `<div class="satir" style="background:var(--gri)"><h3>${esc(kimden(q.o) || q.o.ad)}</h3><button type="button" data-is="cikar" data-v="${k.i}" data-n="${n}" style="min-height:44px;font-weight:700;color:var(--mavi)">Sıradan çıkar</button></div>`).join('');
-      h += satirlar([['Bakımdan beri', Math.round(y.saat) + ' saat'], ['Hata payı', '%' + m.hata]]); if (y.saat > 100) h += '<p>100 saat geçti, bakım yapmazsan hata ihtimali artar.</p>';
+      h += satirlar([['Bakımdan beri', Math.round(y.saat) + ' saat'], ['Hata payı', '%' + m.hata]]); if (y.saat > M.BAKIM_SAAT) h += '<p>200 saat geçti, bakım yapmazsan hata ihtimali artar.</p>';
       return h + `<div class="yan"><button type="button" class="dugme ikinci" data-is="bakim" data-v="${k.i}" ${y.saat < 10 || S.kasa < M.BAKIM ? 'disabled' : ''}>Bakım, ${tl(M.BAKIM)}</button><button type="button" class="dugme ikinci" data-is="${k.sat ? 'sat' : 'satsor'}" data-v="${k.i}" ${is || y.sira.length || S.yaz.length < 2 ? 'disabled' : ''}>${k.sat ? 'Eminim, sat' : 'Sat, ' + tl(M.satisFiyati(y))}</button></div>`;
     },
     yazici(k) {
@@ -376,7 +376,7 @@
     { acik: '#sahne', ...ILKMAKINE, gir: saglam, y: () => 'Yazıcı basmaya başladı. <b>Yüzde burada dolar</b>, dolunca iş biter.' },
     { acik: '#sahne', hedef: '#b-hiz', dokun: 1, gir: saglam, y: () => (S.deneme ? '' : 'Yazıcı basıyor. ') + 'Zamanı buradan hızlandır, <b>3x’te daha hızlı büyürsün</b>. Dokun, 3x’e geç.', tus: 'İleri' },
     { acik: '#uyari', hedef: '#uyari button', dokun: 1, gir: () => { const y = basan(); if (y) y.is.sorun = 'dolasti'; }, y: () => 'Arada böyle ufak sorun çıkar. <b>Dokun</b>, ' + esc(S.calisan[0]) + ' halletsin.', bitti: () => !S.yaz.some(y => y.is?.sorun) },
-    { acik: '#sahne', ...ILKMAKINE, akar: 2, gir: () => { rehber.para = !basan(); }, y: () => `${S.deneme ? 'Düzeldi! ' : ''}Baskı bitsin, ${esc(S.calisan[0])} alıp kolilere götürecek. <b>Az bekle.</b>`, bitti: () => rehber.para },
+    { acik: '#sahne', ...ILKMAKINE, akar: 3, gir: () => { rehber.para = !basan(); }, y: () => `${S.deneme ? 'Düzeldi! ' : ''}Baskı bitsin, ${esc(S.calisan[0])} alıp kolilere götürecek. <b>Az bekle.</b>`, bitti: () => rehber.para },
     { acik: '#ust', hedef: '#kasa', y: () => 'İş bitti, <b>para kasana girdi</b>. ' + (S.deneme ? 'Geç teslim edersen yarısını alırsın.' : 'Hepsi bu! Gerisini yeri gelince söylerim.'), tus: () => S.deneme ? 'İleri' : 'Oyna' },
     { acik: '#ust', hedef: '#puan', y: () => 'Zamanında teslim puanını yükseltir, geç kalırsan paranın yarısı gider. <b>Puan arttıkça daha iyi işler gelir.</b>' },
     { acik: '#liste', hedef: '#sekmeler [data-v=siparis]', sek: 'siparis', y: () => `Makinen boş durmasın. Basarken de iş verebilirsin, <b>${M.SIRA} sipariş sırada bekler</b>.` },
@@ -478,7 +478,7 @@
   $('b-menu').onclick = () => { kaydet(); kartAc({ t: 'menu' }); }; $('b-dur').onclick = () => { durdu = !durdu; ust(); }; $('b-hiz').onclick = () => { S.hiz = rehber ? 3 : S.hiz === 1 ? 2 : S.hiz === 2 ? 3 : 1; if (!S.deneme) { ayar.oneri.hiz = S.hiz === 3; yaz('ayar', ayar); } ust(); }; $('perde').onclick = kartKapat;
   addEventListener('keydown', e => { if (e.key === 'Escape' && kart) kartKapat(); if (e.key === 'Enter' && /^ad\d$/.test(e.target.id)) IS.adkaydet(); if (e.key === 'Enter' && e.target.id === 'benad') { benOku(); e.target.blur(); } });
 
-  /* ---- Döngü: 1x hızda gündüz 1 oyun saati 9,3 sn, gece 4,7 sn (M.TEMPO) ---- */
+  /* ---- Döngü: 1x hızda gündüz 1 oyun saati 2,9 sn, gece 1,5 sn (M.TEMPO) ---- */
   function olay(e) {
     if (e.tip === 'basladi') { sahne.gorev(S, e.yi, 'koy'); if (sekme === 'siparis' && !kart) FX.gonder(orta(document.querySelector('#liste h2')), makineYeri(e.yi), e.o.ad); }
     else if (e.tip === 'sabah') { if (e.gelen) haber(`Gece ${e.gelen} sipariş geldi` + (e.konan ? `, ${e.konan} iş makineye kondu` : ''), 1); }

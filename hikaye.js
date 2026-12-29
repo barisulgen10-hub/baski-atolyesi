@@ -44,7 +44,7 @@
       ['Öğrenciye %30 indirim', S => is(S, 'defne1', 'figur', { kisi: 'Defne', fark: -.3, soz: 'Yüzleri düzgün çıkarsa süper olur.' }), 'Gerçekten mi? Kulüpte seni herkese söyleyeceğim!', 'Sipariş listene eklendi, %30 indirimli.'],
       ['Fiyatım belli', S => is(S, 'defne1', 'figur', { kisi: 'Defne', soz: 'Yüzleri düzgün çıkarsa süper olur.' }), 'Peki, aramızda toplarız. Yeter ki güzel çıksın.', 'Sipariş listene eklendi.']] },
     { id: 'gizem1', kim: 'gizem', kos: S => S.bitenIs >= 55, y: () => 'Turbo Baskı düğün hediyelerimi berbat etti, hepsi eğri büğrü. Düğün üç gün sonra! 75 anahtarlık yetişir mi? Ne isterseniz veririm.', sec: [
-      ['Yetiştiririz', S => is(S, 'gizem1', 'anahtarlik', { kisi: 'Gizem', tabla: 3, fark: 1, teslim: 60, bekler: 40, soz: 'Ne olur geç kalmasın.' }), 'Hayatımı kurtardınız. Üç gün, unutmayın!', 'Sipariş listende, iki kat ücretli. Sakın geciktirme.'],
+      ['Yetiştiririz', S => is(S, 'gizem1', 'anahtarlik', { kisi: 'Gizem', tabla: 3, fark: 1, teslim: 66, bekler: 60, soz: 'Ne olur geç kalmasın.' }), 'Hayatımı kurtardınız. Üç gün, unutmayın!', 'Sipariş listende, iki kat ücretli. Sakın geciktirme.'],
       ['Söz veremem', () => { }, 'Dürüst olduğunuz için sağ olun. Başka bir yer bakayım.', 'Bir şey değişmedi.']] },
     { id: 'gizem2', kim: 'gizem', kos: S => bitti(S, 'gizem1'), y: S => oldu(S, 'gizem1') ? 'Düğünde herkes anahtarlıkları sordu! Turbo Baskı’nın altına yorum yazdım, sizin adınızı da ekledim.' : 'Anahtarlıkların yarısı düğüne yetişmedi. Yine de uğraştınız, sağ olun.', sec: [
       ['Mutluluklar dilerim', S => { if (oldu(S, 'gizem1')) { puan(S, .25); etki(S, 6, { lam: 1.6 }); } else puan(S, -.1); }, 'Çok teşekkürler!', S => oldu(S, 'gizem1') ? 'Puanın arttı. 6 gün boyunca daha çok sipariş gelecek.' : 'Puanın biraz düştü.']] },
@@ -61,7 +61,7 @@
     { id: 'nermin3', kim: 'nermin', kos: S => S.yaz.length >= 7, y: () => 'Köşedeki manav boşalıyor evladım. Sahibi benim eski komşum, konuştum, sana ucuza bırakacak. O dükkân sana çok yakışır.', sec: [
       ['Hakkını ödeyemem', S => { S.indirim = 10000; }, 'Açılışta çaylar benden, baştan söyleyeyim.', 'İlk mağazanın bedeli 10.000 TL düştü.']] },
   ];
-  const BUL = Object.fromEntries(SAHNE.map(s => [s.id, s])), ARA = 22;   // iki sahne arasında en az bu kadar oyun saati
+  const BUL = Object.fromEntries(SAHNE.map(s => [s.id, s])), ARA = 60;   // iki sahne arasında en az bu kadar oyun saati
   const kisi = (S, k) => k === 'cem' || k === 'sevgili' ? { ...S.kisi[0], ad: S.calisan[0], kim: S.kisi[0].rol, ust: '#F1F4F7', on: '#235691', tur: 'onluk' } : KISI[k];
   function tamamla(S) { S.hik = S.hik || { gor: {}, isler: {}, bit: {}, bekle: null, son: S.t }; S.kisi.forEach((k, i) => { if (!k.ten) Object.assign(k, K.kisilik(S.calisan[i], k.kadin)); }); return S; }
 
@@ -89,7 +89,7 @@
     }
     if (S.bitenIs >= 3 && (!S.gorev || S.gorev.no !== no)) gorevKur(S);
     for (const id in H.isler) if (H.isler[id] === 'acik' && !S.sip.some(o => o.hik === id) && !S.yaz.some(y => [y.is, ...y.sira].some(q => q && q.o.hik === id))) H.isler[id] = 'kacti';
-    if (!H.bekle && S.t - H.son >= (S.bitenIs < 5 ? 7 : ARA) && M.saat(S) >= 9.5 && M.saat(S) < 21) {
+    if (!H.bekle && S.t - H.son >= (S.bitenIs < 5 ? 10 : ARA) && M.saat(S) >= 9.5 && M.saat(S) < 21) {
       const s = SAHNE.find(s => !(s.id in H.gor) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); }
     }
     return yeni;

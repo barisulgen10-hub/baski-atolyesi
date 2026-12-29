@@ -56,12 +56,10 @@
   const KAT = 3, ACELE = .5, SINIF = [{ ad: 'Standart', sinir: 700 }, { ad: 'Kaliteli', sinir: 1100 }, { ad: 'Premium', sinir: 2100 }];
   const birim = (o, fil) => KAT * Math.min(FILAMENT[fil].fiyat, o.tur === 'ABS' || o.tur === 'TPU' ? 1e9 : SINIF[o.sinif || 0].sinir) / 1000;
   const bedel = (o, fil = ILK_FIL[o.tur]) => Math.round(o.gram * birim(o, fil) * (1 + (o.acele ? ACELE : 0) + (o.fark || 0)));
-  /* Baskı süresi tabla tabla hesaplanır. Anahtarlık ve çakmak kılıfı: gerçekte tanesi 20 dk, dolu tablada toplam %18 kısalır.
-     Diğerleri: her tabla için yarım saat hazırlık + gram başına süre. SURE: oyunda her baskı gerçeğin yarısı kadar sürer. */
-  const SURE = .5, TANE_DK = 20 * SURE, TABLA_AZ = .18, hizliMi = (kod, ad) => kod === 'anahtarlik' || kod === 'cakmak' || (kod === 'promo' && /anahtarl|çakmak kılıfı/.test(ad));
+  /* Baskı süresi gerçek saatle: 7 gram 20 dakika, 14 gram 40 dakika. Tabla doldukça hazırlık paylaşılır, dolu tablada toplam %18 kısalır (25 anahtarlık 6,8 saat). */
+  const GRAM_DK = 20 / 7, TABLA_AZ = .18;
   function isSaat(o) {
-    const n = o.adet, c = o.sigar; if (!hizliMi(o.kod, o.ad)) return Math.max(.2, Math.round((Math.ceil(n / c) * .5 + o.gram * (o.zor >= 16 ? .034 : .024)) * SURE * 10) / 10);
-    const dk = k => k ? k * TANE_DK * (1 - TABLA_AZ * (k - 1) / (c - 1)) : 0; return Math.round((Math.floor(n / c) * dk(c) + dk(n % c)) / 6) / 10;
+    const n = o.adet, c = o.sigar || n, tane = o.gram / n, dk = k => k * tane * GRAM_DK * (1 - TABLA_AZ * (c > 1 ? (k - 1) / (c - 1) : 1)); return Math.max(.1, Math.round((Math.floor(n / c) * dk(c) + (n % c ? dk(n % c) : 0)) / 6) / 10);
   }
   // Promosyon veren markalar (hepsi uydurma): ad, ürünler [ad, tane gramı, tablaya sığan]
   const MARKALAR = [
@@ -94,13 +92,13 @@
     nozul: { et: 'Tıkandı', baslik: 'yarıda kaldı', metin: 'Nozül hafif tıkandı. İğneyle açınca baskı devam eder.', dugme: 'Nozülü aç', tl: 15 },
     dosya: { et: 'Dosya', baslik: 'dosyası bozuk çıktı', metin: 'Müşterinin dosyasında delik var. Onarınca baskı devam eder.', dugme: 'Dosyayı onar', tl: 0 },
   };
-  const TEMPO = .215;   // zamanın akışı: 1x hızda 2. yazıcı ortalama 30 dakikada alınsın (2x 15, 3x 10)
-  const SIRA = 3, KWH = 4.78, BAKIM = 300, NOZUL = 200, BORC = -2000, MAAS = 3000;
+  const TEMPO = .68;   // zamanın akışı: 1x hızda 2. yazıcı ortalama 30 dakikada alınsın (2x 15, 3x 10)
+  const SIRA = 3, KWH = 4.78, BAKIM = 300, BAKIM_SAAT = 200, NOZUL = 200, BORC = -2000, MAAS = 3000;
   /* Zorluk: başlangıç kasası, kişi başı haftalık maaş, minik sorun çarpanı, başarıya etkisi, süre çarpanı, sipariş sıklığı */
   const ZORLUK = {
     kolay: { ad: 'Kolay', kasa: 6000, maas: 2000, sorun: .5, bonus: 3, sure: 1.3, gel: 1 },
     orta: { ad: 'Orta', kasa: 3000, maas: MAAS, sorun: 1, bonus: 0, sure: 1, gel: 1 },
-    zor: { ad: 'Zor', kasa: 2000, maas: MAAS, sorun: 2, bonus: -5, sure: .65, gel: .4 },
+    zor: { ad: 'Zor', kasa: 2000, maas: MAAS, sorun: 2, bonus: -3, sure: .65, gel: 1 },
   };
   const zorlukAyar = S => ZORLUK[S.zorluk] || ZORLUK.orta;
   const etkin = S => S.etki && S.t < S.etki.son ? S.etki : null;   // hikayeden gelen geçici etki: lam sipariş sıklığı, fark ücret, puan artış çarpanı
@@ -118,7 +116,7 @@
   const ilkAy = S => gun(S) <= 30;
 
   function agirlikli(u) { let x = rnd() * u.reduce((s, j) => s + AGIRLIK[j.grup], 0); for (const j of u) if ((x -= AGIRLIK[j.grup]) < 0) return j; return u[u.length - 1]; }
-  const teslimSuresi = (S, o) => Math.round((o.acele ? 14 + o.saat * 2.2 : 36 + o.saat * 3) * zorlukAyar(S).sure);
+  const teslimSuresi = (S, o) => Math.round((o.acele ? 24 + o.saat * 2 : 60 + o.saat * 2.6) * zorlukAyar(S).sure);
   function siparis(S, kod, acele, arayan) {
     const j = IS[kod], o = { id: S.no++, kod, ad: j.ad, tane: j.tane, zor: j.zor, tur: j.tur, renkli: j.renkli, acele: !!acele, soz: sec(j.soz) };
     if (kod === 'promo') {
@@ -136,13 +134,13 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     { const z = rnd(), p = S.bitenIs < 10 || o.tur === 'ABS' || o.tur === 'TPU' ? 0 : S.bitenIs < 40 ? .8 : 1, q = o.zor >= 16 ? 2 : 1; o.sinif = z < .1 * q * p ? 2 : z < .32 * q * p ? 1 : 0; }
     o.gram = o.tane * o.adet; o.saat = isSaat(o); o.ucret = bedel(o);
     // Listede beklerken son = müşterinin vazgeçeceği an. Teslim süresi iş başlatılınca işler (basla).
-    o.teslim = teslimSuresi(S, o); o.son = S.t + (acele ? arasi(18, 28) : arasi(40, 64)) * zorlukAyar(S).sure;
+    o.teslim = teslimSuresi(S, o); o.son = S.t + (acele ? arasi(44, 64) : arasi(96, 150)) * zorlukAyar(S).sure;
     return o;
   }
   /* Hikayeden gelen sipariş: kimden, kaç tabla, ücret farkı, listede kaç saat bekler, teslim süresi */
   function ozel(S, kod, a) {
     const o = siparis(S, kod); o.adet = a.adet || o.sigar * (a.tabla || 1); o.kisi = a.kisi; o.fark = a.fark || 0; o.sinif = 0; if (a.hik) o.hik = a.hik; if (a.veresiye) o.veresiye = true; if (a.soz) o.soz = a.soz;
-    o.gram = o.tane * o.adet; o.saat = isSaat(o); o.ucret = bedel(o); o.teslim = a.teslim || teslimSuresi(S, o) + 24; o.son = S.t + (a.bekler || 120); return o;
+    o.gram = o.tane * o.adet; o.saat = isSaat(o); o.ucret = bedel(o); o.teslim = a.teslim || teslimSuresi(S, o) + 24; o.son = S.t + (a.bekler || 240); return o;
   }
   /* Hikaye ve görev parası: gelir yazılır; ödeme ise verilen kaleme gider. */
   function ode(S, tl, kalem) { S.kasa += tl; if (kalem) isle(S, kalem, -tl); else { isle(S, 'gelir', tl); S.kazanc += tl; } }
@@ -169,7 +167,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   const net = d => d.gelir - d.filament - d.cop - d.elektrik - d.kira - (d.maas || 0) - d.bakim;
   const filBedel = (is) => is.o.gram * FILAMENT[is.fil].fiyat / 1000;
   /* Ekip: herkes tek kişiyle başlar. İşe alınan her çalışan sırayla 4 makineye bakar: sorunu düzeltir, boşalana sıradaki siparişi koyar, tablayı çabuk değiştirdiği için iş %20 erken biter. */
-  const EKIP = { bedel: 2000, yer: [2, 2, 3, 4], makine: 4, sure: .3, hiz: .2 };
+  const EKIP = { bedel: 2000, yer: [2, 2, 3, 4], makine: 4, sure: .6, hiz: .2 };
   const isci = S => S.isci, bakan = (S, i) => i >= 0 && i < EKIP.makine * (isci(S) - 1) ? 1 + Math.floor(i / EKIP.makine) : 0;
   function iseAl(S, k) {
     if (isci(S) >= EKIP.yer[S.alan]) return 'Bu alana daha fazla çalışan sığmaz'; if (S.kasa < EKIP.bedel) return 'Kasada yeterli para yok';
@@ -186,7 +184,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
       for (const h of o.zor >= 16 ? ['yavas', 'normal', 'hizli'] : ['normal', 'hizli']) { const c = hesap(S, o, y, h, f); if (c.gec) continue; const d = c.kar / c.sure * (o.acele ? 1.5 : 1); if (!en || d > en.d) en = { d, o, h, f }; break; }
     }
     if (en) return basla(S, en.o.id, yi, en.h, en.f) ? null : { tip: 'basladi', yi, kim: bakan(S, yi), o: en.o };
-    if (fil && S.t - (S.filT ?? -99) > 12) { S.filT = S.t; return { tip: 'filyok', kim: bakan(S, yi) }; } return null;
+    if (fil && S.t - (S.filT ?? -99) > 30) { S.filT = S.t; return { tip: 'filyok', kim: bakan(S, yi) }; } return null;
   }
   /* Ara ödüller: kaçıncı teslimatta ne gelir. esya: süs, giy: yeni kıyafet, ozel: iki kat ödeyen özel müşteri */
   const ODUL = [{ is: 5, esya: 'hali' }, { is: 15, giy: 1 }, { is: 30, ozel: ['Belediye Kültür Evi', 'isimlik'] }, { is: 50, esya: 'kahve' }, { is: 80, giy: 1 }, { is: 120, ozel: ['Oyuncak Müzesi', 'figur'] }, { is: 180, esya: 'kupa' }, { is: 250, ozel: ['Üniversite Atölyesi', 'aparat'] }, { is: 330, giy: 1 }];
@@ -211,7 +209,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   const ILK_YAZICI = MODELLER.findIndex(m => m.ad === 'A1 Combo');
   function yeni(zorluk = 'orta') {
     const S = { v: 1, zorluk, t: 9, kasa: ZORLUK[zorluk].kasa, puan: 3, alan: 0, a1: true, yaz: [yazici(ILK_YAZICI)], sip: [], fil: { esun: 1000 }, sonFil: {},
-      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, isci: 1, calisan: ['Elif'], kisi: [{ rol: 'Kız arkadaşın', kadin: true, sac: '#3B2A22' }], aday: null, ben: null, yari: true, geceOto: true, geceIs: [0, 0], duvar: 0, desen: 0, zemin: 0, doseme: 0, pencere: 1, perde: 0, esya: {}, magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
+      marka: {}, gec: {}, gecmis: [], arama: 0, cagri: null, hafta: bosDefter(), ay: bosDefter(), top: bosDefter(), oncekiNet: null, rapor: null, no: 1, bitenIs: 0, bozulan: 0, kazanc: 0, sorunSay: 0, sorunT: -99, bozT: -99, isci: 1, calisan: ['Elif'], kisi: [{ rol: 'Kız arkadaşın', kadin: true, sac: '#3B2A22' }], aday: null, ben: null, sureV: 2, geceOto: true, geceIs: [0, 0], duvar: 0, desen: 0, zemin: 0, doseme: 0, pencere: 1, perde: 0, esya: {}, magaza: 0, maas: 0, ipucu: 0, hiz: 1, zaman: 0 };
     S.sip.push(siparis(S, 'anahtarlik'), siparis(S, 'cakmak'), siparis(S, 'katlac'));
     return tamamla(S);
   }
@@ -221,7 +219,11 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (!S.isci) { S.isci = S.zorluk === 'kolay' || S.alan >= 2 ? 2 : 1; S.calisan = S.calisan.slice(0, S.isci); S.kisi = [{ rol: 'Stajyer', kadin: false, sac: '#16243A' }, { rol: 'Stajyer', kadin: true, sac: '#5B3A22' }].slice(0, S.isci); S.aday = null; }   // eski kayıttaki stajyerler kalır
     for (const a of ['duvar', 'desen', 'zemin', 'doseme', 'perde']) S[a] = S[a] || 0; if (S.pencere == null) S.pencere = 1; S.esya = S.esya || {};
     if (S.geceOto == null) S.geceOto = true; S.geceIs = S.geceIs || [0, 0];
-    if (!S.yari) { S.yari = true; for (const o of [...S.sip, ...(S.cagri ? [S.cagri.o] : [])]) o.saat = Math.max(.2, o.saat * SURE); for (const y of S.yaz) for (const q of [y.is, ...y.sira]) if (q) { q.o.saat *= SURE; q.sure *= SURE; if (q === y.is) q.kalan *= SURE; } }   // eski kayıttaki işler de kısalır
+    if (S.sureV !== 2) {   // eski kayıttaki işlerin süresi yeni hesaba geçer, teslim zamanı da kaymaz
+      S.sureV = 2; const yeni = o => { const e = o.saat || 1; o.saat = isSaat(o); return o.saat / e; };
+      for (const o of [...S.sip, ...(S.cagri ? [S.cagri.o] : [])]) { yeni(o); o.teslim = Math.max(o.teslim || 0, teslimSuresi(S, o)); }
+      for (const y of S.yaz) { let b = S.t; for (const q of [y.is, ...y.sira]) if (q) { const k = yeni(q.o); q.sure *= k; if (q === y.is) q.kalan *= k; b += q === y.is ? q.kalan : q.sure; q.o.son = Math.max(q.o.son || 0, b + 10); } }
+    }
     if (S.oto == null) S.oto = true; if (S.odul == null) { S.odul = 0; while (ODUL[S.odul] && S.bitenIs >= ODUL[S.odul].is) { const a = ODUL[S.odul++]; if (a.esya) S.esya[a.esya] = true; } }   // eski kayıtta geçilmiş ödüller sessizce verilir
     S.maas = S.maas || 0; for (const d of [S.hafta, S.ay, S.top]) d.maas = d.maas || 0;
     if (!ZORLUK[S.zorluk]) S.zorluk = 'orta';
@@ -236,7 +238,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   /* Bir işin seçilen yazıcı, hız ve filamentle hesabı. */
   function hesap(S, o, y, hiz, fil) {
     const j = o, m = MODELLER[y.m], h = HIZLAR[hiz], f = FILAMENT[fil];
-    const asinma = Math.max(0, Math.floor((y.saat - 100) / 25));
+    const asinma = Math.max(0, Math.floor((y.saat - BAKIM_SAAT) / 50));
     const sans = Math.max(40, Math.min(98, 100 - m.hata - h.risk - j.zor - asinma + f.bonus + zorlukAyar(S).bonus + (S.serkan ? 2 : 0)));
     const sure = j.saat * m.sure * h.c * f.hiz * (bakan(S, S.yaz.indexOf(y)) ? 1 - EKIP.hiz : 1), filTL = Math.round(j.gram * f.fiyat / 1000), elek = Math.max(1, Math.round(sure * guc(y, o) * KWH));
     let bekle = y.is ? y.is.kalan : 0;
@@ -284,7 +286,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   function duzelt(S, yi) {
     const is = S.yaz[yi].is; if (!is || !is.sorun) return false;
     const s = SORUNLAR[is.sorun]; S.kasa -= s.tl; isle(S, 'bakim', s.tl); S.sorunSay++;
-    is.kalan = (s.bas ? is.sure : is.kalan) + .5; is.sorun = null; is.sorunda = null; is.sure = Math.max(is.sure, is.kalan); return true;
+    is.kalan = (s.bas ? is.sure : is.kalan) + 1; is.sorun = null; is.sorunda = null; is.sure = Math.max(is.sure, is.kalan); return true;
   }
   function tekrar(S, yi) {
     const y = S.yaz[yi], is = y.is; if (!is || !is.bozuk) return 'Yok';
@@ -302,7 +304,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (S.kasa < M.fiyat) return 'Kasada yeterli para yok';
     S.kasa -= M.fiyat; isle(S, 'yatirim', M.fiyat); S.yaz.push(yazici(m)); return '';
   }
-  const satisFiyati = y => Math.round(MODELLER[y.m].fiyat * Math.max(.3, .6 - y.saat / 4000) / 10) * 10;
+  const satisFiyati = y => Math.round(MODELLER[y.m].fiyat * Math.max(.3, .6 - y.saat / 8000) / 10) * 10;
   function sat(S, yi) {
     const y = S.yaz[yi];
     if (S.yaz.length < 2) return 'Son yazıcını satamazsın';
@@ -332,7 +334,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (gun(S) !== g0) { const k = ALAN[S.alan].kira; if (S.kasa > BORC - 1000) { S.kasa -= k; isle(S, 'kira', k); ol.push({ tip: 'kira', tl: k }); } S.maas += isci(S) * maasi(S) / 7; if ((gun(S) - 1) % 7 === 0) ol.push({ tip: 'rapor', rapor: haftaKapat(S) }); }
     isle(S, 'yer', dt * S.yaz.length);
     S.yaz.forEach((y, yi) => {
-      const is = y.is; if (!is) { if ((bakan(S, yi) ? S.oto : S.geceOto && gece(S)) && (y.bos = (y.bos || 0) + dt) >= .2) { y.bos = 0; const e = isciBaslat(S, yi); if (e) { ol.push(e); if (e.tip === 'basladi' && gece(S)) S.geceIs[1]++; } } return; }
+      const is = y.is; if (!is) { if ((bakan(S, yi) ? S.oto : S.geceOto && gece(S)) && (y.bos = (y.bos || 0) + dt) >= .4) { y.bos = 0; const e = isciBaslat(S, yi); if (e) { ol.push(e); if (e.tip === 'basladi' && gece(S)) S.geceIs[1]++; } } return; }
       if (is.sorun && bakan(S, yi) && (is.bak = (is.bak || 0) + dt) >= EKIP.sure) { is.bak = 0; duzelt(S, yi); ol.push({ tip: 'hallet', yi, kim: bakan(S, yi) }); return; }
       if (is.sorun || (is.bozuk && ilkAy(S))) { is.o.son += dt; for (const q of y.sira) q.o.son += dt; return; }
       if (is.bozuk) return;
@@ -348,10 +350,10 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
         S.kasa += tl; isle(S, 'gelir', tl); isle(S, 'filament', filBedel(is)); isle(S, 'is', 1); isle(S, 'adet', o.adet || 1); isle(S, 'gram', o.gram); if (gec) isle(S, 'gec', 1); S.kazanc += tl; S.bitenIs++; S.gecmis.push(!gec); if (S.gecmis.length > 12) S.gecmis.shift();
         if (o.marka) { const d = gec ? S.gec : S.marka; d[o.marka] = (d[o.marka] || 0) + 1; if (!S.arama) aramaKur(S); } if (S.bitenIs === PROMO) ol.push({ tip: 'promo' });
         S.puan = Math.max(1, Math.min(5, S.puan + (gec ? -.2 : HIZLAR[is.hiz].puan * (5.2 - S.puan) / 2 * ((etkin(S) || {}).puan || 1))));
-        ol.push({ tip: 'bitti', yi, tl, gec, o, bahsis: ek > 0 && !gec }); if (S.otoBakim && y.saat > 100 && S.kasa > BAKIM + 700) { bakim(S, yi); ol.push({ tip: 'bakim', yi }); } siradaki(S, y); { const e = odulVer(S); if (e) ol.push(e); }
+        ol.push({ tip: 'bitti', yi, tl, gec, o, bahsis: ek > 0 && !gec }); if (S.otoBakim && y.saat > BAKIM_SAAT && S.kasa > BAKIM + 700) { bakim(S, yi); ol.push({ tip: 'bakim', yi }); } siradaki(S, y); { const e = odulVer(S); if (e) ol.push(e); }
       }
     });
-    if (S.cagri && S.t > S.cagri.t + 4) { ol.push({ tip: 'kacti', marka: S.cagri.o.marka }); S.cagri = null; }
+    if (S.cagri && S.t > S.cagri.t + 11) { ol.push({ tip: 'kacti', marka: S.cagri.o.marka }); S.cagri = null; }
     if (S.arama && !S.cagri && S.t >= S.arama && saat(S) >= 10 && saat(S) < 19 && rnd() < dt * .3) {
       const kim = arayanSec(S); if (kim) { S.cagri = { t: S.t, o: siparis(S, 'promo', false, kim) }; ol.push({ tip: 'cagri', marka: kim }); aramaKur(S); }
     }
@@ -361,7 +363,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     {   // sipariş gece de gelir, gündüzün yarısı kadar
       const n = S.yaz.length, bos = S.yaz.filter(y => !y.is).length, renk = S.yaz.some(y => MODELLER[y.m].renkli), buyuk = S.yaz.some(y => MODELLER[y.m].buyuk);
       const yapilir = S.sip.filter(o => S.yaz.some(y => yapabilir(o, y))).length;
-      let lam = .20 + .22 * Math.max(0, S.puan - 2.5) + .07 * n; if (bos && !yapilir) lam = Math.max(lam, .7); lam *= ((etkin(S) || {}).lam || 1) * (gece(S) ? .5 : 1) * zorlukAyar(S).gel;
+      let lam = .15 + .16 * Math.max(0, S.puan - 2.5) + .05 * n; if (bos && !yapilir) lam = Math.max(lam, .7); lam *= ((etkin(S) || {}).lam || 1) * (gece(S) ? .5 : 1) * zorlukAyar(S).gel;
       if (S.sip.length < 6 + Math.floor(n / 2) && rnd() < 1 - Math.pow(1 - Math.min(.95, lam), dt)) {
         const u = ISLER.filter(j => j.puan <= S.puan && (j.grup !== 1 || S.bitenIs >= PROMO) && (j.grup !== 2 || S.bitenIs >= 5) && (renk || !j.renkli || (rnd() < .3 && !S.sip.some(o => o.renkli))) && (buyuk || !buyukIs(j) || (rnd() < .3 && !S.sip.some(buyukIs))));
         const o = siparis(S, agirlikli(u).kod, S.bitenIs > 4 && rnd() < .28); S.sip.push(o); ol.push({ tip: 'yeni', id: o.id }); if (gece(S)) S.geceIs[0]++;
@@ -370,6 +372,6 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (S.kasa < BORC + 700 && S.yaz.every(y => !y.is || y.is.bozuk) && Object.values(S.fil).every(g => g < 300)) { const y = S.yaz.find(y => y.is); S.fil[y ? y.is.fil : 'esun'] += 1000; ol.push({ tip: 'yardim' }); }
     return ol;
   }
-  const api = { ODUL, TEMPO, isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, EKIP, bakan, iseAl, isCikar, esyaAl, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
+  const api = { ODUL, TEMPO, isSaat, siparis, ZORLUK, maasi, hangiIsci, isci, EKIP, bakan, iseAl, isCikar, esyaAl, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, BAKIM_SAAT, BAKIM_SAAT, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);
