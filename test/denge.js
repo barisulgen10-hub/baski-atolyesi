@@ -1,12 +1,12 @@
 /* Oyunu bilgisayara oynatır: node test/denge.js [oyun sayısı] [yavas|normal|hizli|akilli] [kolay|orta|zor] */
-const M = require('../motor.js'), N = +process.argv[2] || 200;
+const M = require('../motor.js'), H = require('../hikaye.js'), N = +process.argv[2] || 200;
 const ALIS = [4, 9, 12, 12, 15, 15, 15, 15, 15];   // sıradaki yazıcı modelleri
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function oyna(tohum, tarz) {
-  M.tohum(rng(tohum)); const S = M.yeni(process.argv[4]), ilkKasa = S.kasa, iz = {}; let promo = 0, arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0;
+  M.tohum(rng(tohum)); const S = H.tamamla(M.yeni(process.argv[4])), ilkKasa = S.kasa, iz = {}; let promo = 0, sahne = 0, gorev = 0,  arama = 0, ilk = 0, sorun = [0, 0], tikla = 0, enaz = S.kasa, sn = 0;
   const not = k => { iz[k] = iz[k] || [M.gun(S), S.bitenIs, Math.round(sn / 6) / 10]; };
   while (S.t < 24 * 250) {
-    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2); enaz = Math.min(enaz, S.kasa);
+    const dt = .5, ol = M.adim(S, dt); sn += dt * (M.gece(S) ? 1 : 2); for (const e of H.tik(S, ol)) if (e.tip === 'gorev') gorev++; else { sahne++; const c = H.BUL[e.id].sec, u = c.map((_, i) => i).filter(i => H.olurMu(S, c[i])); H.secim(S, u[Math.floor(tohum % 7 / 7 * u.length)]); } enaz = Math.min(enaz, S.kasa);
     for (const e of ol) if (e.tip === 'sorun') sorun[M.gun(S) <= 30 ? 0 : 1]++; else if (e.tip === 'bitti' && e.o.marka) promo++; else if (e.tip === 'cagri') { arama++; ilk = ilk || M.gun(S); M.cagriAc(S, true); }
     if (Math.round(S.t * 2) % 2) continue;
     S.yaz.forEach((y, i) => { if (y.is && y.is.sorun) { M.duzelt(S, i); tikla++; } else if (y.is && y.is.bozuk) { if (M.tekrar(S, i)) { M.filamentAl(S, y.is.fil, 2); M.tekrar(S, i); } tikla++; } if (y.saat > 150 && S.kasa > 1500) M.bakim(S, i); });
@@ -20,17 +20,17 @@ function oyna(tohum, tarz) {
       if (en) { if (S.fil[en.f] < en.o.gram) M.filamentAl(S, en.f, Math.ceil(en.o.gram / 1000)); if (!M.basla(S, en.o.id, i, en.h, en.f)) tikla++; }
     });
     const n = S.yaz.length;
-    if (n >= 8 && S.kasa >= 152000) { M.magazaAc(S); not('mağaza'); break; }
+    if (n >= 8 && S.kasa >= M.magazaBedel(S) + 2000) { M.magazaAc(S); not('mağaza'); break; }
     if (n >= M.ALAN[S.alan].yer) { if (S.alan < 2 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }
     else if (n < 8 && S.kasa >= M.MODELLER[ALIS[n - 1]].fiyat + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
     if (M.gun(S) === 31) not('30 gün');
   }
   const T = S.top, fark = ilkKasa + T.gelir - T.elektrik - T.kira - T.maas - T.bakim - T.alis - T.yatirim - S.kasa; if (Math.abs(fark) > .5) throw new Error('Defter kasayla tutmuyor: ' + fark);
-  return { hafta: arama / Math.max(1, (M.gun(S) - ilk) / 7), promo, iz, sorun, tikla, enaz, bozulan: S.bozulan, biten: S.bitenIs };
+  return { sahne, gorev, hafta: arama / Math.max(1, (M.gun(S) - ilk) / 7), promo, iz, sorun, tikla, enaz, bozulan: S.bozulan, biten: S.bitenIs };
 }
 const ort = a => a.sort((x, y) => x - y)[a.length >> 1];
 for (const tarz of process.argv[3] ? [process.argv[3]] : ['yavas', 'normal', 'hizli', 'akilli']) {
   const R = Array.from({ length: N }, (_, i) => oyna(i + 1, tarz)), bitti = R.filter(r => r.iz['mağaza']);
-  console.log(`\n${tarz}: ${bitti.length}/${N} mağazaya ulaştı, en düşük kasa ${Math.min(...R.map(r => r.enaz)).toFixed(0)}, bozulma %${(100 * R.reduce((s, r) => s + r.bozulan, 0) / R.reduce((s, r) => s + r.biten + r.bozulan, 0)).toFixed(0)}, ilk ay sorun ${ort(R.map(r => r.sorun[0]))}, sonra ${ort(R.map(r => r.sorun[1]))}, promosyon ${ort(R.map(r => r.promo))}, haftada arama ${ort(R.map(r => r.hafta)).toFixed(1)}, dokunuş ${ort(R.map(r => r.tikla))}`);
+  console.log(`\n${tarz}: ${bitti.length}/${N} mağazaya ulaştı, en düşük kasa ${Math.min(...R.map(r => r.enaz)).toFixed(0)}, bozulma %${(100 * R.reduce((s, r) => s + r.bozulan, 0) / R.reduce((s, r) => s + r.biten + r.bozulan, 0)).toFixed(0)}, ilk ay sorun ${ort(R.map(r => r.sorun[0]))}, sonra ${ort(R.map(r => r.sorun[1]))}, promosyon ${ort(R.map(r => r.promo))}, haftada arama ${ort(R.map(r => r.hafta)).toFixed(1)}, dokunuş ${ort(R.map(r => r.tikla))}, sahne ${ort(R.map(r => r.sahne))}, görev ${ort(R.map(r => r.gorev))}`);
   for (const k of ['2. yazıcı', 'Geniş oda', '4. yazıcı', '30 gün', '2. ofis', '8. yazıcı', 'mağaza']) { const v = R.map(r => r.iz[k]).filter(Boolean); if (v.length) console.log('  ', k.padEnd(10), 'gün', ort(v.map(x => x[0])), 'sipariş', ort(v.map(x => x[1])), 'dakika', ort(v.map(x => x[2]))); }
 }
