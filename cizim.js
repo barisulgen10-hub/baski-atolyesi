@@ -135,12 +135,17 @@
       const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
       this.yuru(S, dt); const on = this.npc.map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 }));
       this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); for (const o of on) if (o.k === i) this.kisi(o.n); });
-      this.isik(S, an); for (const o of on) this.isim(o.n);
+      this.isik(S, an, gor); for (const o of on) this.isim(o.n);
     }
     // [ampulün yeri, ışığın ortası]: ampul makine işaretlerinin arkasında kalmasın diye boş koridorda durur
+    /* Büyütülecek alanın ekrandaki köşeleri ve artının yeri */
+    arsa(S, gor) {
+      const a = S.alan, k = a === 0 ? [0, D1, W1, D2, 3.9, 5.6] : a === 1 ? [W1, 0, W1 + W2, D2, W1 + 2.2, 6] : a === 2 && gor === 'tum' ? [W1, D2, W1 + W2, D2 * 2, 11, 10.5] : null; if (!k) return null;
+      const g = this.g, o = g.p(k[4], k[5]); return { p: [g.p(k[0], k[1]), g.p(k[2], k[1]), g.p(k[2], k[3]), g.p(k[0], k[3])], o: [Math.min(o[0], this.w - 24), Math.min(o[1], this.h - 20)] };
+    }
     lambalar(S) { const a = S.alan, l = [a ? [[6.2, 4.4], [4.3, 3.4]] : [[5.2, 3], [4.7, 2.1]]]; if (a >= 2) l.push([[W1 + 5.4, 4.3], [W1 + 3.1, 3.4]]); if (a >= 3) l.push([[W1 + 5.4, D2 + 4.3], [W1 + 3.1, D2 + 3.6]]); return l; }
     /* Karanlık ve lamba ışığı: atölyenin dışı kararır, içini lamba aydınlatır. */
-    isik(S, an) {
+    isik(S, an, gor) {
       const s = M.saat(S), ka = karanlik(s), la = lamba(s), { c, g } = this, k = g.k, lar = this.lambalar(S);
       if (ka > 0) {
         const L = this.golgeKat, x = L.x, imza = an + S.yaz.length + '|' + Math.round(ka * 50) + '|' + Math.round(la * 25);
@@ -154,6 +159,7 @@
           leke('destination-out', 7.6, [[0, `rgba(0,0,0,${la})`], [.45, `rgba(0,0,0,${.8 * la})`], [1, 'rgba(0,0,0,0)']]); leke('source-over', 6.4, [[0, `rgba(255,190,90,${.3 * la})`], [.6, `rgba(255,180,80,${.12 * la})`], [1, 'rgba(255,180,80,0)']]); x.restore();
         }
         c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0);
+        const q = this.arsa(S, gor); if (q) { c.strokeStyle = `rgba(141,182,224,${.55 * ka})`; c.lineWidth = 1.6; c.setLineDash([7, 6]); c.beginPath(); (S.alan === 1 ? q.p.slice(1) : [...q.p.slice(1), q.p[0]]).forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.stroke(); c.setLineDash([]); }
       }
       for (const [[X, Y]] of lar) {   // tavandan sarkan ampul
         const [u, v] = g.p(X, Y, 2.15), r = Math.max(3.4, k * .17); c.lineCap = 'round'; c.strokeStyle = la > .5 ? '#8593A5' : '#3D4D62'; c.lineWidth = Math.max(1, k * .045); c.beginPath(); c.moveTo(u, v - k * 1.05); c.lineTo(u, v - r); c.stroke();
@@ -164,7 +170,7 @@
     katman(g, S, n) {
       const a = S.alan, x2 = W1 - .1;
       if (n === 0) {
-        if (a === 0) arsa(g, 0, D1, W1, D2 - D1); binaGolge(g, 0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1); oda(g, 0, 0, W1, a ? D2 : D1); if (a >= 2) oda(g, W1, 0, W2, D2);
+        if (a === 0) arsa(g, 0, D1, W1, D2 - D1); if (a === 1) arsa(g, W1, 0, W2, D2); binaGolge(g, 0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1); oda(g, 0, 0, W1, a ? D2 : D1); if (a >= 2) oda(g, W1, 0, W2, D2);
         const w = a >= 2 ? W1 + W2 : W1, d = a ? D2 : D1; g.poly([[0, 0, 0], [w, 0, 0], [w, 0, H], [0, 0, H]], '#3F7DBF'); g.poly([[0, 0, 0], [0, d, 0], [0, d, H], [0, 0, H]], '#5E95CF');
         g.poly([[0, 1.1, 1.35], [0, 2.4, 1.35], [0, 2.4, 2.6], [0, 1.1, 2.6]], '#EEF2F6'); g.poly([[0, 1.2, 1.45], [0, 2.3, 1.45], [0, 2.3, 2.5], [0, 1.2, 2.5]], '#BFDCF5');
         const s = [0, 0, w, d]; duvarGolge(g, 0, 0, w, d, true); golge(g, .4, .2, 4.95, 1.75, .87, 0, s); golge(g, 5.75, .1, 1.75, .65, .95, 0, s); golge(g, .15, 2.75, .75, .75, .8, 0, s);
