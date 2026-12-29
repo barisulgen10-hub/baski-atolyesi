@@ -186,7 +186,16 @@
     else for (let i = 1; i < n; i++) g.cizgi([[x, y + d * i / n], [x + w, y + d * i / n]], f2, .8);
     g.poly([[x, y + d, -ESIK], [x + w, y + d, -ESIK], [x + w, y + d, 0], [x, y + d, 0]], '#8593A5'); g.poly([[x + w, y, -ESIK], [x + w, y + d, -ESIK], [x + w, y + d, 0], [x + w, y, 0]], '#6E7E92');
   }
-  function arsa(g, x, y, w, d, sol) {   // odaya bitişik kenar çizilmez
+  /* Alınan ekipman ilk odada görünür: masanın altında kurutucu, alet kutusu, güç kaynağı ve tablalar, kolilerin yanında ambalaj ruloları */
+  function donanim(g, D) {
+    if (D.kurutucu) { g.box(.75, 1.3, 0, .8, .5, .5, ['#EEF2F6', '#CBD5DF', '#A3B0BF']); g.disk(1.15, 1.81, .26, .19, '#F0A233', 'y'); g.disk(1.15, 1.82, .26, .07, '#EEF2F6', 'y'); }
+    if (D.alet) { g.box(1.95, 1.36, 0, .75, .42, .3, ['#E85B58', '#D43838', '#A82A2A']); g.box(2.2, 1.52, .3, .25, .1, .08, DK); }
+    if (D.ups) { g.box(3.1, 1.3, 0, .42, .5, .5, ['#4A5563', '#2D343E', '#1E242C']); g.disk(3.31, 1.81, .38, .05, '#57E08C', 'y'); }
+    if (D.tabla) for (let i = 0; i < 4; i++) g.box(3.95, 1.2, i * .09, .95, .6, .05, i % 2 ? ['#F9D250', '#E0B52C', '#BD9417'] : ['#5E6B7B', '#46525F', '#333D48']);
+  }
+  function rulo(g, x, y) { g.silindir(x, y, 0, .14, .85, '#C99A5E', '#DDB57C'); g.silindir(x + .02, y + .34, 0, .12, .6, '#5E95CF', '#9CC2E8'); }
+  function arsa(g, x, y, w, d, sol) {
+    if (g.arsaYok) return;   // odaya bitişik kenar çizilmez
     const q = [[x, y, -ESIK], [x + w, y, -ESIK], [x + w, y + d, -ESIK], [x, y + d, -ESIK]]; g.poly(q, 'rgba(47,111,181,.10)'); g.cizgi(sol ? q : [...q.slice(1), q[0]], '#2F6FB5', 2, [7, 6]);
   }
 
@@ -378,7 +387,7 @@
     }
     durum(y) { const i = y && y.is; return !y ? '-' : y.m + ':' + (i ? i.o.id + (i.bozuk ? 'x' : i.sorun ? '!' : Math.floor((1 - i.kalan / i.sure) * 16)) : 'b'); }
     ciz(S, gor, dt) {
-      this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya)].join();
+      this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya), Object.keys(S.donanim || {})].join();
       this.kat.forEach((L, n) => {
         const imza = an + S.yaz.map((y, i) => kat(i) === n ? this.durum(y) + (this.yeni[i] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
         L.x.setTransform(this.d, 0, 0, this.d, 0, 0); L.x.clearRect(0, 0, this.w, this.h); this.katman(new Iso(L.x, ox, oy, k), S, n);
@@ -519,7 +528,7 @@
         const w = a >= 2 ? W1 + W2 : W1, d = a ? D2 : D1; duvar(g, false, w, dA, S.desen); duvar(g, true, d, dS, S.desen); if (E.tablo) tablo(g); if (E.cikartma) cikartma(g); for (const l of this.lambalar(S)) if (!l.ayak) aplik(g, l, S.isik);
         const prd = S.perde ? K.PERDE[S.perde][1] : null; pencere(g, true, 1.75, S.pencere, prd); if (a) pencere(g, true, 5.6, S.pencere, prd); if (a >= 2) pencere(g, false, 13.6, S.pencere, prd, .9); duvarSus(g, false, w, S.susu, dA); duvarSus(g, true, d, S.susu, dA);
         const s = [0, 0, w, d]; duvarGolge(g, 0, 0, w, d, true); golge(g, .4, .2, 4.95, 1.75, .87, 0, s); golge(g, 5.75, .1, 1.75, .65, .95, 0, s); golge(g, .15, 2.75, .75, .75, .8, 0, s);
-        cay(g, E.kahve); masa(g, .4, .2, S.masa); koli(g, .15, 2.75);
+        cay(g, E.kahve); donanim(g, S.donanim || {}); masa(g, .4, .2, S.masa); koli(g, .15, 2.75); if (S.donanim?.paket) rulo(g, 1.12, 2.86);
         if (a >= 2) { golge(g, W1 - .05, 0, .1, 1.9, .55, 0, s); golge(g, x2 + .4, .2, 4.95, 1.75, .87, 0, s); golge(g, W1 + .2, 2.75, .75, .75, .8, 0, s); g.box(W1 - .05, 0, 0, .1, 1.9, .55, bolme); masa(g, x2 + .4, .2, S.masa); koli(g, W1 + .2, 2.75); }
       }
       if (n === 1) {
@@ -537,6 +546,19 @@
         const m = M.MODELLER[Y.m], mx = x - .35 - (i % 2 ? 2.35 : 0); golge(g, x + .05, y + .05, 1.5, 1.5, m.kasa === 'acik' ? .5 : 1.3, .87, [mx, y - .05, mx + 4.95, y + 1.7]); (m.kasa === 'acik' ? acikYazici : kapaliYazici)(g, x, y, m, Y.is);
         if (Y.is && (Y.is.sorun || Y.is.bozuk)) g.cizgi([[x - .08, y + 1.68, .88], [x + 1.65, y + 1.68, .88], [x + 1.65, y - .05, .88]], '#F0A233', 4);
       }
+    }
+    /* Atölyenin küçük resmi: oyuncunun kendi renkleriyle, istenen büyüklükte. Boş makine yerleri kesik çizgili görünür. */
+    resim(S, alan, en = 264, boy = 190) {
+      const w = alan >= 2 ? W1 + W2 : W1, d = alan ? D2 : D1, kose = alan === 3 ? [[0, 0], [w, 0], [0, D2], [W1, D2 * 2], [w, D2 * 2]] : [[0, 0], [w, 0], [0, d], [w, d]], t = document.createElement('canvas'); t.width = en; t.height = boy;
+      const p = kose.flatMap(([x, y]) => [H, 0].map(z => [(x - y) * C, (x + y) / 2 - (x && y ? 0 : z)])), X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), y0 = Math.min(...Y), k = Math.min((en - 12) / (Math.max(...X) - x0), (boy - 12) / (Math.max(...Y) - y0));
+      const g = new Iso(t.getContext('2d'), (en - (Math.max(...X) - x0) * k) / 2 - x0 * k, (boy - (Math.max(...Y) - y0) * k) / 2 - y0 * k, k); g.arsaYok = true;
+      const S2 = { ...S, alan, yaz: S.yaz.slice(0, M.ALAN[alan].yer).map(y => ({ ...y, is: null })) }, o = Object.create(this, { yeni: { value: {} }, g: { value: g }, c: { value: g.c } }); for (let n = 0; n < 4; n++) o.katman(g, S2, n);
+      return t.toDataURL();
+    }
+    /* Ekranda dokunulan kişi (kendisi ya da adı): oyuncu 'ben', çalışan sıra numarası */
+    kim(X, Y) {
+      const k = this.g.k / 29, L = [...this.npc, ...(this.ben ? [this.ben] : [])].filter(o => { const [x, y] = this.g.p(o.x, o.y), e = o.etY; return Math.abs(X - x) < Math.max(20, 15 * k) && Y < y + 8 && Y > y - 76 * k || e && X > x + e[0] - 4 && X < x + e[0] + 62 && Y > y + e[1] - 5 && Y < y + e[1] + 32; });
+      const o = L.find(o => o.ben) || L[0]; return !o ? null : o.ben ? 'ben' : o.n;
     }
     yer(i) { const [x, y] = YER[i], g = this.g; return { x: g.p(x + .78, y + .78, 0)[0], ust: g.p(x + .4, y + .4, 3.0)[1], orta: g.p(x + .78, y + .78, 1.5)[1], k: g.k }; }
     nokta(x, y, z) { return this.g.p(x, y, z); }

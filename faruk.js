@@ -117,6 +117,16 @@
     if (S.kasa < M.EKIP.bedel + M.maasi(S)) return { k: 'bekle', y: `Lazım sana biri ama kasan dar. ${tl(M.EKIP.bedel + M.maasi(S))} olsun, ilk maaşı da çıkar.` };
     return { k: 'al', y: `Al, kanka. ${acik >= 4 ? 'Dört' : 'Üç'} makineye bakar, sorunu çözer, sen de rahat edersin. Yanında biri olunca işler de %${M.EKIP.hiz * 100} erken biter.`, git: ['Çalışanlara git', 'calisan'] };
   }
+  /* Ekipman: önce para kazandıranlar, sonra dert azaltanlar. İkinci makineden önce hiçbirini önermez. */
+  function donanim(S) {
+    const D = M.DONANIM, var_ = S.donanim, yok = k => !var_[k], git = ['Ekipmanlara bak', 'donanim'], az = S.sip.length < 3 && bos(S) > 0;
+    const sira = [az && 'sayfa', S.bozulan > S.bitenIs * .1 && 'kurutucu', 'tabla', 'kurutucu', S.puan < 4.5 && 'paket', 'sayfa', 'paket', 'alet', 'ups'].filter(k => k && yok(k)), k = sira[0];
+    if (!k) return { k: '', y: 'Ekipmanın tamam, kanka. Benim dükkânda bu kadarı yok.' };
+    if (S.yaz.length < 2) return { k: 'bekle', y: 'Önce ikinci makineni al, kanka. Ekipman tek makineyle parasını geç çıkarır.' };
+    const neden = { tabla: 'Makineler daha az bekler, gün sonunda fazladan iş çıkar.', kurutucu: 'Nemli filament baskıyı bozar, bozulan iş de para demek.', sayfa: 'Seni duyan artsın, makinen boş kalmasın.', paket: 'Puanın yükselince daha iyi işler geliyor.', alet: 'Bakıma daha seyrek para verirsin.', ups: 'Tam baskı bitecekken elektrik gider, ondan kurtulursun.' }[k];
+    if (S.kasa < D[k].tl + 1500) return { k: 'bekle', y: `Sıradaki “${D[k].ad}” olsun. ${neden} Ama kasanda ${tl(D[k].tl + 1500)} olunca al, dara düşme.` };
+    return { k: 'al', y: `“${D[k].ad}” al. ${neden}`, git };
+  }
   /* Kredi: işe yarayacak bir yeri ve taksiti çıkaracak kazancı varsa çek der */
   const haftalik = S => { const h = S.hafta, g = (S.t - hafta(S) * 168) / 24, bu = M.net(h) - MAAS(S) * g / 7, n = S.rapor ? M.net(S.rapor.hafta) : null; return n == null ? bu / Math.max(2, g) * 7 : g < 3 ? n : (n + bu / g * 7) / 2; };
   function kredi(S) {
@@ -138,7 +148,7 @@
     const d = S.rapor?.hafta, n = d ? M.net(d) : null, oran = M.teslimOrani(S), eksik = M.MAGAZA.makine - S.yaz.length, para = M.magazaBedel(S) - S.kasa, b = bos(S);
     if (S.magaza) return { k: '', y: 'Mağazan var artık, kanka. Ben hâlâ tezgâhın altındaki kutuları ayıklıyorum. Helal olsun.' };
     const hedef = eksik <= 0 && para <= 0 ? 'Mağaza için her şeyin tamam, ne bekliyorsun?' : `Mağazaya ${[eksik > 0 && eksik + ' makine', para > 0 && tl(para)].filter(Boolean).join(' ve ')} kaldı.`;
-    const dert = eksik <= 0 && para <= 0 ? '' : oran < .75 ? `Derdin geç teslim: son işlerin %${Math.round((1 - oran) * 100)} kadarı gecikmiş. Sırayı kısa tut.` : S.kasa < MAAS(S) && kalanGun(S) < 3 ? `Hafta sonu ${tl(MAAS(S))} maaş var, kasana dikkat et.` : b > 1 && S.sip.length ? `${b} makinen boş, listede de iş var. Doldur şunları.` : S.yaz.some(y => y.saat > M.BAKIM_SAAT) ? 'Bir makinen bakım istiyor. Üşenme, 300 lira için baskı yakma.' : n != null && n < 0 ? `Geçen hafta ${tl(-n)} zarar yazmışsın. Çok bozulduysa hızı düşür.` : n != null ? `Geçen hafta net ${tl(n)} yapmışsın, fena değil.` : 'Daha yolun başındasın, acele etme.';
+    const dert = eksik <= 0 && para <= 0 ? '' : oran < .75 ? `Derdin geç teslim: son işlerin %${Math.round((1 - oran) * 100)} kadarı gecikmiş. Sırayı kısa tut.` : S.kasa < MAAS(S) && kalanGun(S) < 3 ? `Hafta sonu ${tl(MAAS(S))} maaş var, kasana dikkat et.` : b > 1 && S.sip.length ? `${b} makinen boş, listede de iş var. Doldur şunları.` : S.yaz.some(y => y.saat > M.bakimSaat(S)) ? 'Bir makinen bakım istiyor. Üşenme, 300 lira için baskı yakma.' : n != null && n < 0 ? `Geçen hafta ${tl(-n)} zarar yazmışsın. Çok bozulduysa hızı düşür.` : n != null ? `Geçen hafta net ${tl(n)} yapmışsın, fena değil.` : 'Daha yolun başındasın, acele etme.';
     return { k: '', y: `${hedef} ${dert}`.trim(), git: eksik <= 0 && para <= 0 ? ['Mağazaya bakayım', 'ipsek', 'buyume'] : null };
   }
   /* E: elmas hesabı, G: kalıcı güçlendirmeler (Elmas.GUC) */
@@ -157,9 +167,9 @@
     'Tablayı silmeden baskı başlatan adamla dost olunmaz. Sen siliyorsun, değil mi?', 'Bir ara kahvaltılık bastım: tabak, bardak, yumurtalık. Yumurtayı da basacaktım, olmadı.', 'Kargocu beni her sabah “Yine mi sen?” diye karşılıyor. Adamla kardeş olduk.', 'Mağazanı açarsan tabelanı ben basarım, kanka. Para mara istemem.',
   ];
   const sohbet = S => ({ k: '', y: LAF[S.faruk.laf++ % LAF.length] });
-  const KONU = [['makine', 'Yazıcı alayım mı?'], ['filament', 'Filament alayım mı?'], ['hangi', 'Hangi işi basayım?'], ['yer', 'Yerimi büyüteyim mi?'], ['calisan', 'Çalışan alayım mı?'], ['kredi', 'Kredi çekeyim mi?'], ['elmas', 'Elmasla ne alayım?'], ['sus', 'Süs eşyası alayım mı?'], ['gidis', 'Nasıl gidiyorum?'], ['sohbet', 'Ne var ne yok?']];
+  const KONU = [['makine', 'Yazıcı alayım mı?'], ['filament', 'Filament alayım mı?'], ['hangi', 'Hangi işi basayım?'], ['yer', 'Yerimi büyüteyim mi?'], ['calisan', 'Çalışan alayım mı?'], ['donanim', 'Ne ekipman alayım?'], ['kredi', 'Kredi çekeyim mi?'], ['elmas', 'Elmasla ne alayım?'], ['sus', 'Süs eşyası alayım mı?'], ['gidis', 'Nasıl gidiyorum?'], ['sohbet', 'Ne var ne yok?']];
   const selam = S => { const s = M.saat(S), a = S.ben?.ad && S.ben.ad !== 'Patron' ? S.ben.ad : 'kanka'; return s >= 21 || s < 6 ? `Bu saatte ayakta mısın, ${a}? Ben de makine bekliyorum. Söyle.` : s < 12 ? `Günaydın, ${a}! Çay yeni demlendi. Ne soracaksın?` : `Hoş geldin, ${a}. Otur şöyle, dökül bakalım.`; };
-  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, yazici, siparis, elmas, kredi }[konu](S, a, b); }
+  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, yazici, siparis, elmas, kredi, donanim }[konu](S, a, b); }
 
   const api = { KARAR, KONU, selam, sor, yaziciFirsat, filFirsat, enIyiFil, daha, hafta };
   if (node) module.exports = api; else kok.Faruk = api;

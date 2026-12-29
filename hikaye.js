@@ -120,9 +120,9 @@
       ['Şu an çok doluyum', () => { }, 'Olsun, kanka, sıkma canını. Küçük Nazmi’yi uyandırmayı denerim.', 'Bir şey değişmedi.']] },
     { id: 'faruk3', kim: 'faruk', kos: S => oldu(S, 'faruk2'), y: () => 'Müşteri kılıflara bayıldı, ben de rezil olmaktan kurtuldum. Bütün toptancılara seni kardeşim diye tanıttım. Artık bana ne veriyorlarsa sana da o.', sec: [
       ['Sağ ol, kardeşim', S => { S.faruk.dost = 1; S.faruk.yaz = {}; S.faruk.fil = {}; }, 'Ne demek! Hadi, işinin başına. Vızıltı kesilmesin.', 'Faruk’un bulduğu indirimler kalıcı olarak arttı.']] },
-    /* Girişimci kredisi: 2. haftada bankadan teklif gelir; kabul etmeyen sonra Büyüme sayfasından çeker */
+    /* Girişimci kredisi: 2. haftada bankadan teklif gelir; kabul etmeyen sonra Atölyem sayfasından çeker */
     { id: 'kredi1', kim: 'banka', hemen: true, kos: S => M.krediAcik(S) && !S.kredi.borc && !S.kredi.biten, y: S => { const k = M.krediTeklif(S), n = x => x.toLocaleString('tr-TR'); return `Merhaba, bankadan geliyorum. Genç girişimcilere kredimiz var: ${n(k.tl)} TL veriyoruz, ${k.hafta} hafta boyunca haftada ${n(k.taksit)} TL geri ödüyorsunuz. Düzgün öderseniz sonraki kredi daha büyük olur.`; }, sec: [
-      ['Bir düşüneyim', () => { }, 'Tabii, acele etmeyin. Borç, planı olana iyi gelir. Kapımız açık.', 'Kredi Büyüme sayfasında duruyor. İstersen önce Faruk’a sor.'],
+      ['Bir düşüneyim', () => { }, 'Tabii, acele etmeyin. Borç, planı olana iyi gelir. Kapımız açık.', 'Kredi Atölyem sayfasında duruyor. İstersen önce Faruk’a sor.'],
       ['Krediyi çekiyorum', S => { M.krediAl(S); }, 'Hayırlı olsun! İlk taksit hafta sonunda, unutmayın.', 'Kredi kasana girdi. Taksitler pazar gecesi kendiliğinden ödenir.', S => !S.kredi.borc]] },
     { id: 'vekil1', kim: 'sevgili', hemen: true, kos: S => M.gun(S) >= M.VEKIL_GUN && sevgili(S), y: () => 'Günlerdir başını siparişlerden kaldıramadın. Bundan sonra siparişleri ben alayım, makineye de ben koyayım. Sen işi büyütmeye bak, olur mu?', sec: [
       ['Süper, siparişler sende', S => { S.vekil.var = S.vekil.acik = true; }, 'Anlaştık! Defteri bana ver, sen büyük işleri düşün.', 'Sıradan siparişleri makineye artık kendisi koyacak. Marka, zor ve özel işler sana kalır.'],
