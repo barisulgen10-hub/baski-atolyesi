@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '5.6', TARIH = '30 Aralık 2026, 00:25';   // surumle.sh yazar
+  const SURUM = '5.7', TARIH = '30 Aralık 2026, 00:34';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -80,10 +80,14 @@
       g.gain.setValueAtTime(.0001, ses.currentTime); g.gain.linearRampToValueAtTime(muzikDuzey(), ses.currentTime + (muzikYer ? .4 : 2.5)); k.connect(g).connect(ses.destination); k.start(0, muzikYer); muzikBas = ses.currentTime - muzikYer; muzik = g;
     } catch { if (s0 === ses) muzikAc = false; }
   }
-  const sesAc = () => { try { ses = ses || new (window.AudioContext || window.webkitAudioContext)(); if (ses.state !== 'running') ses.resume()?.catch?.(() => { }); muzikBasla(); } catch { } };
+  const IOS = 'standalone' in navigator;
+  /* iPhone oyun sesini "ortam sesi" sayıp sessiz modda susturur. "playback" müzik çalar gibi davranır, sessizde de duyulur. */
+  const sesTur = () => { try { if (navigator.audioSession) navigator.audioSession.type = ayar.ses || ayar.tus ? 'playback' : 'ambient'; } catch { } };
+  const sesAc = () => { try { sesTur(); ses = ses || new (window.AudioContext || window.webkitAudioContext)(); if (ses.state !== 'running') ses.resume()?.catch?.(() => { }); muzikBasla(); } catch { } };
   // Oyun sesi kapalıysa müzik de susar; müziğin kendi tuşu sadece müziği kapatır.
+  const sesDurum = () => !ayar.ses && !ayar.tus ? 'kapalı' : !ses ? 'başlamadı' : ses.state === 'running' ? 'çalışıyor' : ses.state === 'interrupted' ? 'telefon kesti' : 'bekliyor';
   const muzikYazi = () => ayar.ses && ayar.muzikAcik && ayar.muzik ? '%' + ayar.muzik : 'Kapalı';
-  function muzikAyarla() { yaz('ayar', ayar); if (muzik) { muzik.gain.cancelScheduledValues(ses.currentTime); muzik.gain.setTargetAtTime(muzikDuzey(), ses.currentTime, .05); } else sesAc(); }
+  function muzikAyarla() { yaz('ayar', ayar); sesTur(); if (muzik) { muzik.gain.cancelScheduledValues(ses.currentTime); muzik.gain.setTargetAtTime(muzikDuzey(), ses.currentTime, .05); } else sesAc(); }
   const muzikSatir = c => `<div class="sesayar ${c}${ayar.ses ? '' : ' kapali'}"><button type="button" data-is="muzikac" role="switch" aria-label="Müzik" aria-checked="${ayar.ses && ayar.muzikAcik && ayar.muzik > 0}" ${ayar.ses ? '' : 'disabled'}>${ik('nota')}</button><span>Müzik</span><input type="range" data-ayar="muzik" min="0" max="100" step="5" value="${ayar.muzik}" style="--d:${ayar.muzik}%" aria-label="Müzik düzeyi" ${ayar.ses ? '' : 'disabled'}><small>${muzikYazi()}</small></div>`;
   addEventListener('input', e => {
     const r = e.target; if (r.dataset?.ayar !== 'muzik') return; ayar.muzik = +r.value; ayar.muzikAcik = true; muzikAyarla();
@@ -91,10 +95,12 @@
   });
   /* Telefon arka planda sesi keser ve iPhone'da eski ses çoğu zaman bir daha açılmaz. Dönünce önce uyandırılır;
      iPhone'da ya da uyanmadıysa ilk dokunuşta ses baştan kurulur, müzik kaldığı yerden sürer. */
-  const IOS = 'standalone' in navigator; let bayat = false;
+  let bayat = false;
   function sesYenile() {
     bayat = false; const eski = ses; if (!eski) return; if (muzik) muzikYer = Math.max(0, eski.currentTime - muzikBas) % (32 * 4 * 60 / 76);
-    ses = muzik = null; muzikAc = false; try { eski.close()?.catch?.(() => { }); } catch { } sesAc();
+    try { muzik?.disconnect(); } catch { } ses = muzik = null; muzikAc = false; sesAc();
+    // Eskisi hemen kapatılmaz: iPhone kapatırken yenisini de susturabiliyor. Yenisi çalmaya başlayınca kapanır.
+    const yeni = ses; let n = 0; const kapat = () => { if (yeni?.state !== 'running' && ++n < 20) return setTimeout(kapat, 500); try { eski.close()?.catch?.(() => { }); } catch { } }; setTimeout(kapat, 1500);
   }
   function sesDon() {
     if (!ses) return; const s = ses, t = s.currentTime; bayat = true; try { s.resume()?.catch?.(() => { }); } catch { }
@@ -103,7 +109,8 @@
   addEventListener('visibilitychange', () => { if (!ses) return; if (document.hidden) { bayat = true; ses.suspend()?.catch?.(() => { }); } else sesDon(); });
   addEventListener('pageshow', e => { if (e.persisted) sesDon(); });
   if (muzikDuzey()) setTimeout(() => window.Muzik?.hazirla(), 300);
-  addEventListener('pointerdown', () => { basili = true; sesAc(); }, true);
+  // iPhone sesi parmak kalkınca açtırır; basınca kurulan ses sessiz kalabiliyor
+  addEventListener('pointerdown', () => { basili = true; if (!IOS) sesAc(); }, true);
   for (const e of ['touchend', 'click']) addEventListener(e, () => { if (ses && (bayat || ses.state === 'interrupted')) sesYenile(); else if (!ses || ses.state !== 'running') sesAc(); }, true);
   $('kart').addEventListener('scroll', () => { elT = performance.now(); }, true); addEventListener('pointerup', () => { elT = performance.now(); }, true);
   for (const e of ['pointerup', 'pointercancel']) addEventListener(e, () => setTimeout(() => { basili = false; }, 60), true);
@@ -490,7 +497,7 @@
       uyari: () => p('Bu oyunda sigorta, vergi ve şirket masrafları yok. Yazıcı ve filament fiyatları gerçek piyasadan alındı. Bastığın işi, filamentin gramının 3 katına satarsın: Kilosu 1.000 TL olanın gramı 1 TL, satışı 3 TL. Elektrik faturası hafta sonunda gelir.') + p('Bu uyarı bir kez gösterilir.') + b('Anladım, başla', 'm-anladim', '', 'ilk'),
       yeni: () => p('Devam eden bir oyunun var. Yeni oyun onun yerine geçer.' + (kayit.yedek ? ` Yedeklersen eski yedeğin (${ozet(kayit.yedek)}) silinir.` : '')) + b('Yedekle ve başla', 'm-yedekle', '', 'ilk') + b('Yedeklemeden başla', 'm-yeni') + geri,
       kayit: () => b('Devam et', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"' + (kayit.devam ? '' : ' disabled')) + b('Yedek oyunu aç', 'm-ac', ozet(kayit.yedek), '', 'data-v="yedek"' + (kayit.yedek ? '' : ' disabled')) + geri,
-      ayar: () => b('Oyun sesi', 'm-ses', ayar.ses ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ses}"`) + b('Buton sesi', 'm-tus', ayar.tus ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.tus}"`) + muzikSatir('') + b('İpucu tuşu', 'm-ipucu', ayar.ipacik ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ipacik}"`) + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
+      ayar: () => b('Oyun sesi', 'm-ses', ayar.ses ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ses}"`) + b('Buton sesi', 'm-tus', ayar.tus ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.tus}"`) + muzikSatir('') + b('İpucu tuşu', 'm-ipucu', ayar.ipacik ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ipacik}"`) + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}<br>Ses: ${sesDurum()}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
     };
     koy($('menuic'), E[menuSayfa]());
   }
@@ -581,7 +588,7 @@
     'm-nasil': () => { ac({ ...M.yeni('orta'), deneme: true }); benKur(); hikKur([]); rehberBasla(); }, 'r-ileri': () => rehber.n < rehber.L.length - 1 ? rehberAdim(rehber.n + 1) : rehberBitir(), 'r-gec': () => rehberBitir(true), 'm-ses': () => { IS.ses(); menuCiz(); }, 'm-tus': () => { IS.tus(); menuCiz(); }, 'm-ipucu': () => { IS.ipuclari(); menuCiz(); }, 'm-zorluk': () => { ayar.zorluk = sonraki(ayar.zorluk); yaz('ayar', ayar); menuCiz(); },
     ipuclari: () => { ayar.ipacik = !ayar.ipacik; yaz('ayar', ayar); kart && kartCiz(); }, ipkapa: () => { ayar.ipacik = false; yaz('ayar', ayar); kartKapat(); haber('İpuçları kapandı, menüden açarsın'); },
     tus: () => { ayar.tus = !ayar.tus; yaz('ayar', ayar); kart && kartCiz(); }, zorluk: () => { S.zorluk = sonraki(S.zorluk); kaydet(); kartCiz(); },
-    ses: () => { ayar.ses = !ayar.ses; muzikAyarla(); kart && kartCiz(); },
+    ses: () => { ayar.ses = !ayar.ses; if (IOS && ayar.ses) sesYenile(); muzikAyarla(); if (ayar.ses) SES.para(); kart && kartCiz(); },
     muzikac: () => { ayar.muzikAcik = !(ayar.muzikAcik && ayar.muzik); if (!ayar.muzik) ayar.muzik = 30; muzikAyarla(); menuAcik ? menuCiz() : kartCiz(); }, yedekle: () => { kaydet('yedek'); kartKapat(); haber('Yedeğe kaydedildi', 1); }, anamenu: () => { kaydet(); S = null; kart = null; kartCiz(); menuAcik = true; $('menu').hidden = false; $('oyun').hidden = true; sayfa('ana'); kapakBoy = ''; },
     kapat: kartKapat, sekme: v => { sekme = v; $('liste').scrollTop = 0; }, gor: v => { gor = v === 'tum' ? v : +v; }, yazsekme: v => { yazSekme = v; }, marka: v => { marka = v; },
     ayrinti: () => { kart.ac = !kart.ac; kartCiz(); $('kart').scrollTop = 0; },

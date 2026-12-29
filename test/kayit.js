@@ -28,17 +28,19 @@ const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/'
   // iPhone gibi: arka plana geçen ses kesilir, uyandırınca bir daha çalışmaz; yalnız yenisi çalar
   const ses = async ios => {
     const c = await baglam(`(${ios => {
-      if (ios) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => false }); const A = window.AudioContext; window.sesler = [];
+      if (ios) Object.defineProperty(Navigator.prototype, 'standalone', { get: () => false }); const A = window.AudioContext; window.sesler = []; if (ios) Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' } });
       window.AudioContext = class extends A { constructor() { super(); sesler.push(this); this.olu = false; } get state() { return this.olu && super.state !== 'closed' ? 'interrupted' : super.state; } suspend() { if (ios) this.olu = true; return super.suspend(); } resume() { return this.olu ? new Promise(() => { }) : super.resume(); } };
     }})(${ios})`), p = await sayfa(c), D = () => p.evaluate(() => ({ n: sesler.length, d: sesler.map(s => s.state), m: __oyun.muzik }));
     await yeni(p); await p.waitForFunction(() => __oyun.muzik?.duzey > .05, null, { timeout: 20000 });
     for (let i = 1; i <= 2; i++) {
       await gizle(p, true); await p.waitForTimeout(200); await gizle(p, false); await p.waitForTimeout(500); await p.tap('#b-dur'); await p.waitForFunction(() => __oyun.muzik?.duzey > .1, null, { timeout: 8000 }).catch(() => { }); const d = await D();
-      assert.equal(d.n, ios ? i + 1 : 1, JSON.stringify(d)); assert.equal(d.d.at(-1), 'running'); assert(d.m && d.m.duzey > .1 && d.m.durum === 'running', JSON.stringify(d)); assert(d.d.slice(0, -1).every(x => x === 'closed'), JSON.stringify(d));
+      assert.equal(d.n, ios ? i + 1 : 1, JSON.stringify(d)); assert.equal(d.d.at(-1), 'running'); assert(d.m && d.m.duzey > .1 && d.m.durum === 'running', JSON.stringify(d)); if (ios) { assert.equal(d.d.at(-2), 'interrupted', 'eski ses yenisi çalmadan kapandı'); await p.waitForFunction(() => sesler.slice(0, -1).every(s => s.state === 'closed'), null, { timeout: 8000 }); assert.equal(await p.evaluate(() => navigator.audioSession.type), 'playback'); }
       await p.tap('#b-dur'); assert.equal((await D()).n, d.n, 'her dokunuşta ses yeniden kuruluyor');
     }
     // Telefon araması gibi: sayfa gizlenmeden kesilirse de ilk dokunuşta geri gelir
     if (ios) { await p.evaluate(() => sesler.at(-1).suspend()); await p.waitForTimeout(100); await p.tap('#b-dur'); await p.waitForFunction(() => __oyun.muzik?.durum === 'running', null, { timeout: 8000 }); }
+    // Sesi kapatıp açmak iPhone'da sesi baştan kurar
+    if (ios) { const n = (await D()).n; await p.tap('#b-menu'); await p.tap('[data-is=ses]'); assert.equal((await D()).n, n); await p.tap('[data-is=ses]'); assert.equal((await D()).n, n + 1); await p.waitForFunction(() => __oyun.muzik?.duzey > .1, null, { timeout: 8000 }); await p.tap('#kart header [data-is=kapat]'); }
     // Sesi kapalı oyuncuda dönünce müzik başlamaz
     await p.tap('#b-menu'); await p.tap('[data-is=ses]'); await gizle(p, true); await p.waitForTimeout(100); await gizle(p, false); await p.tap('#kart header [data-is=kapat]'); await p.waitForTimeout(700); const m = (await D()).m; assert(!m || m.duzey < .01, 'kapalı ses geri açıldı'); await c.close(); return ios ? 'iPhone sesi' : 'diğer telefonlarda ses';
   };
