@@ -127,3 +127,4 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 #logo{filter:drop-shadow(0 14px 14px rgba(0,0,0,.45))}
 /* Rapor */
 .net{margin:2px 0 8px;padding:10px 14px;border-radius:16px;background:#DCE8F5}.net b{font-size:27px;white-space:nowrap;letter-spacing:-.03em}.net small{font-size:13px;font-weight:500;color:var(--ara)}.net.eksi{background:#FBE3C0}.net.eksi b{color:#8A4B00}#kart table{margin-bottom:8px}#liste>.dugme{margin-bottom:10px}
+#surum{line-height:1.35;width:min(100%,304px);font-size:14px;text-align:center;color:#C9DBEE}

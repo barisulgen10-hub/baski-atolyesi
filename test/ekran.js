@@ -29,7 +29,7 @@ const srv = http.createServer((q, r) => {
   const b1 = async () => {
     await p.goto(`http://localhost:${srv.address().port}/`); await bek(1100); await cek('00-acilis'); await bek(1100); await cek('00b-acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); await cek('01-menu');
     await dok('text=Katkı verenler'); assert(await p.locator('text=Barış ve Claude').isVisible()); await cek('01b-katki'); await dok('text=Geri');
-    await dok('[data-is=m-ayar]'); await cek('01c-ayar'); await dok('[data-is=m-tus]'); assert.equal(await p.getAttribute('[data-is=m-tus]', 'aria-checked'), 'false'); assert.equal(await p.getAttribute('[data-is=m-ses]', 'aria-checked'), 'true'); await dok('[data-is=m-tus]');
+    await dok('[data-is=m-ayar]'); await cek('01c-ayar'); assert(/^Sürüm \d+\.\d+\d{1,2} \S+ 20\d\d, \d\d:\d\d$/.test(await p.textContent('#surum')), 'sürüm tarihi yok'); await dok('[data-is=m-tus]'); assert.equal(await p.getAttribute('[data-is=m-tus]', 'aria-checked'), 'false'); assert.equal(await p.getAttribute('[data-is=m-ses]', 'aria-checked'), 'true'); await dok('[data-is=m-tus]');
     for (const z of ['Zor', 'Kolay', 'Orta']) { await dok('[data-is=m-zorluk]'); assert(new RegExp(z + '$').test(await p.textContent('[data-is=m-zorluk]')), z); } await dok('text=Geri');
     await dok('[data-is=m-basla]'); await cek('02-uyari'); await dok('text=Anladım'); await bek(600); await cek('03-baslangic');
     await dok('[data-is=siparis]'); await bek(250); await cek('04-siparis'); assert(await S(() => __oyun.S.sip.every(o => o.acele || o.ucret === o.gram * 3)));

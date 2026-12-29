@@ -1,7 +1,7 @@
 /* Hesaba kayıt: bir telefonda oyna, başka telefonda devam et (sahte veritabanıyla) */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const kok = path.join(__dirname, '..'), TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }, depo = {};
-const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/' ? 'index.html' : q.url); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TUR[path.extname(f)] }); r.end(fs.readFileSync(f)); }).listen(0, async () => {
+const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/' ? 'index.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TUR[path.extname(f)] }); r.end(fs.readFileSync(f)); }).listen(0, async () => {
   const b = await chromium.launch();
   const telefon = async () => {
     const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.on('pageerror', e => { console.log('HATA', e.message); process.exitCode = 1; });
