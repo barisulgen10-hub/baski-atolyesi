@@ -46,10 +46,11 @@
 
   function yerles() {
     const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return false; dpr = Math.min(2.5, window.devicePixelRatio || 1); c.width = w * dpr; c.height = h * dpr;
-    const ad = [...'GAMBA'], bos = 46, en = ad.reduce((s, k) => s + HARF[k][0], 0) + bos * 4, B = Math.min(w * .84, h * .74, 620) / (en / 1000), H = B * BUYUK, yer = h * (h < 480 ? .42 : .45);
+    const ad = [...'GAMBA'], bos = 46, en = ad.reduce((s, k) => s + HARF[k][0], 0) + bos * 4, yatay = w > h, B = Math.min(w * (yatay ? .6 : .84) / (en / 1000), yatay ? h / 5.9 / BUYUK : 1e9, 620 / (en / 1000)), H = B * BUYUK, yer = yatay ? h / 2 - H * .42 : h * .45;   // yatayda topun tepesinden yüzde yazısına kadar her şey ortalanır
     let sx = w / 2 - en * B / 2000; harfler = ad.map((k, i) => { const g = HARF[k][0] * B / 1000, o = { x: sx + g / 2, y: yer + [0, .035, -.02, .035, 0][i] * H, a: [-.055, .035, 0, -.035, .055][i], s: harfResmi(k, B) }; sx += g + bos * B / 1000; return o; });
-    const r = H * .3, m = harfler[2]; ZE = yer; const yolE = Math.min(w * .7, B * 2.7), yolY = Math.min(h - r * 3.4, yer + H * (h < 480 ? 1.75 : 2.55));
-    G = { w, h, B, H, r, tepe: { x: m.x, y: m.y - H * 1.03 - r * .72 }, yol: { a: w / 2 - yolE / 2, b: w / 2 + yolE / 2, y: yolY, k: Math.max(9, H * .24) }, kutu: { y: yer + H * .62, h: H * .5 } };
+    const r = H * .3, m = harfler[2]; ZE = yer; const yolE = Math.min(w * .7, B * 2.7), yolY = Math.min(h - r * 3.4, yer + H * (yatay ? 1.75 : 2.55));
+    const tepeY = m.y - H * 1.03 - r * .72;
+    G = { w, h, B, H, r, zip: Math.min(H * 1.75, yer - r * 2.2), zipT: Math.min(H * 2.5, Math.max(H * 1.3, yer - r * 2.2)), zipU: Math.min(H * 1.1, Math.max(r, tepeY - r * 1.2)), tepe: { x: m.x, y: tepeY }, yol: { a: w / 2 - yolE / 2, b: w / 2 + yolE / 2, y: yolY, k: Math.max(9, H * .24) }, kutu: { y: yer + H * .62, h: H * .5 } };
     top = topResmi(r); return true;
   }
   /* Kalın kenarlı, altına doğru derinliği olan harf */
@@ -76,13 +77,13 @@
     if (az) return { ...T, vx: 0, vy: 0, d: 0 };
     if (faz === 'giris') {
       if (t < ILK) { const u = t / ILK, b = zemin(0), y0 = -G.r * 2; return { x: b.x - G.w * .16 * (1 - u), y: y0 + (b.y - y0) * u * u, vx: G.w * .16, vy: 2 * (b.y - y0) * u, d: t * 7 }; }
-      if (t < SON) { const i = Math.floor((t - ILK) / ARA), u = (t - ILK) / ARA - i; return { ...uc(zemin(i), zemin(i + 1), u, H * 1.75), d: t * 7 }; }
-      if (t < TEPE) return { ...uc(zemin(4), T, (t - SON) / (TEPE - SON), H * 2.5), d: t * 7 };
+      if (t < SON) { const i = Math.floor((t - ILK) / ARA), u = (t - ILK) / ARA - i; return { ...uc(zemin(i), zemin(i + 1), u, G.zip), d: t * 7 }; }
+      if (t < TEPE) return { ...uc(zemin(4), T, (t - SON) / (TEPE - SON), G.zipT), d: t * 7 };
       if (t < IN) { let k = t - TEPE, d = TEPE * 7, y = 0; for (const [s, yk] of [[.3, .42], [.2, .16], [.13, .05]]) { if (k < s) { y = 4 * yk * H * (k / s) * (1 - k / s); break; } k -= s; } const bas = IN - t < .16 ? Math.sin((1 - (IN - t) / .16) * Math.PI) : 0, m = Math.max(0, 1 - mSpring()); return { ...T, y: T.y - y + m * H, vx: 0, vy: 0, d: d + (sm((t - TEPE) / .8)) * (Math.PI * 2 * Math.ceil(d / Math.PI / 2) - d), bas: bas * .2 }; }
-      return { ...uc(T, A, Math.min(1, (t - IN) / (YOL - IN)), H * .75), d: -(t - IN) * 8 };
+      return { ...uc(T, A, Math.min(1, (t - IN) / (YOL - IN)), Math.min(H * .75, G.zipU)), d: -(t - IN) * 8 };
     }
     if (faz === 'yukle') { const X = A.x + (B.x - A.x) * sonP; return { x: X, y: A.y, vx: 0, vy: 0, d: -(YOL - IN) * 8 + (X - A.x) / G.r }; }
-    const u = Math.min(1, donus / DON); return u < 1 ? { ...uc(B, T, u, B.y - T.y + H * 1.1), d: u * Math.PI * -4 } : { ...T, y: T.y + Math.max(0, 1 - mSpring()) * H, vx: 0, vy: 0, d: 0 };
+    const u = Math.min(1, donus / DON); return u < 1 ? { ...uc(B, T, u, B.y - T.y + G.zipU), d: u * Math.PI * -4 } : { ...T, y: T.y + Math.max(0, 1 - mSpring()) * H, vx: 0, vy: 0, d: 0 };
   }
   const cok = k => k <= 0 ? 0 : Math.exp(-6 * k) * Math.sin(20 * k) * .2, mSpring = () => 1 - (faz === 'donus' || faz === 'perde' ? cok(donus - DON) : cok(t - TEPE));   // top üstüne düşünce M çöker
 
@@ -132,7 +133,7 @@
   }
 
   function kare(z) {
-    if (bitti) return; const dt = Math.min(.05, son ? (z - son) / 1000 : 0); son = z; if (!G && !yerles()) return requestAnimationFrame(kare);
+    if (bitti) return; const dt = Math.min(.05, son ? (z - son) / 1000 : 0); son = z; if ((!G || el.clientWidth !== G.w || el.clientHeight !== G.h) && !boyut()) return requestAnimationFrame(kare);   // telefon dönünce ölçü her karede yakalanır
     if (atla && hazir && faz !== 'perde') { faz = 'perde'; donus = Math.max(DON, donus); t = 0; }
     if (faz === 'giris') {
       t += dt; while (vurulan < 6 && t >= (vurulan < 5 ? ILK + ARA * vurulan : TEPE)) { if (vurulan < 5) sac(harfler[vurulan].x, ZE, 9); else { sac(G.tepe.x - G.H * .3, G.tepe.y + G.r, 10, 1.1); sac(G.tepe.x + G.H * .3, G.tepe.y + G.r, 10, 1.1); } vurulan++; }
@@ -150,8 +151,8 @@
     }
     requestAnimationFrame(kare);
   }
-  function kapat() { if (bitti) return; bitti = true; el.hidden = true; el.style.display = 'none'; c.width = c.height = 0; if (tema.isConnected && !eskiTema) tema.remove(); removeEventListener('resize', boyut); }
-  const boyut = () => { if (!bitti) yerles(); };
-  el.addEventListener('click', () => { atla = true; }); addEventListener('resize', boyut); requestAnimationFrame(kare);
+  function kapat() { if (bitti) return; bitti = true; el.hidden = true; el.style.display = 'none'; c.width = c.height = 0; if (tema.isConnected && !eskiTema) tema.remove(); }
+  const boyut = () => { parca = []; merkez = null; return yerles(); };
+  el.addEventListener('click', () => { atla = true; }); requestAnimationFrame(kare);
   window.Gamba = { hazir: () => { hazir = true; }, kapat };
 })();
