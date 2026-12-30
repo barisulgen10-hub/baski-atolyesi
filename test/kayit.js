@@ -13,7 +13,7 @@ const srv = http.createServer((q, r) => { const f = path.join(kok, q.url === '/'
   const kapatAc = async () => {
     const c = await baglam(), p = await sayfa(c); assert.equal(await p.locator('[data-is=m-ac]').count(), 0); await yeni(p); await koy(p, 7777); await gizle(p, true); await p.close();
     const e = await sayfa(c); await e.tap('[data-is=m-ac]'); await e.waitForTimeout(30);
-    const q = await sayfa(c), ilk = q.locator('#menuic button').first(); assert.match(await ilk.textContent(), /Devam et.*7\.777 TL/); if (cik) await q.screenshot({ path: cik + '/180-menu.png' }); await ilk.tap(); assert(await kasa(q) >= 7777);
+    const q = await sayfa(c), ilk = q.locator('#menuic button').first(); assert.match(await ilk.textContent(), /Oyuna gir.*7\.777 TL/); if (cik) await q.screenshot({ path: cik + '/180-menu.png' }); await ilk.tap(); assert(await kasa(q) >= 7777);
     // Arkada kalan eski sekme yeni kaydı ezmez, dönünce yeni kayıttan sürer
     await koy(q, 9000); await q.waitForTimeout(30); await gizle(q, true); assert.equal(await sakli(e), 9000);
     await koy(e, 1111); await gizle(e, true); assert.equal(await sakli(e), 9000, 'eski sekme kaydı ezdi'); await e.evaluate(() => dispatchEvent(new Event('pagehide'))); assert.equal(await sakli(e), 9000);

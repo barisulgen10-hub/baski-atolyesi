@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '7.6', TARIH = '30 Aralık 2026, 12:28';   // surumle.sh yazar
+  const SURUM = '7.7', TARIH = '30 Aralık 2026, 13:15';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -663,20 +663,22 @@
   /* ---- Ana menü ---- */
   const ozet = k => k ? `${M.gun(k)}. gün, ${tl(k.kasa)}` : 'Boş';
   function menuCiz() {
-    const MI = { 'm-ana': 'geri', 'm-basla': 'oynat', 'm-nasil': 'soru', 'm-kayit': 'liste', 'm-ayar': 'ayar', 'm-katki': 'yildiz', 'm-anladim': 'oynat', 'm-yedekle': 'tamam', 'm-yeni': 'oynat', 'm-ac': 'oynat', 'm-ses': 'nota', 'm-tus': 'nota', 'm-ipucu': 'soru', 'm-ipuc': 'yildiz', 'm-zorluk': 'yildiz' };
+    const MI = { 'm-ana': 'geri', 'm-basla': 'oynat', 'm-nasil': 'soru', 'm-kayit': 'liste', 'm-ayar': 'ayar', 'm-katki': 'yildiz', 'm-anladim': 'oynat', 'm-yedekle': 'tamam', 'm-yeni': 'oynat', 'm-ac': 'oynat', 'm-ses': 'nota', 'm-tus': 'nota', 'm-ipucu': 'soru', 'm-ipuc': 'yildiz', 'm-zorluk': 'yildiz', 'm-yardim': 'soru' };
     const b = (t, is, s = '', c = '', d = '') => `<button type="button" data-is="${is}" class="${c}" ${d}>${ik(MI[is])}<span>${t}</span><small>${s}</small></button>`, sal = (t, is, a) => `<button type="button" class="salter" data-is="${is}" role="switch" aria-checked="${!!a}">${ik(MI[is])}<span>${t} ${a ? 'açık' : 'kapalı'}</span><i></i></button>`, geri = b('Geri', 'm-ana'), p = t => `<p style="font-size:17px;margin-bottom:6px">${t}</p>`;
     const E = {
-      ana: () => (kayitVar ? '' : p('Bu tarayıcı kayıt tutmuyor. Gizli sekmedeysen linki normal sekmede aç.')) + (kayit.devam ? b('Devam et', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"') + b('Yeni oyun', 'm-basla', M.ZORLUK[ayar.zorluk].ad) : b('Başla', 'm-basla', M.ZORLUK[ayar.zorluk].ad, 'ilk')) + b('Nasıl oynanır?', 'm-nasil') + b('İpuçları', 'm-ipuc') + b('Kayıtlı oyunu aç', 'm-kayit', [kayit.devam, kayit.yedek].filter(Boolean).length + ' kayıt') + b('Ayarlar', 'm-ayar') + b('Katkı verenler', 'm-katki'),
+      ana: () => (kayitVar ? '' : p('Bu tarayıcı kayıt tutmuyor. Gizli sekmedeysen linki normal sekmede aç.')) + (kayit.devam ? b('Oyuna gir', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"') : b('Oyuna gir', 'm-basla', '', 'ilk')) + b('Kayıtlı oyunu aç', 'm-kayit') + b('Ayarlar', 'm-ayar'),
+      yardim: () => b('Nasıl oynanır?', 'm-nasil') + b('İpuçları', 'm-ipuc') + sal('İpucu tuşu', 'm-ipucu', ayar.ipacik) + b('Katkı verenler', 'm-katki') + geri,
       ipuc: () => `<div class="iplist">${IPUCU.map(([, b, y, t]) => typeof t === 'string' ? `<button type="button" data-is="oneri" data-v="${t}" class="anahtar" role="switch" aria-checked="${ayar.oneri[t]}"><span><b>${b}</b>${y()}</span><em><i></i>${ayar.oneri[t] ? 'Açık' : 'Kapalı'}</em></button>` : `<p><b>${b}</b>${y()}</p>`).join('')}</div>` + geri,
       uyari: () => p('Bu oyunda sigorta, vergi ve şirket masrafları yok. Yazıcı ve filament fiyatları gerçek piyasadan alındı. Bastığın işi, filamentin gramının 3 katına satarsın: Kilosu 1.000 TL olanın gramı 1 TL, satışı 3 TL. Elektrik faturası hafta sonunda gelir.') + p('Bu uyarı bir kez gösterilir.') + b('Anladım, başla', 'm-anladim', '', 'ilk'),
       yeni: () => p('Devam eden bir oyunun var. Yeni oyun onun yerine geçer.' + (kayit.yedek ? ` Yedeklersen eski yedeğin (${ozet(kayit.yedek)}) silinir.` : '')) + b('Yedekle ve başla', 'm-yedekle', '', 'ilk') + b('Yedeklemeden başla', 'm-yeni') + geri,
-      kayit: () => b('Devam et', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"' + (kayit.devam ? '' : ' disabled')) + b('Yedek oyunu aç', 'm-ac', ozet(kayit.yedek), '', 'data-v="yedek"' + (kayit.yedek ? '' : ' disabled')) + geri,
-      ayar: () => sal('Oyun sesi', 'm-ses', ayar.ses) + sal('Buton sesi', 'm-tus', ayar.tus) + muzikSatir('') + sal('İpucu tuşu', 'm-ipucu', ayar.ipacik) + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
+      kayit: () => b('Devam et', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"' + (kayit.devam ? '' : ' disabled')) + b('Yedek oyunu aç', 'm-ac', ozet(kayit.yedek), '', 'data-v="yedek"' + (kayit.yedek ? '' : ' disabled')) + b('Yeni oyun', 'm-basla', M.ZORLUK[ayar.zorluk].ad) + geri,
+      ayar: () => sal('Oyun sesi', 'm-ses', ayar.ses) + sal('Buton sesi', 'm-tus', ayar.tus) + muzikSatir('') + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + b('Yardım ve bilgi', 'm-yardim') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
     };
     koy($('menuic'), E[menuSayfa](), menuSayfa);
   }
   const sonraki = z => { const k = Object.keys(M.ZORLUK); return k[(k.indexOf(z) + 1) % k.length]; };
   const zorlukYazi = z => { const a = M.ZORLUK[z]; return `${tl(a.kasa)} ile başlarsın, maaş kişi başı haftada ${tl(a.maas)}.` + ({ kolay: ' Az sorun çıkar, süreler uzundur.', orta: ' Sorunlar ve süreler dengelidir.', zor: ' Daha çok sorun çıkar, süreler kısadır.' })[z]; };
+  const USTSAYFA = { yardim: 'ayar', ipuc: 'yardim', katki: 'yardim', yeni: 'kayit' };   // Geri tuşu bir üst sayfaya döner
   const sayfa = s => { menuSayfa = s; menuCiz(); };
   function ac(k) { S = H.tamamla(U.tamamla(M.tamamla(JSON.parse(JSON.stringify(k))))); baslangic = S.zaman || 0; if (!S.deneme) sonYaz = Math.max(Date.now(), oku('devam')?.zaman || 0); sahne.npc = []; sahne.sifirla(); kasaG = null; sahne.kat.forEach(x => x.imza = ''); menuAcik = false; durdu = false; kart = null; bekGelis = []; satTL = 0; if (S.ben) S.ben = { ...K.BEN, ...S.ben }; S.elde = null; bekRapor = null; elBagla(); oneriUygula(); gor = 'tum'; sekme = 'siparis'; sayfa('ana'); $('menu').hidden = true; $('oyun').hidden = false; $('kart').hidden = $('perde').hidden = true; kaydet(); cizHepsi(); }
 
@@ -763,7 +765,7 @@
   const adOku = () => S.calisan.forEach((_, i) => { const v = $('ad' + i)?.value.trim(); if (v) { const y = v.slice(0, 12), d = y !== S.calisan[i]; S.calisan[i] = y; if (!i && d) sevSakla(); } });
   const hata = e => { if (e) { haber(e); return true; } return false; };
   const IS = {
-    'm-ana': () => sayfa('ana'), 'm-kayit': () => sayfa('kayit'), 'm-ayar': () => sayfa('ayar'), 'm-katki': () => sayfa('katki'), 'm-basla': () => kayit.devam ? sayfa('yeni') : basla(),
+    'm-ana': () => sayfa(USTSAYFA[menuSayfa] || 'ana'), 'm-yardim': () => sayfa('yardim'), 'm-kayit': () => sayfa('kayit'), 'm-ayar': () => sayfa('ayar'), 'm-katki': () => sayfa('katki'), 'm-basla': () => kayit.devam ? sayfa('yeni') : basla(),
     'm-yedekle': () => { kayit.yedek = kayit.devam; yaz('yedek', kayit.yedek); kirli.add('yedek'); basla(); }, 'm-yeni': basla, 'm-anladim': () => { ayar.uyari = true; yaz('ayar', ayar); yeniOyun(); }, 'm-ac': v => { if (!kayit[v]) return; surdur(kayit[v]); },
     'm-nasil': () => { ac({ ...M.yeni('orta'), deneme: true }); benKur(); hikKur([]); rehberBasla(); }, 'r-ileri': () => rehber.n < rehber.L.length - 1 ? rehberAdim(rehber.n + 1) : rehberBitir(), 'r-gec': () => rehberBitir(true), 'm-ses': () => { IS.ses(); menuCiz(); }, 'm-tus': () => { IS.tus(); menuCiz(); }, 'm-ipucu': () => { IS.ipuclari(); menuCiz(); }, 'm-zorluk': () => { ayar.zorluk = sonraki(ayar.zorluk); yaz('ayar', ayar); menuCiz(); },
     ipuclari: () => { ayar.ipacik = !ayar.ipacik; yaz('ayar', ayar); kart && kartCiz(); }, ipkapa: () => { ayar.ipacik = false; yaz('ayar', ayar); kartKapat(); haber('İpuçları kapandı, menüden açarsın'); },
