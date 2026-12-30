@@ -4,6 +4,7 @@ Telefonda dikey ya da yatay oynanan 3D yazıcı işletme oyunu. Kurulum istemez,
 
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `urun.js`: oyuncunun kendi ürünleri, Ar-Ge, rakipler ve adım adım hedefler
+- `zincir.js`: mağazalar, müdürler, sözleşmeler, pazarlık ve elle sökme
 - `urunresim.js`: ürünlerin kaliteye göre değişen çizimleri
 - `cizim.js`: atölye çizimi
 - `faruk.js`: yan komşu Faruk’un tavsiyeleri ve haftalık fırsatları

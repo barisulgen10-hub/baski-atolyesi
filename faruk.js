@@ -2,7 +2,7 @@
    Her cevap: { k: 'al' | 'bekle' | 'alma' | '', y: ne der, git: [tuş yazısı, dokunuş, değer, ek veri] }. Ekrandan bağımsızdır. */
 (function (kok) {
   'use strict';
-  const node = typeof module !== 'undefined' && module.exports, M = node ? require('./motor.js') : kok.Motor, U = node ? require('./urun.js') : kok.Urun;
+  const node = typeof module !== 'undefined' && module.exports, M = node ? require('./motor.js') : kok.Motor, U = node ? require('./urun.js') : kok.Urun, Z = node ? require('./zincir.js') : kok.Zincir;
   const YER = ['Toptancı Sami', 'Makineci Nuri', 'Depocu Levent', 'Çarşıdaki Sevim Abla', 'Eski patronum Orhan'];
   const KARAR = { al: 'Al derim', bekle: 'Bekle derim', alma: 'Alma derim', yap: 'Böyle yap' };
   const sayi = n => Math.round(n).toLocaleString('tr-TR'), tl = n => sayi(n) + ' TL', kg = g => (Math.ceil(g / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' kg';
@@ -155,7 +155,11 @@
   }
   function gidis(S) {
     const d = S.rapor?.hafta, n = d ? M.net(d) : null, oran = M.teslimOrani(S), eksik = M.MAGAZA.makine - S.yaz.length, para = M.magazaBedel(S) - S.kasa, b = bos(S);
-    if (S.magaza) return { k: '', y: 'Mağazan var artık, kanka. Ben hâlâ tezgâhın altındaki kutuları ayıklıyorum. Helal olsun.' };
+    if (S.magaza) {
+      const git = ['Mağazalara bak', 'ipsek', 'magaza'], ms = S.zincir.L.find(d => !d.mud), kt = S.zincir.L.find(d => d.belli && Z.SEMT[d.s].sever[d.v] < 1); if (S.magaza >= Z.HEDEF) return { k: '', y: 'On mağaza, kanka! Ben hâlâ tezgâhın altındaki kutuları ayıklıyorum. Helal olsun.' };
+      if (ms) return { k: '', y: `${Z.SEMT[ms.s].ad} mağazanın müdürü yok, satış yarıda kalıyor. İlk iş ona birini bul.`, git }; if (kt) return { k: '', y: `${Z.SEMT[kt.s].ad} vitrini tutmamış. Orası bence ${tutan(S, kt.s)} ister.`, git };
+      const p = Z.enUcuz(S) - S.kasa; return { k: '', y: `Mağazalardan günde ${tl(Z.toplamNet(S))} kalıyor. ${p > 0 ? `Sıradaki mağazaya ${tl(p)} kaldı.` : 'Paran sıradaki mağazaya yetiyor, bekletme.'}`, git };
+    }
     const birinci = S.raf.sira === 1, hedef = eksik <= 0 && para <= 0 ? !birinci ? `Paran da makinen de tamam ama semtte ${S.raf.sira}. sıradasın. Birinci olunca mağazayı açarsın.` : 'Mağaza için her şeyin tamam, ne bekliyorsun?' : `Mağazaya ${[eksik > 0 && eksik + ' makine', para > 0 && tl(para)].filter(Boolean).join(' ve ')} kaldı.`;
     const dert = eksik <= 0 && para <= 0 ? '' : oran < .75 ? `Derdin geç teslim: son işlerin %${Math.round((1 - oran) * 100)} kadarı gecikmiş. Sırayı kısa tut.` : S.kasa < MAAS(S) && kalanGun(S) < 3 ? `Hafta sonu ${tl(MAAS(S))} maaş var, kasana dikkat et.` : b > 1 && S.sip.length ? `${b} makinen boş, listede de iş var. Doldur şunları.` : S.yaz.some((y, i) => y.saat > M.bakimSaat(S) && M.bakimci(S, i) < 0) ? 'Bir makinen bakım istiyor. Üşenme, 300 lira için baskı yakma.' : n != null && n < 0 ? `Geçen hafta ${tl(-n)} zarar yazmışsın. Çok bozulduysa hızı düşür.` : n != null ? `Geçen hafta net ${tl(n)} yapmışsın, fena değil.` : 'Daha yolun başındasın, acele etme.';
     return { k: '', y: `${hedef} ${dert}`.trim(), git: eksik <= 0 && para <= 0 && !birinci ? ['Pazara bak', 'urunac', 'pazar'] : eksik <= 0 && para <= 0 ? ['Mağazaya bakayım', 'ipsek', 'buyume'] : null };
@@ -195,9 +199,19 @@
     if (S.kasa < b * 2.5) return { k: 'bekle', y: `Sıradaki araştırman “${U.AR[d].ad}” olsun ama ${tl(b)} istiyor. Kasanda ${tl(b * 2.5)} birikince başla, dara düşme.` };
     return { k: 'al', y: `“${U.AR[d].ad}” araştırmasını başlat, ${tl(b)}. ${d === 'model' ? 'Yeni ürün, yeni müşteri demek.' : d === 'kalite' ? 'Güzel ürün pahalıya gider.' : d === 'marka' ? 'Seni tanıyan çoğalsın.' : 'Makineler daha çabuk boşalır.'}`, git: git('arge') };
   }
+  /* ---- Mağaza ve sözleşme ---- */
+  const enTutan = (S, s) => Z.vitrinler(S).sort((a, b) => Z.SEMT[s].sever[b] - Z.SEMT[s].sever[a])[0], tutan = (S, s) => U.TUR[enTutan(S, s)].ad.toLocaleLowerCase('tr');
+  function dukkanac(S, s) { const n = Z.SEMT[s].sever[enTutan(S, s)], y = U.TUR[enTutan(S, s)].ad; return S.kasa < Z.bedel(S, s) ? { k: 'bekle', y: `Paran daha yetmiyor, kanka. Yetince vitrine ${tutan(S, s)} koy.` } : { k: 'al', y: `Aç, kanka! ${n > 1 ? `${y} burada iş yapar, vitrine onu koy.` : `Elindekilerden en iyisi ${tutan(S, s)}. Ar-Ge’den yeni model açınca vitrini yine değiştirirsin.`}` }; }
+  function dukkan(S, s) {
+    const d = Z.dukkan(S, s), iyi = enTutan(S, s), b = Z.sevTL(S, d); if (!d.mud) { const L = d.aday, e = L.map((a, i) => [Z.net(S, { ...d, mud: { ...a, gir: a.tip === 'hevesli' ? S.t - 168 * 3 : S.t } }), i]).sort((x, y) => y[0] - x[0])[0][1]; return { k: 'al', y: `${L[e].ad} olsun, kanka. Bu mağazada en çok o bırakır.` }; }
+    if (iyi !== d.v && Z.SEMT[s].sever[iyi] > Z.SEMT[s].sever[d.v]) return { k: 'yap', y: `Vitrine ${tutan(S, s)} koy. Bu semtin insanı ona bayılır.` };
+    if (d.sev >= Z.SEV) return { k: '', y: 'Bu mağazaya diyecek lafım yok, tıkır tıkır.' }; const gun = Math.ceil(b / (Z.satis(S, { ...d, sev: d.sev + 1 }) - Z.satis(S, d)));
+    return S.kasa < b ? { k: 'bekle', y: `Büyütmeye ${tl(b - S.kasa)} eksiğin var. Büyütürsen parasını ${gun} günde çıkarır.` } : { k: 'al', y: `Büyüt, kanka. Parasını ${gun} günde çıkarır, sonrası kâr.` };
+  }
+  function teklif(S) { const z = S.soz.teklif, h = Z.sozHesap(S, z), paz = z.paz ? '' : ' Ama önce azıcık pazarlık et, küçük istersen kızmazlar.'; return h.yuk > 85 ? { k: 'alma', y: `Makinelerin buna yetmez, ${tl(h.ceza)} ceza ödersin. Geri çevir, yenisi gelir.` } : { k: 'al', y: `Al, kanka! Makinelerinin %${h.yuk} kadarını doldurur, bitince ${tl(h.prim)} de prim var.${paz}` }; }
   const KONU = [['urun', 'Ürünüm nasıl gidiyor?'], ['makine', 'Yazıcı alayım mı?'], ['filament', 'Filament alayım mı?'], ['hangi', 'Hangi işi basayım?'], ['yer', 'Yerimi büyüteyim mi?'], ['calisan', 'Çalışan alayım mı?'], ['donanim', 'Ne ekipman alayım?'], ['kredi', 'Kredi çekeyim mi?'], ['elmas', 'Elmasla ne alayım?'], ['sus', 'Süs eşyası alayım mı?'], ['gidis', 'Nasıl gidiyorum?'], ['sohbet', 'Ne var ne yok?']];
   const selam = S => { const s = M.saat(S), a = S.ben?.ad && S.ben.ad !== 'Patron' ? S.ben.ad : 'kanka'; return s >= 21 || s < 6 ? `Bu saatte ayakta mısın, ${a}? Ben de makine bekliyorum. Söyle.` : s < 12 ? `Günaydın, ${a}! Çay yeni demlendi. Ne soracaksın?` : `Hoş geldin, ${a}. Otur şöyle, dökül bakalım.`; };
-  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, urun, urunfiyat, yazici, siparis, elmas, kredi, donanim, vazife }[konu](S, a, b); }
+  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, urun, urunfiyat, yazici, siparis, elmas, kredi, donanim, vazife, dukkan, dukkanac, teklif }[konu](S, a, b); }
 
   const api = { KARAR, KONU, selam, sor, yaziciFirsat, filFirsat, enIyiFil, daha, hafta };
   if (node) module.exports = api; else kok.Faruk = api;

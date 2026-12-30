@@ -63,7 +63,7 @@
   /* Günde kaç tane satar. fiyat verilirse o fiyata göre tahmin eder; bilinmeyen tutma payı tahmine katılmaz. */
   function gunluk(S, p, fiyat = p.fiyat, tahmin = false) {
     const R = S.raf, T = TUR[p.t], ben = cekim(guzel(S), fiyat, piyasa(S, p.t)) * (tahmin && !p.belli ? 1 : TUT[p.tut][0]) * (1 - eski(S, p)), o = satan(S, p.t).reduce((a, i) => a + cekim(R.rakip[i].kal, rakipFiyat(S, i, p.t), T.fiyat), 0);
-    return T.talep * ben / (ben + o + .5) * modaKat(S, p.t) * (R.moda.renk === p.r ? 1.25 : 1) * (1 + .12 * R.ar.marka) * (S.t < R.reklam ? 1.5 : 1) * (S.t < R.baski ? .8 : 1) * (.6 + .1 * S.puan);
+    return T.talep * ben / (ben + o + .5) * modaKat(S, p.t) * (R.moda.renk === p.r ? 1.25 : 1) * (1 + .12 * R.ar.marka) * (S.t < R.reklam ? 1.5 : 1) * (S.t < R.baski ? .8 : 1) * (.6 + .1 * S.puan) * M.zorlukAyar(S).satis;
   }
   const maliyet = t => Math.ceil(TUR[t].tane * M.FILAMENT.esun.fiyat / 1000);
   /* En çok kâr bırakan fiyat: Faruk ve yeni ürünün ilk etiketi bunu kullanır */
@@ -131,6 +131,7 @@
 
   /* ---- Adım adım hedefler: her biri para verir, sıradakini gösterir. git: dokununca nereye gider ---- */
   const enSev = S => Object.values(S.raf.ar).reduce((a, b) => a + b, 0);
+  const zin = S => S.zincir?.L || [];
   const ADIM = [
     { y: 'İlk siparişini teslim et', k: S => S.bitenIs >= 1, tl: 1000, git: 'siparis' },
     { y: 'Kendi ürününü rafa koy', k: S => S.raf.L.length > 0, tl: 1000, git: 'urun', once: S => acikMi(S) },
@@ -158,7 +159,17 @@
     { y: '8 yazıcın olsun', k: S => S.yaz.length >= 8, n: S => [S.yaz.length, 8], tl: 6000, git: 'yazici' },
     { y: 'Semtin birincisi ol', k: S => sira(S) === 1, tl: 10000, git: 'pazar' },
     { y: 'Mağazanı aç', k: S => S.magaza > 0, tl: 10000, git: 'buyume' },
+    { y: 'Mağazana müdür al', k: S => zin(S).some(d => d.mud), tl: 10000, git: 'magaza' },
+    { y: 'Bir marka sözleşmesi bitir', k: S => S.soz?.biten > 0, tl: 15000, git: 'siparis' },
+    { y: '2. mağazanı aç', k: S => S.magaza >= 2, tl: 20000, git: 'magaza' },
+    { y: 'Bir vitrini tam tuttur', k: S => zin(S).some(d => d.belli && S.zincir.bil[d.s + ':' + d.v] >= 2), tl: 20000, git: 'magaza' },
+    { y: '3 mağazan olsun', k: S => S.magaza >= 3, n: S => [S.magaza, 3], tl: 30000, git: 'magaza' },
+    { y: 'Bir mağazanı geliştir', k: S => zin(S).some(d => d.sev > 1), tl: 30000, git: 'magaza' },
+    { y: '5 mağazan olsun', k: S => S.magaza >= 5, n: S => [S.magaza, 5], tl: 50000, git: 'magaza' },
     { y: 'Kaliteyi son seviyeye çıkar', k: S => S.raf.ar.kalite >= 10, tl: 15000, git: 'arge' },
+    { y: '7 mağazan olsun', k: S => S.magaza >= 7, n: S => [S.magaza, 7], tl: 80000, git: 'magaza' },
+    { y: 'Bir mağazayı son seviyeye çıkar', k: S => zin(S).some(d => d.sev >= 4), tl: 80000, git: 'magaza' },
+    { y: 'Şehirde 10 mağazan olsun', k: S => S.magaza >= 10, n: S => [S.magaza, 10], tl: 200000, git: 'magaza' },
   ];
   const adim = S => ADIM[S.raf.adim] || null, adimHazir = S => { const a = adim(S); return !!a && (S.raf.hazir === S.raf.adim || a.k(S)); };
   function adimAl(S) { if (!adimHazir(S)) return 0; const tl = adim(S).tl; S.raf.adim++; M.ode(S, tl); return tl; }
