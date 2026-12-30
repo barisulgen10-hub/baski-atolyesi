@@ -10,10 +10,10 @@
   function para(a, b, yazi, bitti, ek = '') {
     if (az.matches || document.hidden) return bitti?.();
     oynat(parca('fxyazi' + ek, a.x, a.y, yazi), [{ transform: 'translate(-50%,-50%) scale(.6)', opacity: 0 }, { transform: 'translate(-50%,-110%) scale(1.08)', opacity: 1, offset: .2 }, { transform: 'translate(-50%,-190%) scale(1)', opacity: 1, offset: .75 }, { transform: 'translate(-50%,-230%) scale(1)', opacity: 0 }], { duration: 1150, easing: 'ease-out' });
-    const n = ucan > 8 ? 2 : 6; let say = n; ucan += n;
+    const n = ucan > 4 ? 1 : 3; let say = n; ucan += n;
     for (let i = 0; i < n; i++) {
-      const dx = b.x - a.x, dy = b.y - a.y, sx = rast(-34, 34), sy = rast(-26, 12);
-      oynat(parca('fxpara' + ek, a.x, a.y), [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(calc(-50% + ${sx}px),calc(-50% + ${sy}px)) scale(1)`, opacity: 1, offset: .3, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.6)`, opacity: 1 }], { duration: 640 + i * 55, delay: i * 25 });
+      const dx = b.x - a.x, dy = b.y - a.y, sx = rast(-20, 20), sy = rast(-16, 8);
+      oynat(parca('fxpara' + ek, a.x, a.y), [{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { transform: `translate(calc(-50% + ${sx}px),calc(-50% + ${sy}px)) scale(1)`, opacity: .8, offset: .3, easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.6)`, opacity: .5 }], { duration: 640 + i * 55, delay: i * 25 });
       setTimeout(() => { ucan--; if (--say === n - 1) bitti?.(); }, 640 + i * 80);
     }
   }

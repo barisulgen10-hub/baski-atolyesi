@@ -1,6 +1,6 @@
 # Baskı Atölyesi
 
-Telefonda hep yatay oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html` dosyasını açmak yeterli.
+Telefonda hep yatay oynanan 3D yazıcı işletme oyunu. Solda atölye (iki parmakla yakınlaşır, tek parmakla kayar), sağda canlı sütun durur; iş sürerken açılan pencereler (`AKAR`) o sütunda açılır. Kurulum istemez, `index.html` dosyasını açmak yeterli.
 
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `urun.js`: oyuncunun kendi ürünleri, Ar-Ge, rakipler ve adım adım hedefler

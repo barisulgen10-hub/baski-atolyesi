@@ -371,8 +371,9 @@
     const iz = JSON.stringify(k); if (BOYDAN.has(iz)) return BOYDAN.get(iz); if (BOYDAN.size > 60) BOYDAN.clear(); const t = document.createElement('canvas'); t.width = 120; t.height = 168; const c = t.getContext('2d'); c.translate(60, 160); c.scale(2, 2); insan(c, { t: 1, ...k }); const u = t.toDataURL(); BOYDAN.set(iz, u); return u;
   }
 
+  const YAKIN = [.62, 3.4];   // en uzak ve en yakın bakış
   class Sahne {
-    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.sifirla(); this.sn = 0; const i = document.createElement('canvas'); this.golgeKat = { c: i, x: i.getContext('2d'), imza: '' }; this.sehir = new window.Sehir(); { const c = document.createElement('canvas'); this.sehirKat = { c, x: c.getContext('2d'), imza: '', su: 0, dt: 0 }; } }
+    constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.sifirla(); this.sn = 0; const i = document.createElement('canvas'); this.golgeKat = { c: i, x: i.getContext('2d'), imza: '' }; this.sehir = new window.Sehir(); this.gz = { z: 1, u: 0, v: 0 }; this.odak = null; this.pay = { ust: 64, alt: 74, sag: 0 }; { const c = document.createElement('canvas'); this.sehirKat = { c, x: c.getContext('2d'), imza: '', su: 0, dt: 0 }; } }
     /* Oyun değişince ya da makine satılınca sahnedeki geçici şeyler silinir. yeni: gökten inen makineler, paket: kargo bekleyen koliler, par: duman ve toz */
     sifirla() { this.bitti = {}; this.yeni = {}; this.paket = [0, 0, 0, 0]; this.kurye = null; this.ben = null; this.kedi = null; this.kargoBekle = 2; this.par = []; this.kapi = 0; if (this.npc[0]) this.npc[0].kargo = null; }
     /* Buradan sonraki i'ler makinenin listedeki sırası değil, masadaki yeridir (y.no) */
@@ -383,13 +384,24 @@
       { const c = this.sehirKat.c, s = this.sd = Math.min(d, 1.4); c.width = Math.round(r.width * s); c.height = Math.round(r.height * s); }   // arka plan biraz daha yumuşak ve hafif
       for (const c of [this.tuval, this.golgeKat.c, ...this.kat.map(k => k.c)]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } this.kat.forEach(k => k.imza = ''); this.golgeKat.imza = '';
     }
-    kamera(S, gor) {   // gor: 'tum' veya ofis sırası
-      let [x0, y0, x1, y1] = [0, 0, W1, D2];
-      if (S.alan >= 2) { if (gor === 'tum') [x1, y1] = [W1 + W2, D2 * 2]; else if (gor === 1) [x0, x1] = [W1, W1 + W2]; else if (gor === 2) [x0, y0, x1, y1] = [W1, D2, W1 + W2, D2 * 2]; else if (gor === 3) [y0, y1] = [D2, D2 * 2]; }
-      const sol = gor === 'tum' && S.alan >= 2 ? -derin(S.alan) : x0 - y1, sag = x1 - y0, ust = (x0 + y0) / 2 - (x0 && y0 ? 2.4 : H), alt = (x1 + y1) / 2 + (S.alan === 1 && !this.menude ? 1 : .2), bos = this.menude ? 0 : S.alan < 2 ? 80 : 64, dip = this.menude ? 0 : 74;
-      const k = this.menude ? Math.min(this.w / ((sag - sol) * C), this.h / (alt - ust)) * 1.06 : Math.min((this.w - 72) / ((sag - sol) * C), (this.h - bos - dip) / (alt - ust), 46);
-      this.g = new Iso(this.c, this.w / 2 - (sag + sol) / 2 * C * k, bos + (this.h - bos - dip - (alt - ust) * k) / 2 - ust * k, k);
+    /* Kamera. gz: oyuncunun yakınlığı (1: atölyenin tamamı) ve kaydırması; odak: penceresi açık makinenin yeri; pay: tuşlara bırakılan boşluk.
+       Bakılacak yer değişince kamera oraya süzülür; parmak ekrandayken (tut) gecikmesiz gelir. */
+    kamera(S) {
+      const a = S.alan, m = this.menude, x1 = enOf(a), y1 = a >= 2 ? D2 * 2 : D2, sol = a >= 2 ? -derin(a) : -y1, ust = -H, alt = (x1 + y1) / 2 + (a === 1 && !m ? 1 : .2), pay = m ? { ust: 0, alt: 0, sag: 0 } : this.pay, w = this.w - pay.sag, h = this.h - pay.ust - pay.alt;
+      const k = m ? Math.min(w / ((x1 - sol) * C), h / (alt - ust)) * 1.06 : Math.max(6, Math.min((w - 40) / ((x1 - sol) * C), h / (alt - ust), 46)), z = this.gz, t = this.taban = { k, u: (x1 + sol) / 2 * C, v: (alt + ust) / 2, X: w / 2, Y: pay.ust + h / 2, sinir: [sol * C, x1 * C, ust, alt] };
+      z.z = Math.max(YAKIN[0], Math.min(YAKIN[1], z.z)); z.u = Math.max(sol * C - t.u, Math.min(x1 * C - t.u, z.u)); z.v = Math.max(ust - t.v, Math.min(alt - t.v, z.v));
+      let q = [k * z.z, t.u + z.u, t.v + z.v, t.X, t.Y]; if (this.odak != null && YER[this.odak]) { const [x, y] = YER[this.odak]; q = [Math.max(q[0], Math.min(k * 1.7, 58)), (x - y) * C, (x + y) / 2 + .78 - 1.1, t.X, t.Y]; }
+      const su = performance.now(), dt = Math.min(.05, (su - (this.kamS || su)) / 1000), n = this.kam; this.kamS = su; this.oynuyor = false;
+      if (!n || m || this.tut || window.Efekt?.az) { this.oynuyor = !!n && !m && q.some((v, i) => Math.abs(v - n[i]) > .001); this.kam = q; }
+      else { const f = 1 - Math.exp(-dt * 10), kal = Math.abs(q[0] / n[0] - 1) + (Math.abs(q[1] - n[1]) + Math.abs(q[2] - n[2])) * q[0] / 200 + (Math.abs(q[3] - n[3]) + Math.abs(q[4] - n[4])) / 200; if (kal < .004) { this.oynuyor = kal > 0; this.kam = q; } else { this.oynuyor = true; this.kam = n.map((v, i) => i ? v + (q[i] - v) * f : v * Math.pow(q[0] / v, f)); } }
+      const [K_, u, v, X, Y] = this.kam; this.g = new Iso(this.c, X - u * K_, Y - v * K_, K_);
     }
+    /* (px, py) noktasının altındaki yer sabit kalarak yakınlaşır */
+    yakinlas(oran, px, py) { const t = this.taban, z = this.gz; if (!t) return; px = px ?? t.X; py = py ?? t.Y; const e = t.k * z.z, u = t.u + z.u + (px - t.X) / e, v = t.v + z.v + (py - t.Y) / e; z.z = Math.max(YAKIN[0], Math.min(YAKIN[1], z.z * oran)); const y = t.k * z.z; z.u = u - (px - t.X) / y - t.u; z.v = v - (py - t.Y) / y - t.v; }
+    kaydir(dx, dy) { const t = this.taban, z = this.gz; if (!t) return; z.u -= dx / (t.k * z.z); z.v -= dy / (t.k * z.z); }
+    get uzakta() { const z = this.gz; return Math.abs(z.z - 1) > .02 || Math.abs(z.u) + Math.abs(z.v) > .15; }
+    /* Çizilmiş katmanı bugünkü kameraya göre büyütüp yerine koyar; kamera süzülürken her karede hepsini baştan çizmek gerekmez */
+    bas(L, en, boy) { const { ox, oy, k } = this.g, q = L.g ? k / L.g.k : 1, d = this.d; this.c.setTransform(q, 0, 0, q, L.g ? (ox - L.g.ox * q) * d : 0, L.g ? (oy - L.g.oy * q) * d : 0); en ? this.c.drawImage(L.c, 0, 0, en, boy) : this.c.drawImage(L.c, 0, 0); this.c.setTransform(d, 0, 0, d, 0, 0); }
     /* Kendi ürünlerinin satış tezgâhı: kapının yanında, kaldırımda. Stok azaldıkça seyrelir, bitince ürün soluklaşır. */
     tezgahYeri(S) { return [this.kapiYeri(S)[0] + .32, .12, S.alan ? 2.3 : 1.3]; }
     rafYer(S) { const [x, y, d] = this.tezgahYeri(S); return this.g.p(x + .3, y + d / 2, 1.2); }
@@ -404,26 +416,29 @@
     }
     urunResim(t, r, z) { const k = t + r + z, D = this.resimler = this.resimler || {}; if (!D[k]) { const im = D[k] = new Image(); im.onload = () => { im.tamam = 1; this.resimS = (this.resimS || 0) + 1; }; im.src = window.UrunResim.adres(t, window.Urun.RENK[r][1], z); } return D[k].tamam ? D[k] : null; }
     durum(y) { const i = y && y.is; return !y ? '-' : y.m + ':' + (i ? i.o.id + (i.bozuk ? 'x' : i.sorun ? '!' : Math.floor((1 - i.kalan / i.sure) * 16)) : 'b'); }
-    ciz(S, gor, dt) {
-      this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya).filter(e => var_(S, e)), Object.keys(S.donanim || {}), S.raf ? window.Urun.asama(S) + S.raf.L.map(p => p.t + p.r + Math.min(3, Math.ceil(p.stok / window.Urun.TUR[p.t].sigar))).join() : '', this.resimS || 0].join();
+    ciz(S, dt) {
+      this.boyut(); if (!this.w) return; this.kamera(S); const { ox, oy, k } = this.g, kam = [ox, oy, k].join(), an = [S.alan, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya).filter(e => var_(S, e)), Object.keys(S.donanim || {}), S.raf ? window.Urun.asama(S) + S.raf.L.map(p => p.t + p.r + Math.min(3, Math.ceil(p.stok / window.Urun.TUR[p.t].sigar))).join() : '', this.resimS || 0].join();
+      // Kamera kıpırdayınca eskiyen katmanlardan karede bir tanesi, en eskisi yenilenir
+      const esk = [...this.kat, this.golgeKat].filter(L => L.imza && L.kam !== kam).sort((a, b) => a.su - b.su)[0], su = performance.now(); this.yenile = L => !L.imza || L.kam === kam || L === esk;
+      const yaz = (L, imza) => { L.imza = imza; L.kam = kam; L.g = { ox, oy, k }; L.su = su; }; this.katYaz = yaz;
       this.kat.forEach((L, n) => {
-        const imza = an + M.yerlestir(S).map(y => kat(y.no) === n ? y.no + ':' + this.durum(y) + (this.yeni[y.no] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
+        if (!this.yenile(L)) return; const imza = an + M.yerlestir(S).map(y => kat(y.no) === n ? y.no + ':' + this.durum(y) + (this.yeni[y.no] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza && L.kam === kam) return; yaz(L, imza);
         L.x.setTransform(this.d, 0, 0, this.d, 0, 0); L.x.clearRect(0, 0, this.w, this.h); this.katman(new Iso(L.x, ox, oy, k), S, n);
       });
-      const c = this.c, su = performance.now(), gd = Math.min(.1, (su - (this.su || su)) / 1000); this.su = su; this.ort = (this.ort || 16) * .96 + gd * 40; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
+      const c = this.c, gd = Math.min(.1, (su - (this.su || su)) / 1000); this.su = su; this.ort = (this.ort || 16) * .96 + gd * 40; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
       this.sehirCiz(S, dt, su);
       this.yuru(S, dt); this.kargo(S, dt); const on = [...this.npc.filter(o => !o.izin), ...(this.ben ? [this.ben] : []), ...(this.kurye ? [this.kurye] : [])].map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 })); this.dostlar(S, dt); const kd = this.kedi, kk = kd && (kd.z ? 1 : kd.y < 4.6 ? 0 : 1);
-      this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); if (!i) this.kapiCiz(S, true); this.canli(S, i, su); if (kd && kk === i) this.kediCiz(kd); for (const o of on) if (o.k === i && !o.n.kurye) this.kisi(o.n); if (!i) { this.kapiCiz(S, false); if (this.kurye) this.kisi(this.kurye); } });
-      this.toz(gd); this.isik(S, an, gor); if (var_(S, 'disko')) this.disko(S); if (S.susu === 2) this.ampul(S); if (var_(S, 'neon')) this.neon(S); this.kapici(on.map(o => o.n));
+      this.kat.forEach((L, i) => { this.bas(L); if (!i) this.kapiCiz(S, true); this.canli(S, i, su); if (kd && kk === i) this.kediCiz(kd); for (const o of on) if (o.k === i && !o.n.kurye) this.kisi(o.n); if (!i) { this.kapiCiz(S, false); if (this.kurye) this.kisi(this.kurye); } });
+      this.toz(gd); this.isik(S, an); if (var_(S, 'disko')) this.disko(S); if (S.susu === 2) this.ampul(S); if (var_(S, 'neon')) this.neon(S); this.kapici(on.map(o => o.n));
     }
     /* Şehir ayrı bir tuvalde durur ve saniyede en çok 20 kere yenilenir: trafik akar ama telefon yorulmaz. Kareler ağırlaşırsa (ort: ortalama kare süresi, ms) daha da seyrekleşir */
     sehirCiz(S, dt, su) {
-      const L = this.sehirKat, s = M.saat(S), b = S.alan >= 2, { ox, oy, k } = this.g, imza = [S.alan, ox, oy, k, this.w, this.h, this.d].join(); L.dt += window.Efekt?.az ? 0 : dt * (S.hiz > 1 ? 1.5 : 1);
-      if (imza !== L.imza || su - L.su > (this.ort > 40 ? 120 : 48)) {
-        L.imza = imza; L.su = su; L.x.setTransform(1, 0, 0, 1, 0, 0); L.x.clearRect(0, 0, L.c.width, L.c.height); L.x.setTransform(this.sd, 0, 0, this.sd, 0, 0);
+      const L = this.sehirKat, s = M.saat(S), b = S.alan >= 2, { ox, oy, k } = this.g, imza = [S.alan, this.w, this.h, this.d].join(), kam = [ox, oy, k].join(); L.dt += window.Efekt?.az ? 0 : dt * (S.hiz > 1 ? 1.5 : 1);
+      if (imza !== L.imza || su - L.su > (this.ort > 40 ? 120 : 48) || kam !== L.kam && !this.oynuyor) {
+        L.imza = imza; L.kam = kam; L.g = { ox, oy, k }; L.su = su; L.x.setTransform(1, 0, 0, 1, 0, 0); L.x.clearRect(0, 0, L.c.width, L.c.height); L.x.setTransform(this.sd, 0, 0, this.sd, 0, 0);
         this.sehir.ciz(new Iso(L.x, ox, oy + ESIK * k, k), this.w, this.h, this.sd, { ex: b ? W1 + W2 : W1, ey: b ? D2 * 2 : D2, avlu: S.alan === 2 ? D2 : 0, ka: karanlik(s), dt: Math.min(.25, L.dt), saat: s, zemin: zemin(s) }); L.dt = 0;
       }
-      this.c.drawImage(L.c, 0, 0, this.tuval.width, this.tuval.height);
+      this.bas(L, this.tuval.width, this.tuval.height);
     }
     /* Sürpriz arkadaşlar: kedi koridorda dolaşır, oturur, koltukta uyur */
     dostlar(S, dt) {
@@ -504,8 +519,8 @@
       if (this.kapi <= .4) kanat(); const R = ['#F6F8FA', '#DCE4EC', '#C3CEDA']; g.box(w - .05, a - .08, 0, .1, .1, z, R); g.box(w - .05, b, 0, .1, .1, z, R); g.box(w - .05, a - .08, z, .1, b - a + .18, .1, R);
     }
     /* Büyütülecek alanın ekrandaki köşeleri ve artının yeri */
-    arsa(S, gor) {
-      const a = S.alan, k = a === 0 ? [0, D1, W1, D2, 3.9, 5.6] : a === 1 ? [W1, 0, W1 + W2, D2, W1 + 2.2, 6] : a === 2 && gor === 'tum' ? [W1, D2, W1 + W2, D2 * 2, 11, 10.5] : a === 3 && gor === 'tum' ? [0, D2, W1, D2 * 2, 3.9, 10.5] : null; if (!k) return null;
+    arsa(S) {
+      const a = S.alan, k = a === 0 ? [0, D1, W1, D2, 3.9, 5.6] : a === 1 ? [W1, 0, W1 + W2, D2, W1 + 2.2, 6] : a === 2 ? [W1, D2, W1 + W2, D2 * 2, 11, 10.5] : a === 3 ? [0, D2, W1, D2 * 2, 3.9, 10.5] : null; if (!k) return null;
       const g = this.g, o = g.p(k[4], k[5]); return { p: [g.p(k[0], k[1], -ESIK), g.p(k[2], k[1], -ESIK), g.p(k[2], k[3], -ESIK), g.p(k[0], k[3], -ESIK)], o: [Math.min(o[0], this.w - 24), Math.min(o[1], this.h - 20)] };
     }
     /* Aplikler: yan/u/z duvardaki yeri, yer: yere düşen ışığın ortası */
@@ -515,12 +530,12 @@
     }
     lambaYeri(l) { return l.ayak ? [l.ayak[0], l.ayak[1], l.z + .1] : l.yan ? [.24, l.u, l.z] : [l.u, .24, l.z]; }
     /* Karanlık ve lamba ışığı: atölyenin dışı kararır, içini lamba aydınlatır. */
-    isik(S, an, gor) {
-      const s = M.saat(S), ka = this.aksam ? .8 : karanlik(s), la = this.aksam ? 1 : lamba(s), rg = [1, 3, 5].map(i => parseInt((K.ISIK[S.isik] || K.ISIK[0])[1].substr(i, 2), 16)), ak = v => rg.map(x => Math.round(x + (255 - x) * v)).join(), { c, g } = this, k = g.k, lar = this.lambalar(S);
+    isik(S, an) {
+      const s = M.saat(S), ka = this.aksam ? .8 : karanlik(s), la = this.aksam ? 1 : lamba(s), rg = [1, 3, 5].map(i => parseInt((K.ISIK[S.isik] || K.ISIK[0])[1].substr(i, 2), 16)), ak = v => rg.map(x => Math.round(x + (255 - x) * v)).join(), { c, g } = this, k = g.k, lar = this.lambalar(S), kam = [g.ox, g.oy, k].join();
       if (ka > 0) {
         const L = this.golgeKat, x = L.x, imza = an + M.yerlestir(S).map(y => y.no) + '|' + Math.round(ka * 50) + '|' + Math.round(la * 25);
-        if (imza !== L.imza) {
-          L.imza = imza; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.w, this.h);
+        if (this.yenile(L) && (imza !== L.imza || L.kam !== kam)) {
+          this.katYaz(L, imza); x.setTransform(this.d, 0, 0, this.d, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.w, this.h);
           const yol = new Path2D(), kutu = (X, Y, w, d, h) => { [[X, Y + d, -ESIK], [X, Y + d, h], [X, Y, h], [X + w, Y, h], [X + w, Y, -ESIK], [X + w, Y + d, -ESIK]].forEach((q, i) => { const [u, v] = g.p(...q); i ? yol.lineTo(u, v) : yol.moveTo(u, v); }); yol.closePath(); };
           kutu(0, 0, enOf(S.alan), derin(S.alan), H); if (S.alan === 3) { kutu(W1, D2, W2, D2, 0); S.yaz.forEach(({ no: i }) => i > 7 && kutu(YER[i][0], YER[i][1], 1.6, 1.6, 2.4)); }
           x.save(); x.clip(yol); x.fillStyle = gr(ka * (.42 + .22 * la)); x.fillRect(0, 0, this.w, this.h);
@@ -535,8 +550,7 @@
             } }
           x.restore();
         }
-        c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0);
-        const q = this.arsa(S, gor); if (q) { c.strokeStyle = `rgba(141,182,224,${.55 * ka})`; c.lineWidth = 1.6; c.setLineDash([7, 6]); c.beginPath(); (S.alan === 1 ? q.p.slice(1) : [...q.p.slice(1), q.p[0]]).forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.stroke(); c.setLineDash([]); }
+        this.bas(L); const q = this.arsa(S); if (q) { c.strokeStyle = `rgba(141,182,224,${.55 * ka})`; c.lineWidth = 1.6; c.setLineDash([7, 6]); c.beginPath(); (S.alan === 1 ? q.p.slice(1) : [...q.p.slice(1), q.p[0]]).forEach((v, i) => i ? c.lineTo(...v) : c.moveTo(...v)); c.stroke(); c.setLineDash([]); }
       }
       if (la > 0) for (const l of lar) { const [u, v] = g.p(...this.lambaYeri(l)), r = k * .95, q = c.createRadialGradient(u, v, 0, u, v, r); q.addColorStop(0, `rgba(${ak(.7)},${.9 * la})`); q.addColorStop(.28, `rgba(${ak(.35)},${.42 * la})`); q.addColorStop(1, `rgba(${rg},0)`); c.fillStyle = q; c.beginPath(); c.arc(u, v, r, 0, 7); c.fill(); }   // apliğin parıltısı
     }
