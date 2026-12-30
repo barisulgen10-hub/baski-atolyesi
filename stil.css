@@ -282,3 +282,6 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 #kart.mini .urunsec button{width:128px;padding:6px 6px 9px;text-align:center}.urunsec img{display:block;width:84px;height:84px;margin:0 auto 3px}#kart .cikart{min-height:40px}
 .gelis{display:flex;align-items:center;justify-content:center;gap:10px;margin:8px 0}.gelis img{width:112px;height:112px;padding:8px;border-radius:26px;background:#E8EEF5}.gelis svg{width:34px;height:34px;fill:none;stroke:#F0A233;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .renkler.dokuz button{flex-basis:11.1%}
+
+/* Boş makine yeri: dokununca yazıcı mağazası açılır */
+#etiketler .bosyer{justify-content:center}#etiketler .bosyer span{padding:0;background:none;color:#2F6FB5;font-size:20px;line-height:1;font-weight:600}.karanlik #etiketler .bosyer span{color:#A9CBEE}

@@ -4,7 +4,7 @@ const kok = path.join(__dirname, '..'), out = process.argv[2] || '/tmp';
 const parca = process.argv[3];
 if (!parca) {
   const { spawn } = require('child_process');
-  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
+  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
   return;
 }
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -384,6 +384,17 @@ const srv = http.createServer((q, r) => {
     await dok('#sekmeler [data-v=buyume]'); await dok('.kutucuk[data-is=susle]'); await dok('[data-is=suslesek][data-v=oda]'); await dok('[data-is=odabol][data-v=esya]'); await dok('[data-is=esyaal][data-v=bitki]'); const n1 = await resim(); await dok('[data-is=sakla][data-v=bitki]'); assert.equal(await p.textContent('[data-is=sakla][data-v=bitki]'), 'Koy'); await bek(200); await cek('223-kaldir'); const n2 = await resim(); assert(n2 < n1, `${n2} ${n1}`); await dok('[data-is=sakla][data-v=bitki]'); assert.equal(await resim(), n1);
     await dok('[data-is=odabol][data-v=mobilya]'); await dok('[data-a=kmodel][data-v="4"]'); assert.equal(await p.locator('.sepet').count(), 0); assert.equal(await p.locator('[data-a=koltuk]').count(), 0); await bek(200); await cek('224-koltuksuz'); await dok('#kart header [data-is=kapat]'); assert.equal(await S(() => __oyun.S.kmodel), 4);
   };
+  const b24 = async () => {   // satılan makinenin yeri boş kalır, ötekiler kaymaz; boş yere dokununca yenisi oraya alınır
+    await gir(); await doldur(1, [9, 12, 15, 18]); await S(() => { const s = __oyun.S; s.odul = 9; s.arama = 1e9; for (const x of __oyun.H.SAHNE) s.hik.gor[x.id] = 0; s.hik.bekle = null; s.gordu = Object.fromEntries(['atolyem', 'urun', 'turbo', 'faruk', 'vekil', 'sorun', 'sira', 'puan', 'gece', 'filament', 'yazici', 'menu', 'hafta', 'arsa', 'elmas'].map(x => [x, 1])); s.hiz = 1; s.yaz[3].is = null; __oyun.sahne.sifirla(); __oyun.ciz(); }); await bek(300);
+    const yer = () => S(() => [0, 1, 2, 3].map(n => __oyun.M.yerdeki(__oyun.S, n)?.m ?? null)), nere = i => S(i => { const r = document.querySelector(`#etiketler [data-is=makine][data-v="${i}"]`).getBoundingClientRect(); return [Math.round(r.x + r.width / 2), Math.round(r.bottom)]; }, i);
+    assert.deepEqual(await yer(), [9, 12, 15, 18]); assert.equal(await p.locator('.bosyer').count(), 0); const once = [await nere(2), await nere(3)]; await cek('410-dolu');
+    await dok('#sekmeler [data-v=yazici]'); await dok('#liste [data-is=makine][data-v="1"]'); await dok('#kart [data-is=satsor]'); await dok('#kart [data-is=sat]'); await bek(400); await cek('411-satildi');
+    assert.deepEqual(await yer(), [9, null, 15, 18], 'yerler kaydı'); assert.deepEqual([await nere(1), await nere(2)], once, 'makine ekranda kaydı'); assert.equal(await p.locator('.bosyer').count(), 1);
+    await dok('.bosyer'); await bek(200); assert.equal(await p.getAttribute('[data-is=yazsekme][data-v=al]', 'aria-pressed'), 'true'); await dok('[data-is=yaziciya-bak]:not([disabled])'); await dok('[data-is=satinal]'); await bek(1500); await cek('412-yenisi');
+    const son = await yer(); assert(son[1] != null && son[0] === 9 && son[2] === 15 && son[3] === 18, 'yeni makine boş yere gelmedi ' + son); assert.equal(await p.locator('.bosyer').count(), 0);
+    await S(() => { __oyun.M.sat(__oyun.S, 0); __oyun.M.sat(__oyun.S, 0); __oyun.ciz(); }); await p.locator('.bosyer').nth(1).tap({ timeout: 4000 }); await dok('[data-is=yaziciya-bak]:not([disabled])'); await dok('[data-is=satinal]'); await bek(900); { const y = await yer(); assert(y[0] == null && y[2] != null, 'dokunulan yere gelmedi ' + y); }
+    const k = await yer(); await dok('#b-menu'); await dok('text=Ana menü'); await p.reload(); await dok('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); await dok('[data-is=m-ac]'); await bek(300); assert.deepEqual(await yer(), k, 'kayıtta yer kayboldu');
+  };
   const b23 = async () => {   // izin günü: kız/erkek arkadaş gelemez, siparişlere oyuncu bakar
     await gir(); await S(() => { const s = __oyun.S, M = __oyun.M; s.odul = 9; s.hiz = 1; s.kasa = 60000; s.arama = 1e9; s.bitenIs = 12; s.calisan[0] = 'Nazlı'; s.kisi[0].rol = 'Kız arkadaşın'; for (const x of __oyun.H.SAHNE) s.hik.gor[x.id] = 0; s.hik.bekle = null; s.gordu = Object.fromEntries(['atolyem', 'urun', 'turbo', 'faruk', 'vekil', 'sorun', 'sira', 'puan', 'gece', 'filament', 'yazici', 'menu', 'hafta', 'arsa', 'elmas'].map(x => [x, 1])); s.vekil.var = s.vekil.acik = true; s.oto = s.geceOto = true; s.fil.esun = 9000; s.yaz[0].is = null; s.sip = [{ ...M.siparis(s, 'anahtarlik'), id: 9700, renkli: false, tur: 'PLA', sinif: 0, son: s.t + 900, teslim: 300 }]; s.t = 24 * 15 + 8.9; s.sip[0].son = s.t + 200; s.izinT = s.t; __oyun.sahne.sifirla(); });
     await p.waitForSelector('#kart [data-is=izintamam]', { timeout: 6000 }); await bek(250); const y = await p.textContent('#kart'); assert(y.includes('Bugün kız arkadaşın grip oldu, siparişlere sen bakacaksın.'), y); await cek('400-izin'); const t0 = await S(() => __oyun.S.t); await bek(400); assert.equal(await S(() => __oyun.S.t), t0, 'okurken zaman aktı');
@@ -523,7 +534,7 @@ const srv = http.createServer((q, r) => {
     { const r = await p.locator('#kart [data-is=yedekle]').boundingBox(), o = (await hal('#kart [data-is=yedekle]'))[1]; await p.mouse.move(r.x + 40, r.y + 20); await p.mouse.down(); await bek(60); assert.notEqual((await hal('#kart [data-is=yedekle]'))[1], o); await p.mouse.move(2, 2); await p.mouse.up(); await bek(600); assert.equal((await hal('#kart [data-is=yedekle]'))[1], o); }
   };
   try {
-    await ({ 23: b23, 22: b22, 21: yatay(932, 380), 20: yatay(667, 320), 19: yatay(844, 345, 1), 18: b18, 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
+    await ({ 24: b24, 23: b23, 22: b22, 21: yatay(932, 380), 20: yatay(667, 320), 19: yatay(844, 345, 1), 18: b18, 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
     console.log(`${parca}. parça: bütün adımlar geçti`);
   } catch (e) { console.log(`${parca}. parça KALDI:`, e.message.slice(0, 900)); await cek('hata' + parca); process.exitCode = 1; }
   console.log(`${parca}. parça sayfa hataları:`, hata.length, hata.slice(0, 5).join('\n')); if (hata.length) process.exitCode = 1; await b.close(); srv.close();

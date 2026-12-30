@@ -373,6 +373,7 @@
     constructor(tuval) { this.tuval = tuval; this.c = tuval.getContext('2d'); this.kat = [0, 1, 2, 3].map(() => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d'), imza: '' }; }); this.g = new Iso(this.c, 0, 0, 20); this.npc = []; this.sifirla(); this.sn = 0; const i = document.createElement('canvas'); this.golgeKat = { c: i, x: i.getContext('2d'), imza: '' }; this.sehir = new window.Sehir(); { const c = document.createElement('canvas'); this.sehirKat = { c, x: c.getContext('2d'), imza: '', su: 0, dt: 0 }; } }
     /* Oyun değişince ya da makine satılınca sahnedeki geçici şeyler silinir. yeni: gökten inen makineler, paket: kargo bekleyen koliler, par: duman ve toz */
     sifirla() { this.bitti = {}; this.yeni = {}; this.paket = [0, 0, 0]; this.kurye = null; this.ben = null; this.kedi = null; this.kargoBekle = 2; this.par = []; this.kapi = 0; if (this.npc[0]) this.npc[0].kargo = null; }
+    /* Buradan sonraki i'ler makinenin listedeki sırası değil, masadaki yeridir (y.no) */
     geldi(i) { if (!window.Efekt?.az) this.yeni[i] = { t: performance.now() }; }
     boyut() {
       const r = this.tuval.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
@@ -404,7 +405,7 @@
     ciz(S, gor, dt) {
       this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya).filter(e => var_(S, e)), Object.keys(S.donanim || {}), S.raf ? window.Urun.asama(S) + S.raf.L.map(p => p.t + p.r + Math.min(3, Math.ceil(p.stok / window.Urun.TUR[p.t].sigar))).join() : '', this.resimS || 0].join();
       this.kat.forEach((L, n) => {
-        const imza = an + S.yaz.map((y, i) => kat(i) === n ? this.durum(y) + (this.yeni[i] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
+        const imza = an + M.yerlestir(S).map(y => kat(y.no) === n ? y.no + ':' + this.durum(y) + (this.yeni[y.no] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
         L.x.setTransform(this.d, 0, 0, this.d, 0, 0); L.x.clearRect(0, 0, this.w, this.h); this.katman(new Iso(L.x, ox, oy, k), S, n);
       });
       const c = this.c, su = performance.now(), gd = Math.min(.1, (su - (this.su || su)) / 1000); this.su = su; this.ort = (this.ort || 16) * .96 + gd * 40; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
@@ -454,8 +455,8 @@
       if (n === 0 && var_(S, 'saat')) {   // duvar saati oyundaki saati gösterir
         const s = M.saat(S), o = 3.38, z = 2.25, d = (r, f) => { const q = []; for (let i = 0; i < 24; i++) q.push([0, o + Math.cos(i / 12 * Math.PI) * r, z + Math.sin(i / 12 * Math.PI) * r]); g.poly(q, f); }, kol = (t, r, w) => g.cizgi([[0, o, z], [0, o - Math.sin(t) * r, z + Math.cos(t) * r]], '#16243A', w); d(.34, '#2C3A4D'); d(.28, '#F6F8FA'); kol(s / 6 * Math.PI, .15, 2); kol(s % 1 * 2 * Math.PI, .22, 1.4);
       }
-      S.yaz.forEach((Y, i) => {
-        if (kat(i) !== n) return; const [x, y] = YER[i], m = M.MODELLER[Y.m], is = Y.is, d = this.yeni[i];
+      M.yerlestir(S).forEach(Y => {
+        const i = Y.no; if (kat(i) !== n) return; const [x, y] = YER[i], m = M.MODELLER[Y.m], is = Y.is, d = this.yeni[i];
         if (d) {   // yeni makine yukarıdan iner, masaya değince hafif seker
           const t = (su - d.t) / 1000, h = t < .5 ? 5 * (1 - (t / .5) ** 2) : t < .75 ? .35 * Math.sin((t - .5) / .25 * Math.PI) : 0, q = new Iso(c, g.ox, g.oy - h * g.k, g.k); g.disk(x + .8, y + .8, .88, .8 * Math.max(.25, 1 - h / 6), GOLGE);
           (m.kasa === 'acik' ? acikYazici : kapaliYazici)(q, x, y, m, is); kafa(q, x, y, m, is, 0); if (t >= .5 && !d.toz) { d.toz = true; const [X, Z] = g.p(x + .8, y + .8, .9); for (let j = 0; j < 14; j++) { const a = j / 14 * 6.28; this.par.push({ x: X + Math.cos(a) * g.k * .9, y: Z + Math.sin(a) * g.k * .45, vx: Math.cos(a) * 46, vy: Math.sin(a) * 20 - 8, r: g.k * .13, o: .55, t: 0, f: '255,255,255' }); } } if (t > .95) delete this.yeni[i]; return;
@@ -515,11 +516,11 @@
     isik(S, an, gor) {
       const s = M.saat(S), ka = this.aksam ? .8 : karanlik(s), la = this.aksam ? 1 : lamba(s), rg = [1, 3, 5].map(i => parseInt((K.ISIK[S.isik] || K.ISIK[0])[1].substr(i, 2), 16)), ak = v => rg.map(x => Math.round(x + (255 - x) * v)).join(), { c, g } = this, k = g.k, lar = this.lambalar(S);
       if (ka > 0) {
-        const L = this.golgeKat, x = L.x, imza = an + S.yaz.length + '|' + Math.round(ka * 50) + '|' + Math.round(la * 25);
+        const L = this.golgeKat, x = L.x, imza = an + M.yerlestir(S).map(y => y.no) + '|' + Math.round(ka * 50) + '|' + Math.round(la * 25);
         if (imza !== L.imza) {
           L.imza = imza; x.setTransform(this.d, 0, 0, this.d, 0, 0); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, this.w, this.h);
           const yol = new Path2D(), kutu = (X, Y, w, d, h) => { [[X, Y + d, -ESIK], [X, Y + d, h], [X, Y, h], [X + w, Y, h], [X + w, Y, -ESIK], [X + w, Y + d, -ESIK]].forEach((q, i) => { const [u, v] = g.p(...q); i ? yol.lineTo(u, v) : yol.moveTo(u, v); }); yol.closePath(); };
-          kutu(0, 0, S.alan >= 2 ? W1 + W2 : W1, S.alan ? D2 : D1, H); if (S.alan >= 3) { kutu(W1, D2, W2, D2, 0); S.yaz.forEach((y, i) => i > 7 && kutu(YER[i][0], YER[i][1], 1.6, 1.6, 2.4)); }
+          kutu(0, 0, S.alan >= 2 ? W1 + W2 : W1, S.alan ? D2 : D1, H); if (S.alan >= 3) { kutu(W1, D2, W2, D2, 0); S.yaz.forEach(({ no: i }) => i > 7 && kutu(YER[i][0], YER[i][1], 1.6, 1.6, 2.4)); }
           x.save(); x.clip(yol); x.fillStyle = gr(ka * (.42 + .22 * la)); x.fillRect(0, 0, this.w, this.h);
           if (la > 0) { const G = new Iso(x, g.ox, g.oy, k), renk = (op, a) => op === 'sil' ? `rgba(0,0,0,${a * la})` : `rgba(${rg},${a * la})`;
             for (const op of ['sil', 'ver']) for (const l of lar) {
@@ -558,7 +559,7 @@
       if (n === 3 && a >= 3) { golge(g, x2 + .4, 12, 4.95, 1.75, .87, 0, [W1, D2, W1 + W2, D2 * 2]); masa(g, x2 + .4, 12, S.masa); aplik(g, this.lambalar(S)[5], S.isik); }
       const yer = M.ALAN[a].yer;
       for (let i = 0; i < yer; i++) if (kat(i) === n) {
-        const [x, y] = YER[i], Y = this.yeni[i] ? null : S.yaz[i];
+        const [x, y] = YER[i], Y = this.yeni[i] ? null : M.yerdeki(S, i);
         if (!Y) { g.cizgi([[x, y + .05, .88], [x + 1.55, y + .05, .88], [x + 1.55, y + 1.6, .88], [x, y + 1.6, .88], [x, y + .05, .88]], '#2F6FB5', 1.6, [5, 4]); continue; }
         const m = M.MODELLER[Y.m], mx = x - .35 - (i % 2 ? 2.35 : 0); golge(g, x + .05, y + .05, 1.5, 1.5, m.kasa === 'acik' ? .5 : 1.3, .87, [mx, y - .05, mx + 4.95, y + 1.7]); (m.kasa === 'acik' ? acikYazici : kapaliYazici)(g, x, y, m, Y.is);
         if (Y.is && (Y.is.sorun || Y.is.bozuk)) g.cizgi([[x - .08, y + 1.68, .88], [x + 1.65, y + 1.68, .88], [x + 1.65, y - .05, .88]], '#F0A233', 4);
@@ -569,7 +570,7 @@
       const w = alan >= 2 ? W1 + W2 : W1, d = alan ? D2 : D1, kose = alan === 3 ? [[0, 0], [w, 0], [0, D2], [W1, D2 * 2], [w, D2 * 2]] : [[0, 0], [w, 0], [0, d], [w, d]], t = document.createElement('canvas'); t.width = en; t.height = boy;
       const p = kose.flatMap(([x, y]) => [H, 0].map(z => [(x - y) * C, (x + y) / 2 - (x && y ? 0 : z)])), X = p.map(q => q[0]), Y = p.map(q => q[1]), x0 = Math.min(...X), y0 = Math.min(...Y), k = Math.min((en - 12) / (Math.max(...X) - x0), (boy - 12) / (Math.max(...Y) - y0));
       const g = new Iso(t.getContext('2d'), (en - (Math.max(...X) - x0) * k) / 2 - x0 * k, (boy - (Math.max(...Y) - y0) * k) / 2 - y0 * k, k); g.arsaYok = true;
-      const S2 = { ...S, alan, yaz: S.yaz.slice(0, M.ALAN[alan].yer).map(y => ({ ...y, is: null })) }, o = Object.create(this, { yeni: { value: {} }, g: { value: g }, c: { value: g.c } }); for (let n = 0; n < 4; n++) o.katman(g, S2, n);
+      const S2 = { ...S, alan, yaz: M.yerlestir(S).filter(y => y.no < M.ALAN[alan].yer).map(y => ({ ...y, is: null })) }, o = Object.create(this, { yeni: { value: {} }, g: { value: g }, c: { value: g.c } }); for (let n = 0; n < 4; n++) o.katman(g, S2, n);
       return t.toDataURL();
     }
     /* Ekranda dokunulan kişi (kendisi ya da adı): oyuncu 'ben', çalışan sıra numarası */
@@ -577,14 +578,14 @@
       const k = this.g.k / 29, L = [...this.npc, ...(this.ben ? [this.ben] : [])].filter(o => { if (o.izin) return false; const [x, y] = this.g.p(o.x, o.y); return Math.abs(X - x) < Math.max(20, 15 * k) && Y < y + 8 && Y > y - 76 * k; });
       const o = L.find(o => o.ben) || L[0]; return !o ? null : o.ben ? 'ben' : o.n;
     }
-    yer(i) { const [x, y] = YER[i], g = this.g; return { x: g.p(x + .78, y + .78, 0)[0], ust: g.p(x + .4, y + .4, 3.0)[1], orta: g.p(x + .78, y + .78, 1.5)[1], k: g.k }; }
+    yer(i) { const [x, y] = YER[i], g = this.g; return { x: g.p(x + .78, y + .78, 0)[0], ust: g.p(x + .4, y + .4, 3.0)[1], orta: g.p(x + .78, y + .78, 1.5)[1], masa: g.p(x + .78, y + .83, .88), k: g.k }; }
     nokta(x, y, z) { return this.g.p(x, y, z); }
 
     /* Çalışanlar: oyuna etkisi yok, sadece olanı canlandırır. */
     gorev(S, i, tur, kim) {
-      if (tur === 'al') this.bitti[i] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
+      const no = M.yerNo(S, i); if (tur === 'al') this.bitti[no] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
       const n = kim ?? (tur === 'bak' || tur === 'koy' ? M.bakan(S, i) : tur === 'al' && M.gorevli(S, 'paket') || M.hangiIsci(S, i)), kisi = !n && S.izin && this.ben || this.npc[n]; if (!kisi) return;   // izin gününde onun işini oyuncunun karakteri yapar
-      if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i, tur });
+      if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i: no, tur });
     }
     yuru(S, dt) {
       this.sn += dt; for (const i in this.bitti) if (this.bitti[i] < this.sn) delete this.bitti[i];

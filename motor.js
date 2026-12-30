@@ -445,11 +445,17 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   }
   function iptal(S, yi) { const y = S.yaz[yi]; if (!y.is) return; if (!y.is.o.urun) S.puan = Math.max(1, S.puan - .15); siradaki(S, y); }
 
-  function satinAl(S, m) {
+  /* Her makinenin masada kendi yeri var (y.no). Satılan makinenin yeri boş kalır, ötekiler kaymaz. Yersiz makine ilk boş yere konur. */
+  function yerlestir(S) {
+    const dolu = new Set(), yok = [], enCok = ALAN[S.alan].yer; for (const y of S.yaz) if (Number.isInteger(y.no) && y.no >= 0 && y.no < enCok && !dolu.has(y.no)) dolu.add(y.no); else yok.push(y);
+    let n = 0; for (const y of yok) { while (dolu.has(n)) n++; y.no = n; dolu.add(n); } return S.yaz;
+  }
+  const yerNo = (S, yi) => yerlestir(S)[yi]?.no ?? yi, yerdeki = (S, no) => yerlestir(S).find(y => y.no === no) || null;
+  function satinAl(S, m, no) {
     const tl = yaziciFiyat(S, m);
     if (S.yaz.length >= ALAN[S.alan].yer) return 'Yer kalmadı, önce alanını büyüt';
     if (S.kasa < tl) return 'Kasada yeterli para yok';
-    S.kasa -= tl; isle(S, 'yatirim', tl); S.yaz.push(yazici(m)); if (S.faruk?.yaz[m]) { delete S.faruk.yaz[m]; S.faruk.alinan[m] = Math.floor((gun(S) - 1) / 7); } return '';   // indirimli makine tek
+    S.kasa -= tl; isle(S, 'yatirim', tl); yerlestir(S); S.yaz.push({ ...yazici(m), no }); yerlestir(S); if (S.faruk?.yaz[m]) { delete S.faruk.yaz[m]; S.faruk.alinan[m] = Math.floor((gun(S) - 1) / 7); } return '';   // indirimli makine tek
   }
   const satisFiyati = y => Math.round(MODELLER[y.m].fiyat * Math.max(.3, .6 - y.saat / 8000) / 10) * 10;
   /* Devre dışı makine yeni iş almaz: sıradaki işler listeye döner, basılan iş biter. kapali: 1 baskısı sürüyor, 2 boşaldı */
@@ -559,6 +565,6 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     if (S.kasa < BORC + 700 && S.yaz.every(y => !y.is || y.is.bozuk) && Object.values(S.fil).every(g => g < 300)) { const y = S.yaz.find(y => y.is); S.fil[y ? y.is.fil : 'esun'] += 1000; ol.push({ tip: 'yardim' }); }
     return ol;
   }
-  const api = { IZIN, tamirci, bakimci, devre, dekorAl, VAZIFE, vazife, gorevli, makineci, vazifeVer, DONANIM, donanimAl, bakimSaat, KREDI, krediAcik, krediTeklif, krediBorc, krediAl, krediKapat, VEKIL_GUN, TARZ, vekilAlir, vekilBekler, siraYer, filFiyat, yaziciFiyat, firsat, kapaliSaat, bitirBedel, bitir, kurtar, gecikecek, ekSure, yenile, tanit, ODUL, TEMPO, isSaat, siparis, ZORLUK, maasi, maasToplam, UCRETSIZ, hangiIsci, isci, EKIP, bakan, iseAl, isCikar, esyaAl, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, BAKIM_SAAT, BAKIM_SAAT, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
+  const api = { IZIN, tamirci, bakimci, devre, dekorAl, VAZIFE, vazife, gorevli, makineci, vazifeVer, DONANIM, donanimAl, bakimSaat, KREDI, krediAcik, krediTeklif, krediBorc, krediAl, krediKapat, VEKIL_GUN, TARZ, vekilAlir, vekilBekler, siraYer, filFiyat, yaziciFiyat, firsat, kapaliSaat, bitirBedel, bitir, kurtar, gecikecek, ekSure, yenile, tanit, ODUL, TEMPO, isSaat, siparis, ZORLUK, maasi, maasToplam, UCRETSIZ, hangiIsci, isci, EKIP, bakan, iseAl, isCikar, esyaAl, birim, bedel, SINIF, ACELE, KWH, ozel, ode, yazici, etkin, KAPALI, kapaliKazanc, magazaBedel, net, bosDefter, MARKALAR, MODELLER, FILAMENT, ISLER, IS, HIZLAR, ALAN, MAGAZA, SORUNLAR, SIRA, PROMO, BAKIM, BAKIM_SAAT, BAKIM_SAAT, NOZUL, tohum, gun, gunAdi, saat, teslimOrani, cagriAc, gece, yeni, tamamla, hesap, uygunFil, varsayilanFil, yapabilir, buyukIs, basla, siradanCikar, duzelt, tekrar, iptal, yerlestir, yerNo, yerdeki, satinAl, satisFiyati, sat, bakim, filamentAl, buyut, magazaAc, adim };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Motor = api;
 })(typeof window !== 'undefined' ? window : globalThis);
