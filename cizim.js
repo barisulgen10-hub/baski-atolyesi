@@ -436,7 +436,7 @@
       const L = this.sehirKat, s = M.saat(S), b = S.alan >= 2, { ox, oy, k } = this.g, imza = [S.alan, this.w, this.h, this.d].join(), kam = [ox, oy, k].join(); L.dt += window.Efekt?.az ? 0 : dt * (S.hiz > 1 ? 1.5 : 1);
       if (imza !== L.imza || su - L.su > (this.ort > 40 ? 120 : 48) || kam !== L.kam && !this.oynuyor) {
         L.imza = imza; L.kam = kam; L.g = { ox, oy, k }; L.su = su; L.x.setTransform(1, 0, 0, 1, 0, 0); L.x.clearRect(0, 0, L.c.width, L.c.height); L.x.setTransform(this.sd, 0, 0, this.sd, 0, 0);
-        this.sehir.ciz(new Iso(L.x, ox, oy + ESIK * k, k), this.w, this.h, this.sd, { ex: b ? W1 + W2 : W1, ey: b ? D2 * 2 : D2, avlu: S.alan === 2 ? D2 : 0, ka: karanlik(s), dt: Math.min(.25, L.dt), saat: s, zemin: zemin(s) }); L.dt = 0;
+        this.sehir.ciz(new Iso(L.x, ox, oy + ESIK * k, k), this.w, this.h, this.sd, { ex: b ? W1 + W2 : W1, ey: b ? D2 * 2 : D2, avlu: S.alan === 2 ? D2 : 0, ka: karanlik(s), dt: Math.min(.25, L.dt), saat: s, zemin: zemin(s), durgun: !this.oynuyor && !this.tut }); L.dt = 0;
       }
       this.bas(L, this.tuval.width, this.tuval.height);
     }

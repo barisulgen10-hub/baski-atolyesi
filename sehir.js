@@ -1,5 +1,5 @@
 /* Atölyenin çevresindeki şehir: yollar, trafik, binalar, yayalar. Sadece görüntü, oyunun hesabına dokunmaz. window.Sehir
-   Atölye ortadaki adada durur. Duran şeyler (yol, bina, ağaç, gece ışığı) bir kere çizilip saklanır, her karede yalnız arabalar ve yayalar çizilir. */
+   Atölye ortadaki adada durur. Duran şeyler (yol, bina, ağaç, gece ışığı) ekrandan geniş bir resme bir kere çizilir; atölye kaydırılınca aynı resim kayar. Her karede yalnız arabalar ve yayalar çizilir. */
 (() => {
   'use strict';
   const YOL = 3.2, UZAK = 34, KOYU = .84;   // yolun eni, yolların uzunluğu, gece karanlığı
@@ -12,7 +12,7 @@
   const daire = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
 
   class Sehir {
-    constructor() { this.kat = { zemin: tuval(), bina: tuval(), on: tuval(), isik: tuval() }; this.resim = new Map(); this.imza = ''; this.plan = ''; this.t = 0; }
+    constructor() { this.kat = { zemin: tuval(), bina: tuval(), on: tuval(), isik: tuval() }; this.resim = new Map(); this.har = null; this.plan = ''; this.t = 0; }
 
     /* Adanın ölçüsü değişince (atölye büyüyünce) yollar ve trafik yeniden kurulur */
     kur(ex, ey) {
@@ -59,8 +59,17 @@
     }
 
     /* ---- Duran şeyler ---- */
+    /* Saklanan resim bu bakışı karşılıyor mu: ekranın tamamı içinde mi, kamera durmuşsa yeterince net mi */
+    yeter(g, w, h, d, plan, durgun) {
+      const m = this.har; if (!m || m.plan !== plan || m.d !== d) return false; const r = g.k / m.g.k, x = m.g.ox - g.ox / r, y = m.g.oy - g.oy / r;   // ekranın sol üst köşesi, resmin ölçüsüyle
+      return x >= -.5 && y >= -.5 && x + w / r <= m.w + .5 && y + h / r <= m.h + .5 && (!durgun || r < 1.3 && r > .5);
+    }
+    /* Ekranın çevresinden de pay bırakarak çizer; pay geniş olduğu için kaydırırken yeniden çizmek pek gerekmez */
+    hazirla(g, w, h, d, plan) { const px = w * .5, py = h * .5, W = w + 2 * px, H = h + 2 * py, y = Math.min(d, Math.sqrt(2.4e6 / (W * H))), G = new g.constructor(null, g.ox + px, g.oy + py, g.k); this.yap(G, W, H, y); this.har = { g: G, w: W, h: H, d, y, plan }; }
     yap(g, w, h, d) {
-      const { I, O } = this, R = (() => { let a = 7919; return () => { a = a * 16807 % 2147483647; return a / 2147483647; }; })(), k = g.k, Y = {};
+      // Her binanın rastgeleliği kendi yerinden gelir: görüş alanı değişince şehir değişmez
+      const tohum = (x, y) => { let a = (Math.abs(Math.round(x * 1310 + y * 71770)) * 48271 + 7919) % 2147483646 + 1; const s = () => { a = a * 16807 % 2147483647; return a / 2147483647; }; s(); s(); return s; };
+      let R = tohum(0, 0); const { I, O } = this, k = g.k, Y = {};
       for (const [ad, { c, x }] of Object.entries(this.kat)) { c.width = Math.round(w * d); c.height = Math.round(h * d); x.setTransform(d, 0, 0, d, 0, 0); Y[ad] = new g.constructor(x, g.ox, g.oy, k); }
       const gorunur = (x, y, a, b, z) => { const sol = g.p(x, y + b)[0], sag = g.p(x + a, y)[0], ust = g.p(x, y, z)[1], alt = g.p(x + a, y + b)[1]; return sag > -4 && sol < w + 4 && alt > -4 && ust < h + 4; };
       const z = Y.zemin, q = (x, y, X, Y2, f) => z.poly([[x, y], [X, y], [X, Y2], [x, Y2]], f), S0 = -UZAK, SX = this.ex + UZAK, SY = this.ey + UZAK;
@@ -90,11 +99,11 @@
       // Arkadaki ve soldaki adalar: apartmanlar. Uzaktan yakına çizilir.
       const L = []; for (let x = O[0] - .95; x > S0; x -= 4.3) for (let y = O[3] - 4.6; y > S0; y -= 4.5) if (y + 3.6 < O[1] - .9 || y > I[1] + .8) L.push([x - 3.7, y]);
       for (let y = O[1] - 4.5; y > S0; y -= 4.5) for (let x = I[0] + 1; x < SX - 4; x += 4.4) if (x + 3.7 < I[2] - .9 || x > O[2] + .9) L.push([x, y]);
-      L.sort((a, b) => a[0] + a[1] - b[0] - b[1]); for (const [x, y] of L) R() < .14 ? (agac(Y.bina, x + 1, y + 1.4), agac(Y.bina, x + 2.6, y + 2.2, .85)) : bina(Y.bina, x, y, 3.7, 3.6, 2.6 + Math.floor(R() * 4) * 1.05, BINA[Math.floor(R() * 4)]);
+      L.sort((a, b) => a[0] + a[1] - b[0] - b[1]); for (const [x, y] of L) (R = tohum(x, y))() < .14 ? (agac(Y.bina, x + 1, y + 1.4), agac(Y.bina, x + 2.6, y + 2.2, .85)) : bina(Y.bina, x, y, 3.7, 3.6, 2.6 + Math.floor(R() * 4) * 1.05, BINA[Math.floor(R() * 4)]);
       for (let y = I[1] + 3; y < I[3]; y += 7) lamba(Y.bina, O[0] - .5, y, 1, 0); for (let x = I[0] + 3; x < I[2]; x += 7) lamba(Y.bina, x, O[1] - .5, 0, 1);
       // Öndeki adalar alçak kalır: ağaçlar ve küçük evler, atölyeyi kapatmaz
       const F = []; for (let x = O[2] + 1.6; x < SX; x += 4.2) for (let y = I[1] + 1; y < SY; y += 4.2) if (y + 3 < I[3] - 1 || y > O[3] + 1) F.push([x, y]); for (let y = O[3] + 1.6; y < SY; y += 4.2) for (let x = S0; x < I[2] - 3.6; x += 4.2) if (x + 3 < O[0] - 1 || x > I[0] + .6) F.push([x, y]);
-      F.sort((a, b) => a[0] + a[1] - b[0] - b[1]); for (const [x, y] of F) { const r = R(); if (r < .5) bina(Y.on, x, y, 2.9, 2.6, r < .2 ? 2.4 : 1.35, r < .2 ? BINA[Math.floor(R() * 4)] : BINA[2], r >= .2); else { agac(Y.on, x + .6, y + .8); if (r > .65) agac(Y.on, x + 2.1, y + 1.7, .85); if (r > .8) agac(Y.on, x + .5, y + 2.6, .75); } }
+      F.sort((a, b) => a[0] + a[1] - b[0] - b[1]); for (const [x, y] of F) { R = tohum(x, y); const r = R(); if (r < .5) bina(Y.on, x, y, 2.9, 2.6, r < .2 ? 2.4 : 1.35, r < .2 ? BINA[Math.floor(R() * 4)] : BINA[2], r >= .2); else { agac(Y.on, x + .6, y + .8); if (r > .65) agac(Y.on, x + 2.1, y + 1.7, .85); if (r > .8) agac(Y.on, x + .5, y + 2.6, .75); } }
       for (let y = I[1] + 5; y < SY; y += 7) if (y < I[3] - 1 || y > O[3] + 1) lamba(Y.on, O[2] + .5, y, -1, 0); for (let x = I[0] + 5; x < SX; x += 7) if (x < I[2] - 1 || x > O[2] + 1) lamba(Y.on, x, O[3] + .5, 0, -1);
       if (this.avlu) for (const [x, y, r] of [[1.2, 3.4, 1], [3.6, 4.6, .85], [1.6, 6, .8], [5.6, 3.6, .9]]) agac(Y.on, x, this.avlu + y, r);
     }
@@ -117,10 +126,10 @@
     yayaCiz(g, o) { const y = o.yaya, [u, v] = g.p(o.x, o.y), k = g.k * .8 * y.b, c = g.c, a = y.bekler ? .05 : Math.sin(y.t * 6.5) * .15; c.fillStyle = 'rgba(22,36,58,.14)'; c.beginPath(); c.ellipse(u + k * .1, v, k * .3, k * .13, 0, 0, 7); c.fill(); c.lineCap = 'round'; c.strokeStyle = '#34465D'; c.lineWidth = k * .16; c.beginPath(); c.moveTo(u, v - k * .65); c.lineTo(u + a * k, v); c.moveTo(u, v - k * .65); c.lineTo(u - a * k, v); c.stroke(); c.strokeStyle = y.renk; c.lineWidth = k * .4; c.beginPath(); c.moveTo(u, v - k * .8); c.lineTo(u, v - k * 1.15); c.stroke(); daire(c, u, v - k * 1.55, k * .2, '#E3B08E'); c.fillStyle = y.sac; c.beginPath(); c.arc(u, v - k * 1.6, k * .2, Math.PI, 0); c.fill(); }
 
     /* Atölyeden önce çağrılır; atölye bunun üstüne çizilir. ka: 0 gündüz, 1 gece */
-    ciz(g, w, h, d, { ex, ey, avlu, ka, dt, saat, zemin }) {
+    ciz(g, w, h, d, { ex, ey, avlu, ka, dt, saat, zemin, durgun }) {
       const plan = [ex, ey, avlu].join(); if (plan !== this.plan) { this.plan = plan; this.avlu = avlu; this.kur(ex, ey); } if (dt) this.ilerle(dt, saat);
-      const imza = [plan, g.ox, g.oy, g.k, w, h, d].join(); if (imza !== this.imza) { this.imza = imza; this.yap(g, w, h, d); }
-      const c = g.c, { O } = this, kat = ad => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(this.kat[ad].c, 0, 0); c.setTransform(d, 0, 0, d, 0, 0); }, uzak = [], yakin = [];
+      if (!this.yeter(g, w, h, d, plan, durgun)) this.hazirla(g, w, h, d, plan);
+      const c = g.c, { O } = this, m = this.har, r = g.k / m.g.k, kat = ad => c.drawImage(this.kat[ad].c, g.ox - m.g.ox * r, g.oy - m.g.oy * r, m.w * r, m.h * r), uzak = [], yakin = [];
       for (const L of this.serit) for (const a of L.v) {
         if (a.gizli) continue; const s = a.s * L.yon, x = L.eks === 'x' ? s : L.c, y = L.eks === 'x' ? L.c : s, [u, v] = g.p(x, y), p = g.k * a.boy; if (u < -p || u > w + p || v < -p || v > h + p) continue;
         a.yon = L.yon; ((L.eks === 'y' && y < O[1]) || (L.eks === 'x' && !L.on && x < O[0]) ? uzak : yakin).push({ e: L.eks, x, y, a, z: x + y });
