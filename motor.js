@@ -443,7 +443,7 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
     S.kasa -= tl; isle(S, 'yatirim', tl); S.yaz.push(yazici(m)); if (S.faruk?.yaz[m]) { delete S.faruk.yaz[m]; S.faruk.alinan[m] = Math.floor((gun(S) - 1) / 7); } return '';   // indirimli makine tek
   }
   const satisFiyati = y => Math.round(MODELLER[y.m].fiyat * Math.max(.3, .6 - y.saat / 8000) / 10) * 10;
-  /* Devre dışı makine yeni iş almaz: sıradaki işler listeye döner, basılan iş biter, sonra makine satılabilir. kapali: 1 baskısı sürüyor, 2 boşaldı */
+  /* Devre dışı makine yeni iş almaz: sıradaki işler listeye döner, basılan iş biter. kapali: 1 baskısı sürüyor, 2 boşaldı */
   function devre(S, yi) {
     const y = S.yaz[yi]; if (!y) return 'Yok'; if (y.kapali) { delete y.kapali; return ''; }
     if (S.yaz.filter(z => !z.kapali).length < 2) return 'En az bir makinen açık kalsın';
@@ -452,7 +452,12 @@ o.sigar = j.sigar; o.adet = j.sigar * (S.bitenIs >= 6 && j.sigar > 1 && j.sigar 
   function sat(S, yi) {
     const y = S.yaz[yi];
     if (S.yaz.length < 2) return 'Son yazıcını satamazsın';
-    if (y.is || y.sira.length) return 'Önce işini bitirmesi lazım';
+    while (y.sira.length) siradanCikar(S, yi, y.sira.length - 1);
+    if (y.is) {   // yarım kalan baskı: sipariş listeye döner, harcanan filament çöpe gider, kalanı rafa
+      const is = y.is, g = is.o.gram, kalan = is.bozuk ? 0 : Math.round(g * Math.min(1, is.kalan / is.sure));
+      if (!is.bozuk) { S.fil[is.fil] += kalan; isle(S, 'cop', filBedel(S, is) * (g - kalan) / g); isle(S, 'copGram', g - kalan); }
+      if (!is.o.urun) { is.o.son = S.t + 24; S.sip.unshift(is.o); } y.is = null;
+    }
     S.kasa += satisFiyati(y); isle(S, 'yatirim', -satisFiyati(y)); S.yaz.splice(yi, 1); return '';
   }
   function bakim(S, yi) { const y = S.yaz[yi]; if (S.kasa < BAKIM) return 'Kasada yeterli para yok'; S.kasa -= BAKIM; isle(S, 'bakim', BAKIM); y.saat = 0; return ''; }
