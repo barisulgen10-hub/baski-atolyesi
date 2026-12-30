@@ -42,6 +42,7 @@
   const is = (S, id, kod, a) => { h(S).isler[id] = 'acik'; S.sip.unshift(M.ozel(S, kod, { hik: id, ...a })); };
   const oldu = (S, id) => h(S).isler[id] === 'oldu', bitti = (S, id) => ['oldu', 'gec'].includes(h(S).isler[id]), secti = (S, id, n) => h(S).gor[id] === n;
   /* Sahneler sırayla denenir. kos: ne zaman, y: ne der, sec: [tuş, ne olur, cevabı, etkisi, yapılabilir mi] */
+  const yok = (S, kim) => !!S.izin && (kim === 'sevgili' || kim === 'cem');   // izin günündeyken konuşmaya gelmez
   const sevgili = S => /^(Kız|Erkek) arkadaşın$/.test(S.kisi[0].rol);
   /* Her oyunda her sıraya bir kişi düşer, kalanlar o oyunda hiç gelmez. ek: araya giren tuhaf ziyaretçiler, oyun başına dördü. */
   const KOL = { komsu: ['nermin', 'dursun', 'zelis', 'berna', 'rifat'], esnaf: ['kadir', 'hatice', 'songul', 'metin'], renk: ['defne', 'baran', 'ipek', 'aylin'], rakip: ['serkan', 'melike', 'tarik', 'nevin'], yetis: ['gizem', 'hakan', 'lale', 'cihan'] };
@@ -283,9 +284,9 @@
     }
     if (S.bitenIs >= 3 && (!S.gorev || S.gorev.no !== no)) gorevKur(S);
     for (const id in H.isler) if (H.isler[id] === 'acik' && !S.sip.some(o => o.hik === id) && !S.yaz.some(y => [y.is, ...y.sira].some(q => q && q.o.hik === id))) H.isler[id] = 'kacti';
-    if (!H.bekle && M.saat(S) >= 9.5 && M.saat(S) < 21) { const s = SAHNE.find(s => s.hemen && !(s.id in H.gor) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); } }   // günü gelen teklif, diğer sahnelerin arasını beklemez
+    if (!H.bekle && M.saat(S) >= 9.5 && M.saat(S) < 21) { const s = SAHNE.find(s => s.hemen && !(s.id in H.gor) && !yok(S, s.kim) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); } }   // günü gelen teklif, diğer sahnelerin arasını beklemez
     if (!H.bekle && S.t - H.son >= (S.bitenIs < 5 ? 10 : ARA) && M.saat(S) >= 9.5 && M.saat(S) < 21) {
-      const s = SAHNE.find(s => !(s.id in H.gor) && gelir(S, s.kim) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); }
+      const s = SAHNE.find(s => !(s.id in H.gor) && gelir(S, s.kim) && !yok(S, s.kim) && s.kos(S)); if (s) { H.bekle = s.id; yeni.push({ tip: 'sahne', id: s.id }); }
     }
     return yeni;
   }

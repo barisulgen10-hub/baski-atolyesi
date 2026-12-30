@@ -409,7 +409,7 @@
       });
       const c = this.c, su = performance.now(), gd = Math.min(.1, (su - (this.su || su)) / 1000); this.su = su; this.ort = (this.ort || 16) * .96 + gd * 40; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.tuval.width, this.tuval.height);
       this.sehirCiz(S, dt, su);
-      this.yuru(S, dt); this.kargo(S, dt); const on = [...this.npc, ...(this.ben ? [this.ben] : []), ...(this.kurye ? [this.kurye] : [])].map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 })); this.dostlar(S, dt); const kd = this.kedi, kk = kd && (kd.z ? 1 : kd.y < 4.6 ? 0 : 1);
+      this.yuru(S, dt); this.kargo(S, dt); const on = [...this.npc.filter(o => !o.izin), ...(this.ben ? [this.ben] : []), ...(this.kurye ? [this.kurye] : [])].map(n => ({ n, k: n.y < 4.6 ? 0 : n.y < 6.9 ? 1 : n.y < 11.6 ? 2 : 3 })); this.dostlar(S, dt); const kd = this.kedi, kk = kd && (kd.z ? 1 : kd.y < 4.6 ? 0 : 1);
       this.kat.forEach((L, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(L.c, 0, 0); c.setTransform(this.d, 0, 0, this.d, 0, 0); if (!i) this.kapiCiz(S, true); this.canli(S, i, su); if (kd && kk === i) this.kediCiz(kd); for (const o of on) if (o.k === i && !o.n.kurye) this.kisi(o.n); if (!i) { this.kapiCiz(S, false); if (this.kurye) this.kisi(this.kurye); } });
       this.toz(gd); this.isik(S, an, gor); if (var_(S, 'disko')) this.disko(S); if (S.susu === 2) this.ampul(S); if (var_(S, 'neon')) this.neon(S); this.kapici(on.map(o => o.n));
     }
@@ -574,7 +574,7 @@
     }
     /* Ekranda dokunulan kişi (kendisi ya da adı): oyuncu 'ben', çalışan sıra numarası */
     kim(X, Y) {
-      const k = this.g.k / 29, L = [...this.npc, ...(this.ben ? [this.ben] : [])].filter(o => { const [x, y] = this.g.p(o.x, o.y); return Math.abs(X - x) < Math.max(20, 15 * k) && Y < y + 8 && Y > y - 76 * k; });
+      const k = this.g.k / 29, L = [...this.npc, ...(this.ben ? [this.ben] : [])].filter(o => { if (o.izin) return false; const [x, y] = this.g.p(o.x, o.y); return Math.abs(X - x) < Math.max(20, 15 * k) && Y < y + 8 && Y > y - 76 * k; });
       const o = L.find(o => o.ben) || L[0]; return !o ? null : o.ben ? 'ben' : o.n;
     }
     yer(i) { const [x, y] = YER[i], g = this.g; return { x: g.p(x + .78, y + .78, 0)[0], ust: g.p(x + .4, y + .4, 3.0)[1], orta: g.p(x + .78, y + .78, 1.5)[1], k: g.k }; }
@@ -583,7 +583,7 @@
     /* Çalışanlar: oyuna etkisi yok, sadece olanı canlandırır. */
     gorev(S, i, tur, kim) {
       if (tur === 'al') this.bitti[i] = this.sn + 9;   // yeşil tik: çalışan alana kadar, en çok 9 sn
-      const n = kim ?? (tur === 'bak' || tur === 'koy' ? M.bakan(S, i) : tur === 'al' && M.gorevli(S, 'paket') || M.hangiIsci(S, i)), kisi = this.npc[n]; if (!kisi) return;
+      const n = kim ?? (tur === 'bak' || tur === 'koy' ? M.bakan(S, i) : tur === 'al' && M.gorevli(S, 'paket') || M.hangiIsci(S, i)), kisi = !n && S.izin && this.ben || this.npc[n]; if (!kisi) return;   // izin gününde onun işini oyuncunun karakteri yapar
       if (kisi.is.length > 3) kisi.is.splice(1, 1); if (kisi.bos) { kisi.yol = []; kisi.bos = false; kisi.bekle = 0; } kisi.is.push({ i, tur });
     }
     yuru(S, dt) {
@@ -593,7 +593,9 @@
         const a = kor(o.y), b = kor(y); o.yol.push([o.x, a]); if ((o.y >= D2) !== (y >= D2)) o.yol.push([13.72, a], [13.72, b]); o.yol.push([x, b], [x, y]);
       };
       if (S.ben && !this.ben) this.ben = { ben: true, n: 0, x: 5.7, y: 2.2, yol: [], is: [], bekle: 2, t: 0, yuk: 0, bos: true }; if (!S.ben) this.ben = null;
+      { const o = this.npc[0]; if (o && !!o.izin !== !!S.izin) { o.izin = !!S.izin; if (o.izin && this.ben) this.ben.is.push(...o.is); const [w, ky] = this.kapiYeri(S); Object.assign(o, { is: [], yol: [], sonra: null, kargo: null, yuk: 0, bos: true, bekle: .4, x: w - .6, y: ky }); } }   // izinliyken yok, dönünce kapıdan girer
       for (const o of this.ben ? [...this.npc, this.ben] : this.npc) {
+        if (o.izin) continue;
         if (o.ben) Object.assign(o, K.gorunus(S.ben), { ad: S.ben.ad || 'Sen', rol: 'Sen' }); else { o.ad = S.calisan[o.n]; Object.assign(o, S.kisi[o.n]); } o.t += dt; o.yuruyor = o.arka = false; if (o.bekle > 0) { o.bekle -= dt; continue; } o.tamir = o.cay = o.tel = false;
         if (o.yol.length) {
           let kal = dt * 2.6 * (S.hiz > 1 ? 1.6 : 1) * (this.turbo ? 1.5 : 1); const x0 = o.x, y0 = o.y; o.yuruyor = true;
