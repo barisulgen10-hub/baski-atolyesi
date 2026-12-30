@@ -4,7 +4,7 @@ const kok = path.join(__dirname, '..'), out = process.argv[2] || '/tmp';
 const parca = process.argv[3];
 if (!parca) {
   const { spawn } = require('child_process');
-  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
+  for (const n of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32']) spawn(process.execPath, [__filename, out, n], { stdio: 'inherit' }).on('exit', k => { if (k) process.exitCode = 1; });
   return;
 }
 const TUR = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -638,6 +638,30 @@ const srv = http.createServer((q, r) => {
     await p.setViewportSize({ width: 667, height: 320 }); await S(() => { const s = __oyun.S; s.sok.L = [{ no: 0, id: 800, ad: 'Deneme', kod: 'isimlik', tl: 1000, son: s.t + 90 }]; s.soz.t = 1; s.soz.teklif = null; s.t = Math.ceil(s.t / 24) * 24 + 11; __oyun.ciz(); }); await bek(500); await cek('285-kucuk'); await dok('#b-sok'); await bek(300); await cek('286-kucuk'); await dok('#kart [aria-label=Kapat]'); await S(() => { __oyun.S.soz.t = 1; }); await p.waitForFunction(() => __oyun.S.soz.teklif, null, { timeout: 8000 }); await bek(250); await dok('#uyari button'); await bek(250); await cek('287-kucuk');
   };
   /* Sürpriz kutu ve günlük giriş ödülü */
+  /* 32: baskıyı parmakla sökme: yeşilde başlayan çekiş, yavaş ya da kısa olsa da temizdir */
+  const b32 = async () => {
+    await gir(); await S(() => { const s = __oyun.S; s.alan = 1; s.sip = []; s.gordu = new Proxy({}, { get: () => 1 }); s.hik.son = 1e9; s.faruk.tanis = 1; s.odul = 9; __oyun.sahne.sifirla(); });
+    const cdp = await p.context().newCDPSession(p), dokun = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }), kur = seri => S(seri => { const s = __oyun.S; s.sok.L = Array.from({ length: 6 }, (_, i) => ({ no: 0, id: 900 + i + Math.floor(Math.random() * 1e6), ad: 'Deneme', kod: 'anahtarlik', tl: 1000, son: s.t + 1 })); s.sok.seri = seri; __oyun.ciz(); }, seri);
+    // an: çizgi yeşilin çıkışına ne kadar yakınken basılır; sure: çekişin süresi; boy: kaç nokta; aci: oktan sapma
+    // Test makinesi yoğunken parmak geç konabilir: basıldığı an çizgi istenen yerde değilse o deneme sayılmaz, yenilenir
+    await S(() => addEventListener('pointerdown', () => { const k = __oyun.kart, y = __oyun.sokYer(); window.__bas = k?.t === 'sok' && y >= k.yer && y <= k.yer + k.en; }, true));
+    const cek_ = async o => { for (let i = 0; i < 6; i++) { const s = await birCek(o); if (await S(() => window.__bas) === !o.kirmizi) return s; } throw Error('parmak zamanında konamadı'); };
+    const birCek = async ({ seri = 0, sure = 200, boy = 60, aci = 0, kirmizi = false }) => {
+      await kur(seri); if (!await S(() => __oyun.kart?.t === 'sok')) await dok('#b-sok'); await bek(120);
+      const yon = await S(() => __oyun.kart.yon), r = await p.locator('#sokalan').boundingBox(), v = [[1, 0], [0, 1], [-1, 0], [0, -1]][yon], c = Math.cos(aci * Math.PI / 180), n = Math.sin(aci * Math.PI / 180), a = [v[0] * c - v[1] * n, v[0] * n + v[1] * c], dik = await S(() => Yon.yan()), [dx, dy] = dik ? [-a[1], a[0]] : a, x = r.x + r.width / 2, y = r.y + r.height / 2;
+      await p.waitForFunction(([kirmizi]) => { const k = __oyun.kart, y = __oyun.sokYer(), o = window.__o ?? y; window.__o = y; if (k?.t !== 'sok') return false; const son = y > o ? k.yer + k.en - y : y - k.yer; if (kirmizi) { k.yer = 0; return y > .8 && y > o; } return y > k.yer && y < k.yer + k.en && son < .1 && son > .01; }, [kirmizi], { polling: 'raf', timeout: 9000 });
+      await dokun('touchStart', x, y); const t0 = Date.now(), N = 6; for (let i = 1; i <= N; i++) { const kal = t0 + sure * i / N - Date.now(); if (kal > 0) await bek(kal); await dokun('touchMove', x + dx * boy * i / N, y + dy * boy * i / N); } await dokun('touchEnd'); await bek(60); const s = await S(() => __oyun.S.sok.seri); await bek(420); return s;
+    };
+    for (const [w, h] of [[844, 390], [414, 896]]) {
+      await p.setViewportSize({ width: w, height: h }); await bek(500);
+      for (const o of [{ seri: 0, sure: 250 }, { seri: 10, sure: 300 }, { seri: 15, sure: 200 }, { seri: 3, sure: 90, boy: 22 }, { seri: 3, aci: 50 }, { seri: 5, aci: -50 }]) assert.equal(await cek_(o), o.seri + 1, w + ' yeşilde çekildi, sökülmedi ' + JSON.stringify(o));
+      assert.equal(await cek_({ seri: 4, kirmizi: true }), 0, 'kırmızıda da temiz sayıldı'); assert.equal(await cek_({ seri: 4, aci: 180 }), 0, 'ters çekiş temiz sayıldı');
+    }
+    // Pencere açıkken bekleyen baskı elden alınmaz; parmak küçük bir oynamayla kalkarsa bir şey olmaz
+    await p.setViewportSize({ width: 844, height: 390 }); await bek(400); await kur(2); const id = await S(() => __oyun.S.sok.L[0].id); await bek(300); await S(() => __oyun.ilerle?.(8)); await bek(300); assert.equal(await S(() => __oyun.S.sok.L[0]?.id), id, 'baskı elden alındı');
+    { const r = await p.locator('#sokalan').boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2; await dokun('touchStart', x, y); await dokun('touchMove', x + 5, y); await dokun('touchEnd'); await bek(200); assert.equal(await S(() => __oyun.S.sok.seri), 2); }
+    await p.waitForSelector('#sokalan.hazir', { timeout: 6000 }); await cek('350-yesil'); await p.waitForSelector('#sokalan:not(.hazir)', { timeout: 6000 }); await cek('351-kirmizi');
+  };
   /* 31: altı kayıt yeri */
   const b31 = async () => {
     const say = () => S(() => ['devam', 'yedek', 'oyun3', 'oyun4', 'oyun5', 'oyun6'].map(y => { const k = JSON.parse(localStorage['baski.' + y] || 'null'); return k && Math.round(k.kasa); })), menu = async () => { await dok('#b-menu'); await dok('text=Ana menü'); }, ac = async () => { await p.reload(); await dok('#acilis'); await p.waitForSelector('#acilis', { state: 'hidden', timeout: 6000 }); };
@@ -693,7 +717,7 @@ const srv = http.createServer((q, r) => {
     assert(!/kutu/i.test(await S(() => { let t = ''; for (const s of ['harca', 'market']) { __oyun.kartAc({ t: 'elmas', s }); t += [...document.querySelectorAll('#kart [data-is]')].map(e => e.dataset.is + (e.dataset.v || '')).join(); } return t; })));
   };
   try {
-    await ({ 31: b31, 30: b30, 29: b29, 28: b28, 27: b27, 26: b26, 25: b25, 24: b24, 23: b23, 22: b22, 21: yatay(932, 380), 20: yatay(667, 320), 19: yatay(844, 345, 1), 18: b18, 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
+    await ({ 32: b32, 31: b31, 30: b30, 29: b29, 28: b28, 27: b27, 26: b26, 25: b25, 24: b24, 23: b23, 22: b22, 21: yatay(932, 380), 20: yatay(667, 320), 19: yatay(844, 345, 1), 18: b18, 17: b17, 16: b16, 15: b15, 14: b14, 13: b13, 12: b12, 11: b11, 10: b10, 9: b9, 8: b8, 1: b1, 2: b2, 3: b3, 4: b4, 5: b5, 6: b6, 7: b7 })[parca]();
     console.log(`${parca}. parça: bütün adımlar geçti`);
   } catch (e) { console.log(`${parca}. parça KALDI:`, e.message.slice(0, 900)); await cek('hata' + parca); process.exitCode = 1; }
   console.log(`${parca}. parça sayfa hataları:`, hata.length, hata.slice(0, 5).join('\n')); if (hata.length) process.exitCode = 1; await b.close(); srv.close();

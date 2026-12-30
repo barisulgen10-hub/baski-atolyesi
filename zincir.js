@@ -128,7 +128,7 @@
   function tik(S, dt, ol) {
     const Z = S.zincir, y = [], sa = M.saat(S);
     for (const e of ol) {
-      if (e.tip === 'bitti' && !e.o.veresiye && !e.gec || e.tip === 'uretildi') { S.sok.L.push({ no: M.yerNo(S, e.yi), id: e.o.id, ad: e.o.ad, kod: e.o.kod, u: e.o.urun ? U.bul(S, e.o.urun)?.t : undefined, tl: e.tip === 'bitti' ? e.tl : e.o.gram * 2, son: S.t + SOK.saat }); if (S.sok.L.length > SOK.enCok) S.sok.L.shift(); }
+      if (e.tip === 'bitti' && !e.o.veresiye && !e.gec || e.tip === 'uretildi') { S.sok.L.push({ no: M.yerNo(S, e.yi), id: e.o.id, ad: e.o.ad, kod: e.o.kod, u: e.o.urun ? U.bul(S, e.o.urun)?.t : undefined, tl: e.tip === 'bitti' ? e.tl : e.o.gram * 2, son: S.t + SOK.saat }); if (S.sok.L.length > SOK.enCok) S.sok.L.splice(1, 1); }
       if (e.tip === 'bitti' && e.o.sozl) { const z = S.soz.L.find(z => z.id === e.o.sozl); if (z) { z.biten++; if (z.biten >= z.parti) { S.soz.L = S.soz.L.filter(x => x !== z); S.soz.biten++; M.ode(S, z.prim); S.puan = Math.min(5, S.puan + .12); y.push({ tip: 'sozbitti', z }); } } }
     }
     if (S.sok.L.length) S.sok.L = S.sok.L.filter(x => x.son > S.t);
