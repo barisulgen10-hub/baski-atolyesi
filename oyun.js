@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '28.11.24.9', TARIH = '30 Aralık 2026, 17:24';   // surumle.sh yazar
+  const SURUM = '28.11.24.10', TARIH = '30 Aralık 2026, 17:51';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -23,7 +23,7 @@
   const ik = a => `<svg class="ik" viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="${IKON[a]}"/></svg>`, X = ik('kapat');
   /* Bu pencereler açıkken makineler çalışmaya devam eder */
   /* Ortada açılan küçük kutular; öteki bütün pencereler sağdaki sütunun yerinde açılır */
-  const ORTA = { ipucu: 1, odul: 1, reklam: 1, gelisti: 1 };
+  const ORTA = { ipucu: 1, odul: 1, reklam: 1, gelisti: 1, kutu: 1, gunhediye: 1 };
   const AKAR = { siparis: 1, makine: 1, yazici: 1, buyut: 1, susle: 1, calisan: 1, elmas: 1, vekil: 1, faruk: 1, kredi: 1, alan: 1, donanim: 1, isletme: 1, vazife: 1, urun: 1, yeniurun: 1, dukkan: 1, dukkanac: 1, teklif: 1, hedefler: 1, sok: 1 };
   let bekRapor = null, kartS = 0, elT = 0;
   let S = null, sekme = 'siparis', panel = true, kart = null, durdu = false, menuAcik = true, menuSayfa = 'ana', basili = false, marka = 'Hepsi', yazSekme = 'benim', filTur = 'PLA';
@@ -129,6 +129,12 @@
 
   function haber(m, iyi) { const p = document.createElement('p'); p.textContent = m; if (iyi) p.className = 'iyi'; $('haber').append(p); while ($('haber').children.length > 1) $('haber').firstChild.remove(); setTimeout(() => p.remove(), 2600); }
   /* ---- Elmas ---- */
+  const OD = window.Odul, CIZ = {   // ödül resimleri
+    para: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="15" cy="25" r="11" fill="#CC7F1A"/><circle cx="15" cy="23.500" r="11" fill="#F0A233"/><circle cx="26" cy="17.500" r="11" fill="#CC7F1A"/><circle cx="26" cy="16" r="11" fill="#F9BE62"/><circle cx="26" cy="16" r="7" fill="none" stroke="#CC7F1A" stroke-width="2"/></svg>',
+    fil: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#235691"/><circle cx="20" cy="20" r="12.500" fill="none" stroke="#8DB6E0" stroke-width="5"/><circle cx="20" cy="20" r="5" fill="#DCE4ED"/></svg>',
+    turbo: '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M23 2 8 23h10l-3 15 17-23H21z" fill="#F0A233" stroke="#CC7F1A" stroke-width="2" stroke-linejoin="round"/></svg>',
+    kutu: '<svg class="kutu" viewBox="0 0 64 64" aria-hidden="true"><g class="govde"><path d="M8 30h48v26H8z" fill="#2F6FB5"/><path d="M27 30h10v26H27z" fill="#F0A233"/></g><g class="kapagi"><path d="M5 20h54v11H5z" fill="#5E95CF"/><path d="M27 20h10v11H27z" fill="#F9BE62"/><path d="M32 20C20 0 8 10 18 20zM32 20C44 0 56 10 46 20z" fill="none" stroke="#F0A233" stroke-width="4.500" stroke-linejoin="round"/></g></svg>',
+  };
   const TAS = '<svg class="tas" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h10l4.500 5.200H.5z" fill="#BFE6F7"/><path d="M.5 8.200h19L10 18z" fill="#3B9FD6"/><path d="M6.600 8.200h6.800L10 18z" fill="#7CC8EC"/></svg>';
   const NEDEN = { erken: 'erken teslim', zor: 'sağlam biten zor iş', seri: `${L.KAZAN.seriBoy} iş üst üste zamanında` };
   function elVer(n, a, neden, gec = 0) {   // elmas zaten hesapta; burası sadece gösterir
@@ -136,9 +142,14 @@
     setTimeout(() => { if (S && !menuAcik) FX.para(a, orta($('b-elmas')), `+${n}`, () => FX.zipla($('b-elmas')), ' elm'); }, gec);
   }
   function elTeslim(e) { if (S.deneme) return; const k = L.teslim(E, S, e), n = k.reduce((t, x) => t + x[1], 0), b = k.filter(x => x[0] !== 'erken').pop(), a = makineYeri(e.yi); elVer(n, { x: a.x, y: a.y - 34 }, b && k.map(x => NEDEN[x[0]]).join(', '), 420); }
-  function elBak() {   // ilk kez yapılanlar ve günlük hediye
-    if (S.deneme || rehber || kart || toren) return; const k = L.ilkler(E, S); if (k.length) { SES.zafer(); return elVer(k.length * L.KAZAN.ilk, orta(), k.map(x => L.ILK[x][0]).join(', ')); }
-    const g = L.gunluk(E); if (g) elVer(g, orta(), 'bugünün hediyesi');
+  /* Ödülün resmi, uzun adı ve takvimdeki kısa adı */
+  const odCiz = t => CIZ[t] || TAS, odSn = n => n < 60 ? n + ' sn' : n / 60 + ' dk';
+  const odAd = o => ({ para: () => tl(o.n), elmas: () => o.n + ' elmas', fil: () => `${o.n} kg ${M.FILAMENT[o.f].ad}`, turbo: () => `${odSn(o.n)} fazla turbo`, kutu: () => 'Sürpriz kutu' })[o.tur](), odKisa = o => ({ para: () => sayi(o.n) + ' TL', elmas: () => o.n + ' elmas', fil: () => o.n + ' kg', turbo: () => odSn(o.n), kutu: () => 'Kutu' })[o.tur]();
+  /* Kasaya ve depoya girmeyen ödüller burada verilir, para ve elmas ekranda uçar */
+  function odGoster(o, a) { if (o.tur === 'para') paraUcur(a, o.n); else if (o.tur === 'elmas') elVer(o.n, a); }
+  function odIsle(o) { if (o.tur === 'elmas') { L.ver(E, o.n); elYaz(); } else if (o.tur === 'turbo') { turboDolum(); turbo.kal += o.n; yaz('ayar', ayar); } else if (o.tur === 'giz') o.giz = gizSec(true); return o; }
+  function elBak() {   // ilk kez yapılanlar
+    if (S.deneme || rehber || kart || toren) return; const k = L.ilkler(E, S); if (k.length) { SES.zafer(); elVer(k.length * L.KAZAN.ilk, orta(), k.map(x => L.ILK[x][0]).join(', ')); }
   }
   const elOde = n => { if (!L.harca(E, n)) { haber('Elmasın yetmiyor'); return false; } elYaz(); FX.eksi(orta($('b-elmas')), `−${n}`); return true; };
   const elTus = (yazi, n, is, v = '', ek = '') => `<button type="button" class="dugme ikinci eltus" data-is="${is}" data-v="${v}" ${E.n < n || ek ? 'disabled' : ''}>${yazi}<b>${TAS}${n}</b></button>`;
@@ -187,7 +198,7 @@
     $('sekmeler').classList.toggle('alti', Z.say(S) > 0); koy($('sekmeler'), sekmeler().map(([k, a, d]) => `<button type="button" data-is="sekme" data-v="${k}" aria-current="${acikMi(k)}"${k === 'buyume' && !acikMi(k) && !rehber && !S.deneme && yenilik(S).some(v => !S.buyGor.includes(v)) || k === 'urun' && !acikMi(k) && !rehber && !S.deneme && urunYeni() || k === 'magaza' && !acikMi(k) && Z.say(S) < Z.HEDEF && S.kasa >= Z.enUcuz(S) ? ' class="yeni"' : ''}><svg viewBox="0 0 20 20"><path d="${d}"/></svg><span>${a}</span>${k === 'siparis' && S.sip.length ? `<em>${S.sip.length}</em>` : ''}</button>`).join(''));
     { const n = S.sok.L.length, b = $('b-sok'); b.hidden = !n || !!rehber || !!S.deneme; if (n) { koy(b, `<b>${n}</b>Baskıyı sök`); } }
     $('b-ipucu').hidden = !!rehber || !ayar.ipacik; $('b-ipucu').classList.toggle('yeni', !ayar.ipucu);
-    { const b = $('b-elmas'); b.hidden = !!S.deneme || !!rehber && !rehber.tek; koy(b, TAS + sayi(E.n)); b.setAttribute('aria-label', `Elmas: ${E.n}`); b.classList.toggle('yeni', !E.gordu); }
+    { const b = $('b-elmas'); b.hidden = !!S.deneme || !!rehber && !rehber.tek; const el = E.n - (kart?.t === 'kutu' && kart.a === 1 ? { elmas: kart.o.n, giz: kart.o.giz === 'elmas' ? 10 : 0 }[kart.o.tur] || 0 : 0); koy(b, TAS + sayi(el)); b.setAttribute('aria-label', `Elmas: ${el}`); b.classList.toggle('yeni', !E.gordu); }
     { const b = $('b-faruk'); b.hidden = !farukVar() || !!rehber && !rehber.tek; if (!b.hidden) { koy(b, farukYuz('')); b.classList.toggle('yeni', S.faruk.gor !== Faruk.hafta(S)); } }
     koy($('gorunum'), `<button type="button" data-is="zum" data-v="1.45" aria-label="Yakınlaş"${sahne.gz.z > 3.3 ? ' disabled' : ''}>${YAKIN.arti}</button><button type="button" data-is="zum" data-v="0.69" aria-label="Uzaklaş"${sahne.gz.z < .64 ? ' disabled' : ''}>${YAKIN.eksi}</button>${sahne.uzakta ? `<button type="button" data-is="zum" data-v="0" aria-label="Atölyenin tamamını göster">${YAKIN.tum}</button>` : ''}`);
   }
@@ -237,9 +248,9 @@
   const farukDer = (c, tus) => !c ? '' : `<div class="faruk">${farukYuz('')}<div>${c.k ? `<b class="k-${c.k}">${Faruk.KARAR[c.k]}</b>` : ''}<p>${esc(c.y)}</p></div></div>${tus || ''}`;
   const HEDIYE = a => a.esya ? K.ESYA[a.esya][0] : a.giz ? 'Sürpriz' : 'Özel müşteri';
   /* Sürpriz hediye: bu telefonda daha önce çıkmamış biri seçilir. İlki kıyafet, ikincisi arkadaş ya da eşya, üçüncüsü ne kaldıysa. Hepsi varsa elmas. */
-  function gizSec() {
+  function gizSec(sessiz) {
     const g = ayar.giz = ayar.giz || [], kal = Object.keys(K.SURPRIZ).filter(z => !g.includes(z)), n = (S.giz = S.giz || []).length, uy = kal.filter(z => n > 1 || !!K.SURPRIZ[z].giy === !n), L2 = uy.length ? uy : kal, z = L2[Math.floor(Math.random() * L2.length)];
-    S.giz.push(z || 'elmas'); if (z) g.push(z); else elVer(10, orta(), 'sürpriz'); yaz('ayar', ayar); elBagla(); kaydet(); return z || 'elmas';
+    S.giz.push(z || 'elmas'); if (z) g.push(z); else { L.ver(E, 10); if (!sessiz) elVer(10, orta(), 'sürpriz'); } yaz('ayar', ayar); elBagla(); kaydet(); return z || 'elmas';
   }
   /* Kıyafet dolabı: her biri üstünde görünür, adı yazar. Ödüller en başta, kazanılmamışlar sonda kilitli durur. */
   function dolap() {
@@ -263,7 +274,7 @@
   function tekSerit() {
     if (S.deneme || S.rehber !== undefined) return ''; const a = U.adim(S), g = S.gorev, V = S.vekil, ad = esc(S.calisan[0]), son = S.soz.L.find(z => z.son - S.t < 20 && z.biten < z.parti);
     const serit = (no, us, y, n, sag, is = 'hedefler') => `<button type="button" class="adim" data-is="${is}"><i>${no}</i><span><small>${us}</small><b>${y}</b>${n ? `<u><s style="width:${Math.min(100, Math.round(n[0] / n[1] * 100))}%"></s></u>` : ''}</span><em>${sag}</em></button>`;
-    if (a && U.adimHazir(S)) return adimSerit(); if (S.izin) return serit('!', `${ad} ${M.IZIN[S.izin.n].ne}`, 'Bugün siparişlere sen bakacaksın', 0, 'Bak', 'izin'); if (V.var && V.acik && V.eksik) return serit('!', `${ad} bekliyor`, `${V.eksik} filament bitti`, 0, 'Al', 'filgit" data-v="' + V.eksik);
+    if (a && U.adimHazir(S)) return adimSerit(); if (OD.kutuVar(S)) return serit('?', 'Seni bekliyor', 'Sürpriz kutun var', 0, 'Aç', 'kutu'); if (S.izin) return serit('!', `${ad} ${M.IZIN[S.izin.n].ne}`, 'Bugün siparişlere sen bakacaksın', 0, 'Bak', 'izin'); if (V.var && V.acik && V.eksik) return serit('!', `${ad} bekliyor`, `${V.eksik} filament bitti`, 0, 'Al', 'filgit" data-v="' + V.eksik);
     if (son) return serit('!', 'Sözleşme, süre azalıyor', esc(son.marka), [son.biten, son.parti], `${son.biten} / ${son.parti}`); if (g && !g.bitti && g.say / g.hedef >= .7) return serit('★', 'Haftanın görevi bitmek üzere', H.gorevYazi(g), [g.say, g.hedef], '+' + tl(g.odul));
     if (a) { const n = a.n && a.n(S); return serit(S.raf.adim + 1, 'Sıradaki hedef', a.once && !a.once(S) ? `Önce ${U.AC} sipariş teslim et` : a.y, n, '+' + tl(a.tl)); } return g && !g.bitti ? serit('★', 'Haftanın görevi', H.gorevYazi(g), [g.say, g.hedef], '+' + tl(g.odul)) : '';
   }
@@ -392,6 +403,7 @@
     ['Ekipman', 'Ekipman kendini öder', () => 'Bir kere alırsın, etkisi hep sürer: hızlı baskı, az hata, çok sipariş. Hangisi önce, Faruk bilir.', ['Ekipmanlara bak', 'donanim']],
     ['Süsle', 'Atölyeni kendine benzet', () => 'Duvar, zemin ve eşya için önce dokunup odanda dene, beğenirsen al. Aldığın senin olur. Karakterin ise ücretsiz.', ['Süslemeye başla', 'susle', 'oda']],
     ['Elmas', 'İyi oyna, elmas kazan', () => 'Erken teslim, zor iş ve haftanın görevi elmas verir. Elmasla işi hemen bitirir, atölyeni güçlendirirsin.', ['Elmaslara bak', 'elmas']],
+    ['Kutu', 'Görevi bitir, kutuyu kap', () => 'Haftanın görevi ve 7. günün hediyesi sürpriz kutu verir. Kutu satılmaz, sadece kazanılır.', ['Hedeflerine bak', 'hedefler']],
     ['Faruk', 'Almadan önce Faruk’a sor', () => 'Neyi alıp neyi almayacağını söyler, ucuzunu da bilir.', ['Faruk’a sor', 'faruk']],
     ['Kredi', 'Krediyle erken büyürsün', () => 'Atölyem sayfasından çekersin. Taksit pazar gecesi kesilir, paranı ona göre ayır.', ['Krediye bak', 'kredi']],
     ['Yakınlaş', 'İki parmağını aç', () => 'Atölyeyi iki parmağınla yakınlaştır, tek parmağınla sürükle. Sağ alttaki artı ve eksi de aynı işi yapar.'],
@@ -421,7 +433,7 @@
   }
   let onZ = 0;
   function onizle(z) { z = onZ = z || onZ;
-    const t = $('onizle'); if (!kart || !t || !S?.ben) return; const w = t.width, h = t.height, c = t.getContext('2d'), odul = kart.t === 'odul', yakin = !odul && ['yuz', 'goz', 'agiz', 'sac'].includes(kart.kb || 'yuz'), k = yakin ? 12.4 : h / 83.5, sz = odul && K.SURPRIZ[kart.giz], b = sz?.giy ? { ...S.ben, giy: sz.giy } : S.ben;
+    const t = $('onizle'); if (!kart || !t || !S?.ben) return; const w = t.width, h = t.height, c = t.getContext('2d'), odul = kart.t === 'odul' || kart.t === 'kutu', yakin = !odul && ['yuz', 'goz', 'agiz', 'sac'].includes(kart.kb || 'yuz'), k = yakin ? 12.4 : h / 83.5, sz = odul && K.SURPRIZ[kart.giz || kart.o?.giz], b = sz?.giy ? { ...S.ben, giy: sz.giy } : S.ben;
     if (sz?.esya) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, h * .72); c.scale(5.4, 5.4); return Cizim.dost(c, sz.esya, z); }
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.translate(w / 2, yakin ? 190 + 57 * k + (b.boy - 1) * 3.6 * k : h - 14); c.scale(k, k); Cizim.insan(c, { ...K.gorunus(b), t: z, ben: true, yakin, mim: mimik(z) });
   }
@@ -466,6 +478,19 @@
       const a = M.ODUL[n], sz = K.SURPRIZ[giz], g = sz?.giy, ad = a.esya ? K.ESYA[a.esya][0] : a.giz ? sz ? (g ? K.GIY[g] : K.ESYA[sz.esya])[0] : '10 elmas' : kisi || a.ozel[0][0];
       const soz = a.esya ? para ? `Sende zaten vardı, ${tl(K.ESYA[a.esya][1])} kasana girdi.` : K.ESYA[a.esya][2] : a.giz ? sz ? sz.y : 'Bütün sürprizleri buldun! Bu sefer elmas geldi.' : `Özel müşterin oldu! İki kat ödüyor: ${tl(ucret)}. Siparişi listede.`;
       return CARPI + `<h2 id="kartbaslik">${a.is}. sipariş tamam!</h2>${sz ? `<canvas id="onizle" width="220" height="284" role="img" aria-label="${esc(ad)}"></canvas>` : `<svg class="kutu" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 30h48v26H8z" fill="#2F6FB5"/><path d="M5 20h54v11H5z" fill="#5E95CF"/><path d="M27 20h10v36H27z" fill="#F0A233"/><path d="M32 20C20 0 8 10 18 20zM32 20C44 0 56 10 46 20z" fill="none" stroke="#F0A233" stroke-width="4.5" stroke-linejoin="round"/></svg>`}<b>${esc(ad)}</b><p>${soz}</p><button type="button" class="dugme" data-is="${g ? 'odulgiy' : 'odulal'}" ${g ? `data-v="${g}"` : ''}>${g ? 'Hemen giy' : 'Harika'}</button>${g ? '<button type="button" class="sade" data-is="odulal">Sonra</button>' : ''}`;
+    },
+    /* Sürpriz kutu: a 0 kapalı, 1 sallanıyor, 2 açıldı. Ödül daha sallanırken kasaya girmiştir. */
+    kutu({ a, o }) {
+      if (a === 2) {
+        const sz = K.SURPRIZ[o.giz], g = sz?.giy, ad = sz ? (g ? K.GIY[g] : K.ESYA[sz.esya])[0] : o.tur === 'giz' ? '10 elmas' : odAd(o), n = OD.kutuVar(S);
+        return CARPI + `<h2 id="kartbaslik">${{ buyuk: 'Büyük ödül!', orta: 'Güzel ödül!', kucuk: 'Kutudan çıktı' }[o.boy]}</h2>${sz ? `<canvas id="onizle" width="220" height="284" role="img" aria-label="${esc(ad)}"></canvas>` : `<span class="odres ${o.boy}">${odCiz(o.tur === 'giz' ? 'elmas' : o.tur)}</span>`}<b>${esc(ad)}</b><p>${sz ? sz.y : o.tur === 'giz' ? 'Bütün sürprizleri buldun! Bu sefer elmas geldi.' : o.tur === 'turbo' ? 'Sadece bugün geçerli.' : o.tur === 'fil' ? 'Depona kondu.' : 'Senin oldu.'}</p><button type="button" class="dugme" data-is="${n ? 'kutu' : g ? 'odulgiy' : 'odulal'}" ${g ? `data-v="${g}"` : ''}>${n ? `Bir kutu daha, ${n} tane` : g ? 'Hemen giy' : 'Harika'}</button>`;
+      }
+      return CARPI + `<h2 id="kartbaslik">Sürpriz kutu</h2><button type="button" class="kutuac${a ? ' salla' : ''}" data-is="kutuac" aria-label="Kutuyu aç">${CIZ.kutu}</button><p>${a ? 'Bakalım ne çıkacak?' : 'İçinde ne var?'}</p><button type="button" class="dugme" data-is="kutuac" ${a ? 'disabled' : ''}>Kutuyu aç</button><small>${a ? '&nbsp;' : `Büyük ödül en geç ${OD.garantiye(S)} kutu içinde çıkar`}</small>`;
+    },
+    /* Günlük giriş ödülü: yedi günlük takvim */
+    gunhediye() {
+      const G = OD.A.giris.gunler, var_ = OD.girisVar(E, S), n = OD.sira(E), b = var_ ? n : (n || G.length) - 1;
+      return CARPI + `<h2 id="kartbaslik">Günün hediyesi</h2><div class="gunler">${G.map((x, i) => { const o = OD.hesapla(S, x), al = i < b || i === b && !var_; return `<span class="${al ? 'aldi' : i === b ? 'bugun' : ''}"><small>${i + 1}. gün</small>${al ? ik('tamam') : odCiz(o.tur)}<b>${al ? 'Aldın' : odKisa(o)}</b></span>`; }).join('')}</div><p>${var_ ? 'Bir gün gelmezsen sıran kaybolmaz.' : 'Bugünkünü aldın, yarın yenisi gelir.'}</p>${var_ ? '<button type="button" class="dugme" data-is="hediyeal">Hediyeyi al</button>' : '<button type="button" class="dugme" data-is="kapat">Tamam</button>'}`;
     },
     ipucu(k) {
       const [a, b, y, t] = IPUCU[ipSayfa], ok = (n, ad, d) => `<button type="button" class="ipok" data-is="ipgit" data-v="${n}" aria-label="${ad}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg></button>`;
@@ -627,13 +652,14 @@
   const elSatir = (ad, alt, sag) => `<div class="esya"><div><b>${ad}</b><small>${alt}</small></div>${sag}</div>`, elAl = (n, is, v, no = 0) => `<button type="button" class="dugme" data-is="${is}" data-v="${v}" ${E.n < n || no ? 'disabled' : ''}>${TAS}${n}</button>`, art = n => `<span class="art">${TAS}+${n}</span>`;
   const lira = n => n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' TL';
   KART.elmas = k => {
+    const gunSatir = (OD.A.giris.acik ? elSatir('Günün hediyesi', OD.girisVar(E, S) ? 'Bugünkü hediyen seni bekliyor.' : S.bitenIs < OD.A.giris.enAz ? 'İlk siparişini teslim edince başlar.' : 'Bugünkünü aldın, yarın yenisi gelir.', `<button type="button" class="dugme${OD.girisVar(E, S) ? '' : ' ikinci'}" data-is="gunhediye">${OD.girisVar(E, S) ? 'Al' : 'Bak'}</button>`) : '');
     const s = k.s || 'kazan', rk = L.reklamKalan(E), W = L.KAZAN, ek = etkinMi(), T = [['kazan', 'Kazan'], ['harca', 'Harca'], ['market', 'Market']];
     return bas('Elmas', '', `<b class="ucret elm">${TAS}${sayi(E.n)}</b>`) + `<div class="secim">${T.map(([v, t]) => `<button type="button" data-is="elsek" data-v="${v}" aria-pressed="${v === s}">${t}</button>`).join('')}</div>` + {
-      kazan: () => elSatir('Reklam izle', `${L.REKLAM_SN} saniye, istediğin an kapat. Bugün ${rk} hakkın kaldı.`, `<button type="button" class="dugme" data-is="reklam" ${rk ? '' : 'disabled'}>${TAS}+${W.reklam}</button>`)
+      kazan: () => (OD.girisVar(E, S) ? gunSatir : '') + elSatir('Reklam izle', `${L.REKLAM_SN} saniye, istediğin an kapat. Bugün ${rk} hakkın kaldı.`, `<button type="button" class="dugme" data-is="reklam" ${rk ? '' : 'disabled'}>${TAS}+${W.reklam}</button>`)
         + elSatir('Erken teslim', 'Sürenin yarısı dolmadan ver. Oyunda her gün bir kere.', art(W.erken)) + elSatir('Zor iş', 'Figür, oto parçası ya da kaskı bozmadan bitir.', art(W.zor))
         + elSatir(`${W.seriBoy} iş üst üste zamanında`, `Şu an ${E.seri} / ${W.seriBoy}. Geç kalırsan baştan başlar.`, art(W.seri)) + elSatir('Haftanın görevi', S.gorev && !S.gorev.bitti ? esc(H.gorevYazi(S.gorev)) : 'Her hafta yeni bir görev gelir.', art(W.gorev))
         + elSatir('İlk kez', [['yazici', '2. yazıcı'], ['calisan', 'ilk çalışan'], ['oda', 'geniş oda'], ['puan', '4,5 puan']].map(([a, t]) => E.ilk[a] ? `<s>${t}</s>` : t).join(', '), art(W.ilk))
-        + elSatir('Günlük hediye', `Bugünkünü aldın. Yarın da gel, ${W.gunluk[Math.min(E.gunSeri, 4)]} elmas al.`, art('1-5')) + '<p class="kucuk">Elmasla bitirdiğin iş, erken ya da zor iş sayılmaz.</p>',
+        + (OD.girisVar(E, S) ? '' : gunSatir) + '<p class="kucuk">Elmasla bitirdiğin iş, erken ya da zor iş sayılmaz.</p>',
       harca: () => '<h3 class="kucukbas">Kalıcı, bir kere alırsın</h3>' + Object.entries(L.GUC).map(([g, [ad, f, y]]) => elSatir(ad, y, E.guc[g] ? '<span>Senin</span>' : elAl(f, 'elguc', g))).join('')
         + '<h3 class="kucukbas">Anlık yardım</h3>' + elSatir('Reklam ver', ek ? 'Şu an zaten çok sipariş geliyor.' : '2 gün boyunca daha çok sipariş gelir.', elAl(L.ANLIK.tanit, 'eltanit', '', ek)) + elSatir('Siparişleri yenile', 'Bekleyen sıradan siparişler yenileriyle değişir.', elAl(L.ANLIK.yenile, 'elyenile', ''))
         + elSatir('Kasaya 300 TL', S.kasa >= 1000 ? 'Kasan 1.000 TL’nin altına düşünce açılır.' : tlVar() ? 'Haftada bir kere.' : 'Bu hafta aldın, haftaya yine açılır.', elAl(L.ANLIK.tl, 'eltl', '', !tlVar()))
@@ -719,8 +745,8 @@
     hedefler() {
       const a = U.adim(S), hz = a && U.adimHazir(S), g = S.gorev, e = M.etkin(S), n = a && a.n && a.n(S), kilit = a && a.once && !a.once(S), oran = (x, y) => `<u><s style="width:${Math.min(100, Math.round(x / y * 100))}%"></s></u>`;
       const kutu = (us, ad, alt, sag) => `<div class="hedefs"><div><small>${us}</small><b>${ad}</b>${alt}</div>${sag}</div>`;
-      return bas('Hedeflerin') + (a ? kutu(`${S.raf.adim + 1}. hedef, +${tl(a.tl)}`, kilit ? `Önce ${U.AC} sipariş teslim et` : a.y, n ? oran(n[0], n[1]) : '', hz ? `<button type="button" class="dugme" data-is="adimal">Ödülü al</button>` : `<button type="button" class="dugme ikinci" data-is="adimgit" data-v="${a.git}">Göster</button>`) : '')
-        + (g ? kutu(g.bitti ? 'Haftanın görevi tamam' : `Haftanın görevi, +${tl(g.odul)}`, H.gorevYazi(g), oran(g.say, g.hedef), `<strong>${g.bitti ? ik('tamam') : `${sayi(g.say)} / ${sayi(g.hedef)}`}</strong>`) : '') + S.soz.L.map(z => kutu(`${esc(z.marka)} sözleşmesi, ${sure(Math.max(1, z.son - S.t))} kaldı`, `${sayi(z.adet * z.parti)} adet ${esc(z.ad)}`, oran(z.biten, z.parti), `<strong>${z.biten} / ${z.parti}</strong>`)).join('')
+      return bas('Hedeflerin') + (OD.kutuVar(S) ? kutu('Seni bekliyor', OD.kutuVar(S) > 1 ? `${OD.kutuVar(S)} sürpriz kutu` : 'Sürpriz kutu', '', '<button type="button" class="dugme" data-is="kutu">Aç</button>') : '') + (a ? kutu(`${S.raf.adim + 1}. hedef, +${tl(a.tl)}`, kilit ? `Önce ${U.AC} sipariş teslim et` : a.y, n ? oran(n[0], n[1]) : '', hz ? `<button type="button" class="dugme" data-is="adimal">Ödülü al</button>` : `<button type="button" class="dugme ikinci" data-is="adimgit" data-v="${a.git}">Göster</button>`) : '')
+        + (g ? kutu(g.bitti ? 'Haftanın görevi tamam' : `Haftanın görevi, +${tl(g.odul)}${OD.A.kutu.acik ? ' ve kutu' : ''}`, H.gorevYazi(g), oran(g.say, g.hedef), `<strong>${g.bitti ? ik('tamam') : `${sayi(g.say)} / ${sayi(g.hedef)}`}</strong>`) : '') + S.soz.L.map(z => kutu(`${esc(z.marka)} sözleşmesi, ${sure(Math.max(1, z.son - S.t))} kaldı`, `${sayi(z.adet * z.parti)} adet ${esc(z.ad)}`, oran(z.biten, z.parti), `<strong>${z.biten} / ${z.parti}</strong>`)).join('')
         + hediyeYaz() + (e ? `<p>${e.fark ? `%${Math.round(-e.fark * 100)} indirim kampanyan sürüyor` : e.puan ? 'Kalite yarışı sürüyor' : 'Adın yayıldı, sipariş çok'}: ${Math.max(1, Math.ceil((e.son - S.t) / 24))} gün kaldı.</p>` : '');
     },
     sok(k) {
@@ -775,7 +801,7 @@
   function kartKapat() { if (['paket', 'reklam', 'kazanc'].includes(kart?.t)) return kartAc({ t: 'elmas', s: kart.t === 'reklam' ? 'kazan' : 'market' }); if (kart?.t === 'kimsin') return kimTamam(); if (dekorGeri()) haber('Almadığın süsler geri alındı'); if (kart?.t === 'atolyekur') { benSakla(); return kartAc({ t: 'giris' }); } if (kart?.t === 'susle') { benOku(); benSakla(); } const g = kart?.t === 'giris'; kart = null; kartCiz(); if (g) return rehberBasla(); odak?.isConnected && odak.focus({ preventScroll: true }); }
   /* İş sürerken açılan pencereler sağdaki sütunda durur, atölye hep görünür; makinenin penceresi açılınca kamera ona yaklaşır */
   const bakis = () => { const yanda = !!kart && !ORTA[kart.t]; sahne.pay = panel ? { ust: 34, alt: 40, sag: 0 } : { ust: 66, alt: 76, sag: yanda ? $('yuva').offsetWidth + 8 : 0 }; sahne.odak = kart?.t === 'makine' && S?.yaz[kart.i] ? M.yerNo(S, kart.i) : null; };
-  function kartCiz() { sahne.aksam = !!kart?.aks;   /* ışık rengi seçilirken atölye akşam gibi görünür */ const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h, kart ? kart.t : ''); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'donanim', 'vazife', 'kimsin', 'atolyekur', 'urun', 'yeniurun', 'dukkan', 'dukkanac', 'sok', 'teklif'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); const yanda = !!kart && !ORTA[kart.t]; $('kart').classList.toggle('yanda', yanda); $('yuva').classList.toggle('sutun', yanda); $('perde').classList.toggle('yok', yanda && !!AKAR[kart.t]); bakis(); $('kart').classList.toggle('orta', !!kart && !!ORTA[kart.t]); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', ['odul', 'gelisti'].includes(kart?.t)); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
+  function kartCiz() { sahne.aksam = !!kart?.aks;   /* ışık rengi seçilirken atölye akşam gibi görünür */ const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h, kart ? kart.t : ''); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'donanim', 'vazife', 'kimsin', 'atolyekur', 'urun', 'yeniurun', 'dukkan', 'dukkanac', 'sok', 'teklif'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); const yanda = !!kart && !ORTA[kart.t]; $('kart').classList.toggle('yanda', yanda); $('yuva').classList.toggle('sutun', yanda); $('perde').classList.toggle('yok', yanda && !!AKAR[kart.t]); bakis(); $('kart').classList.toggle('orta', !!kart && !!ORTA[kart.t]); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', ['odul', 'gelisti', 'kutu', 'gunhediye'].includes(kart?.t)); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
 
   /* ---- Ana menü ---- */
   const ozet = k => k ? `${M.gun(k)}. gün, ${tl(k.kasa)}` : 'Boş';
@@ -920,6 +946,15 @@
     ipucu: () => { if (!ayar.ipucu) { ayar.ipucu = true; yaz('ayar', ayar); } ipSayfa = 0; kartAc({ t: 'ipucu' }); }, ipac: () => { if (kart.ac) return IS.ipgit(1); kart.ac = true; kartCiz(); }, ipgit: v => { ipSayfa = (ipSayfa + +v + IPUCU.length) % IPUCU.length; kart.ac = false; kartCiz(); },
     ben: (v, d) => { benOku(); S.ben[d.a] = +v; kart.tep = onZ; kart.tepN = (kart.tepN || 0) + 1; if (d.a === 'kadin') { S.ben.model = +v; if (kart.yeni) hikKur(); } kartCiz(); }, oda: (v, d) => { benOku(); S[d.a] = +v; kart.aks = d.a === 'isik'; kartCiz(); }, tarz: v => { Object.assign(S, K.TARZ[v][1]); kart.aks = false; kartCiz(); }, kimtamam: () => kimTamam(),
     dekorvaz: () => { benOku(); Object.assign(S, kart.asil); kart.aks = false; kartCiz(); }, dekoral: () => { benOku(); const q = sepet(), kur = kart.t === 'atolyekur'; if (hata(M.dekorAl(S, q.L, q.tl, kur ? KALSIN : 0))) return; kart.asil = odaHal(); kart.aks = false; SES.para(); kaydet(); if (kur) return kartKapat(); haber('Yeni süslerin yerinde', 1); kartCiz(); cizHepsi(); }, susle: v => { if (!S.ben) benKur(); kartAc({ t: 'susle', s: v || 'ben' }); }, suslesek: v => { benOku(); kart.s = v; kartCiz(); $('kart').scrollTop = 0; },
+    kutu: () => OD.kutuVar(S) && kartAc({ t: 'kutu', a: 0 }), gunhediye: () => kartAc({ t: 'gunhediye' }),
+    kutuac: () => {
+      if (kart?.t !== 'kutu' || kart.a) return; const k = kart, o = OD.kutuAc(S); if (!o) return kartKapat(); if (o.tur === 'para') kasaTut = performance.now() + OD.A.kutu.merak + 900; k.o = odIsle(o); kaydet(); k.a = 1; SES.tikla(); kartCiz();
+      setTimeout(() => {
+        const acik = kart === k, a = orta(acik ? document.querySelector('.kutuac') : null); if (!S || menuAcik) return; k.a = 2; if (acik) { kartCiz(); FX.konfeti(a.x, a.y, { buyuk: 70, orta: 34, kucuk: 14 }[o.boy]); } else haber(`Kutudan çıktı: ${o.giz ? 'Sürpriz' : odAd(o)}`, 1);
+        if (o.boy === 'kucuk') SES.para(); else SES.zafer(); titre(o.boy === 'buyuk' ? [60, 50, 60, 50, 140] : [40, 40, 60]); odGoster(o, a);
+      }, FX.az ? 0 : OD.A.kutu.merak);
+    },
+    hediyeal: () => { const a = orta(document.querySelector('.gunler .bugun')), o = OD.girisAl(E, S); if (!o) return kartKapat(); odIsle(o); elYaz(); kaydet(); SES.para(); titre(25); FX.konfeti(a.x, a.y, 18); kartKapat(); odGoster(o, a); haber(`Günün hediyesi: ${odAd(o)}`, 1); },
     odulal: () => kartKapat(), odulgiy: v => { S.ben.giy = +v; benSakla(); kartKapat(); }, oto: () => { adOku(); S.oto = !S.oto; kaydet(); kartCiz(); }, geceoto: () => { adOku(); oneriCevir('gece'); kartCiz(); },
     karbol: v => { benOku(); kart.kb = v; kartCiz(); $('kart').scrollTop = 0; ortala(); },
     odabol: v => { kart.b = v; kart.aks = false; kartCiz(); $('kart').scrollTop = 0; },
@@ -991,7 +1026,7 @@
     else if (e.tip === 'bakim') { const kim = e.kim ?? M.hangiIsci(S, e.yi); sahne.gorev(S, e.yi, 'duzelt', kim); haber(`${kimAd(kim)} bakım yaptı, −${tl(M.BAKIM)}`); }
     else if (e.tip === 'hallet') { sahne.gorev(S, e.yi, 'bak', e.kim); haber(`${S.calisan[e.kim]} halletti`); } else if (e.tip === 'yenibas') { sahne.gorev(S, e.yi, 'bak', e.kim); haber(`${S.calisan[e.kim]} bozulan baskıyı yeniden başlattı${e.al ? ', filamentini de aldı' : ''}`, 1); } else if (e.tip === 'sorun' && M.tamirci(S, e.yi)) return; else if (e.tip === 'sorun') { SES.sorun(); titre([60, 50, 60]); } else if (e.tip === 'bozuldu') { SES.sorun(); titre(150); haber((e.nozul ? 'Baskı bozuldu, 200 TL’lik nozül de gitti' : 'Baskı bozuldu') + (M.tamirci(S, e.yi) && !(sorulur(e.yi) && (S.yaz[e.yi].is.sorSn = SOR.sn)) ? `. ${S.calisan[M.tamirci(S, e.yi)]} ilgileniyor` : '')); }
     else if (e.tip === 'bitti') { elTeslim(e); if (rehber) rehber.para = true; SES.para(); sahne.gorev(S, e.yi, 'al'); if (!e.o.veresiye) paraUcur(makineYeri(e.yi), e.tl); if (FX.az || e.gec || e.o.veresiye || e.bahsis || e.kaba) haber(e.o.veresiye ? `${e.o.kisi} teslim aldı, parası haftaya` : e.gec ? `Geç teslim, +${tl(e.tl)}` : `+${tl(e.tl)}${e.bahsis ? ', prim dâhil' : e.kaba ? ', hızlı baskı kesintisiyle' : ''}`, !e.gec); }
-    else if (e.tip === 'sahne') SES.kapi(); else if (e.tip === 'gorev') { SES.zafer(); { const a = orta(document.querySelector('.adim') || $('liste')); paraUcur(a, e.tl); FX.konfeti(a.x, a.y, 26); if (!S.deneme) elVer(L.ver(E, L.KAZAN.gorev), { x: a.x, y: a.y - 34 }, '', 420); } haber(`Haftanın görevi tamam, +${tl(e.tl)} ve ${L.KAZAN.gorev} elmas`, 1); }
+    else if (e.tip === 'sahne') SES.kapi(); else if (e.tip === 'gorev') { SES.zafer(); { const a = orta(document.querySelector('.adim') || $('liste')); paraUcur(a, e.tl); FX.konfeti(a.x, a.y, 26); if (!S.deneme) { elVer(L.ver(E, L.KAZAN.gorev), { x: a.x, y: a.y - 34 }, '', 420); OD.kutuVer(S); } } haber(`Haftanın görevi tamam, +${tl(e.tl)} ve ${L.KAZAN.gorev} elmas`, 1); kaydet(); }
     else if (e.tip === 'yeni') { SES.yeni(); if (!acikMi('siparis')) { cizHepsi(); const m = document.querySelector('#sekmeler [data-v=siparis] em'); if (m) FX.zipla(m); } else if (!rehber) { cizHepsi(); FX.gir([...document.querySelectorAll('#liste [data-is=siparis]')].pop()); } } else if (e.tip === 'cagri') { SES.zil(); titre([200, 120, 200]); } else if (e.tip === 'kacti') haber(`${e.marka} aradı, açmadın`);
     else if (e.tip === 'promo') { SES.zafer(); haber('Artık markalar da sipariş verecek', 1); } else if (e.tip === 'rapor') { const kr = e.rapor.kredi?.tip; if (kr === 'haciz') { sahne.bitti = {}; sahne.yeni = {}; if (['makine', 'siparis'].includes(kart?.t)) kartKapat(); } if (kr === 'kacti' || kr === 'haciz') { SES.sorun(); titre([60, 50, 60]); } else SES.zafer(); kaydet(); const ay = e.rapor.ay ? 1 : 0; if (kart) bekRapor = ay; else kartAc({ t: 'rapor', ay }); } else if (e.tip === 'yardim') haber('Komşu esnaf 1 kg filament verdi', 1);
   }
@@ -1046,6 +1081,8 @@
         if (bekRapor != null) { const ay = bekRapor; bekRapor = null; kartAc({ t: 'rapor', ay }); }
         else if (S.izin && !S.izin.gor) { S.izin.gor = 1; SES.sorun(); kartAc({ t: 'izin' }); kaydet(); }
         else if (S.odulBekle || S.gizBorc > 0) { if (!S.odulBekle) { S.gizBorc--; S.odulBekle = { n: M.ODUL.findIndex(a => a.giz) }; } const o = S.odulBekle; S.odulBekle = null; if (M.ODUL[o.n].giz) o.giz = gizSec(); SES.zafer(); titre([60, 50, 90]); kartAc({ t: 'odul', ...o }); const m = orta(); FX.konfeti(m.x, m.y - 60, 34); }
+        else if (OD.kutuVar(S) && S.kutu.sor) { S.kutu.sor = false; SES.yeni(); kartAc({ t: 'kutu', a: 0 }); }
+        else if (!S.deneme && S.rehber === undefined && OD.girisVar(E, S) && E.gir.sor !== OD.gun()) { E.gir.sor = OD.gun(); elYaz(); SES.yeni(); kartAc({ t: 'gunhediye' }); }
         else if (sehirBek) { sehirBek = false; SES.zafer(); kartAc({ t: 'sehir' }); }
         else if (bekGelis.length) { SES.zafer(); titre([40, 40, 80]); kartAc({ t: 'gelisti', ...bekGelis.shift() }); const m = orta(); FX.konfeti(m.x, m.y - 60, 30); }
         else if (basili) ;   // soru ve tanıtımlar turboyu bölmez

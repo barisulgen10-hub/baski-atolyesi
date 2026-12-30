@@ -2,7 +2,7 @@
    Hesap (ayar.el) oyunlar arasında ortaktır: yeni oyuna başlayınca elmas, güçlendirme ve özel kıyafet kaybolmaz. */
 (function (kok) {
   'use strict';
-  const KAZAN = { erken: 1, zor: 2, seri: 3, seriBoy: 10, gorev: 5, ilk: 10, reklam: 2, gunluk: [1, 2, 3, 4, 5] };
+  const KAZAN = { erken: 1, zor: 2, seri: 3, seriBoy: 10, gorev: 5, ilk: 10, reklam: 2 };
   const ILK = { yazici: ['2. yazıcın', S => S.yaz.length >= 2], calisan: ['ilk çalışanın', S => S.isci >= 2], oda: ['geniş odan', S => S.alan >= 1], puan: ['4,5 puanın', S => S.puan >= 4.5] };
   // Kalıcı güçlendirmeler: motor S.guc üstünden okur
   const GUC = { sira: ['Uzun sıra', 25, 'Her makinede 3 yerine 4 iş sırada bekler.'], kapali: ['Gece vardiyası', 30, 'Oyun kapalıyken 8 yerine 12 saat kazanırsın.'], fil: ['Toptancı dostu', 40, 'Bütün filamentler hep %5 ucuz olur.'] };
@@ -15,7 +15,7 @@
 
   const gun = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
   const hafta = (d = new Date()) => { const p = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7); return gun(p); };
-  const hesap = e => ({ n: 0, seri: 0, ilk: {}, guc: {}, giy: [], esya: {}, gun: '', gunSeri: 0, hafta: '', harcanan: 0, rekGun: '', rek: 0, satis: 0, adet: 0, izle: 0, toplam: 0, ...e });
+  const hesap = e => ({ n: 0, seri: 0, ilk: {}, guc: {}, giy: [], esya: {}, hafta: '', harcanan: 0, rekGun: '', rek: 0, satis: 0, adet: 0, izle: 0, toplam: 0, ...e });
   const ver = (E, n) => { E.n += n; E.toplam += n; return n; };
   const harca = (E, n) => E.n >= n ? (E.n -= n, true) : false;
 
@@ -28,17 +28,12 @@
     for (const [, n] of L) ver(E, n); return L;
   }
   const ilkler = (E, S) => Object.keys(ILK).filter(k => !E.ilk[k] && ILK[k][1](S)).map(k => { E.ilk[k] = 1; ver(E, KAZAN.ilk); return k; });
-  /* Günlük hediye: üst üste girilen her gün bir fazla, en çok 5. Ara verilirse baştan başlar. */
-  function gunluk(E, d = new Date()) {
-    const b = gun(d); if (E.gun === b) return 0; const dun = gun(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1));
-    E.gunSeri = E.gun === dun ? E.gunSeri + 1 : 1; E.gun = b; return ver(E, KAZAN.gunluk[Math.min(E.gunSeri, 5) - 1]);
-  }
   const cuzdan = (E, d) => { if (E.hafta !== hafta(d)) { E.hafta = hafta(d); E.harcanan = 0; } return Math.max(0, Math.round((CUZDAN - E.harcanan) * 100) / 100); };
   function paketAl(E, i, d) { const p = PAKET[i]; if (!p || cuzdan(E, d) < p.tl) return 'Bu haftaki sahte bütçen yetmiyor'; E.harcanan += p.tl; E.satis += p.tl; E.adet++; ver(E, p.el); return ''; }
   const reklamKalan = (E, d) => { if (E.rekGun !== gun(d)) { E.rekGun = gun(d); E.rek = 0; } return REKLAM_GUN - E.rek; };
   function reklamBitti(E, d) { if (reklamKalan(E, d) < 1) return 0; E.rek++; E.izle++; return ver(E, KAZAN.reklam); }
   function kazanc(satis, izle) { const net = satis / (1 + KDV), apple = net * APPLE, rek = izle * REKLAM_TL; return { satis, kdv: satis - net, apple, rek, bize: net - apple + rek }; }
 
-  const api = { KAZAN, ILK, GUC, ANLIK, OZEL, PAKET, CUZDAN, REKLAM_GUN, REKLAM_SN, REKLAM_TL, hesap, ver, harca, teslim, ilkler, gunluk, cuzdan, paketAl, reklamKalan, reklamBitti, kazanc };
+  const api = { KAZAN, ILK, GUC, ANLIK, OZEL, PAKET, CUZDAN, REKLAM_GUN, REKLAM_SN, REKLAM_TL, hesap, ver, harca, teslim, ilkler, cuzdan, paketAl, reklamKalan, reklamBitti, kazanc };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else kok.Elmas = api;
 })(typeof window !== 'undefined' ? window : globalThis);

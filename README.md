@@ -5,6 +5,8 @@ Telefonda hep yatay oynanan 3D yazıcı işletme oyunu. Solda atölye (iki parma
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `urun.js`: oyuncunun kendi ürünleri, Ar-Ge, rakipler ve adım adım hedefler
 - `zincir.js`: mağazalar, müdürler, sözleşmeler, pazarlık ve elle sökme
+- `odul.js`: sürpriz kutu ve günlük giriş ödülü
+- `mekanik.js`: bu eklerin bütün sayıları ve açma kapama ayarları
 - `urunresim.js`: ürünlerin kaliteye göre değişen çizimleri
 - `cizim.js`: atölye çizimi
 - `faruk.js`: yan komşu Faruk’un tavsiyeleri ve haftalık fırsatları
