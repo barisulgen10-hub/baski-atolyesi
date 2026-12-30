@@ -45,11 +45,11 @@
   /* Hangi makineyi alayım? Paraya yeten, benzerinden aşağı kalmayanların en verimlisi */
   function makine(S) {
     const a = M.ALAN[S.alan + 1], b = bos(S);
-    if (S.yaz.length >= M.ALAN[S.alan].yer) return a ? { k: 'bekle', y: `Makineyi konuşuruz da koyacak yerin kalmadı, kanka. Önce ${a.ad.toLocaleLowerCase('tr')} lazım.`, git: ['Yerimi büyüteyim', 'ipsek', 'buyume'] } : { k: 'alma', y: 'On iki makinen var, kanka. Benim bütün sokakta o kadar tanıdığım yok. Yer de bitti zaten.' };
+    if (S.yaz.length >= M.ALAN[S.alan].yer) return a ? { k: 'bekle', y: `Makineyi konuşuruz da koyacak yerin kalmadı, kanka. Önce ${a.ad.toLocaleLowerCase('tr')} lazım.`, git: ['Yerimi büyüteyim', 'ipsek', 'buyume'] } : { k: 'alma', y: 'On altı makinen var, kanka. Benim bütün sokakta o kadar tanıdığım yok. Yer de bitti zaten.' };
     const eksik = basilamaz(S), uy = RAF.filter(m => !daha(m)), yerK = M.ALAN[S.alan].yer - S.yaz.length, is_ = m => 1 / (m.sure * (1 + m.hata / 50) * (m.renkli ? 1 : 1.12)), iyi = uy.filter(m => m.hata <= 5 && (m.renkli || S.yaz.some(y => M.MODELLER[y.m].renkli))), ister = m => eksik.filter(o => M.yapabilir(o, { m: m.id })).length;
     if (!eksik.length && b && S.sip.length < b) return { k: 'bekle', y: `Yeni makineye gerek yok, kanka. ${b === 1 ? 'Bir makinen' : b + ' makinen'} zaten boş duruyor. Önce siparişi çoğalt, puanını yükselt.` };
     /* Yer varken parasının karşılığını en çok veren, tek yer kaldıysa kasayı kurutmayan en hızlısı */
-    const alinir = iyi.filter(m => M.yaziciFiyat(S, m.id) <= S.kasa - 1000), puan = m => yerK > 1 || S.alan < 3 ? is_(m) / M.yaziciFiyat(S, m.id) : is_(m) * (M.yaziciFiyat(S, m.id) <= S.kasa * .6 ? 2 : 1), alir = alinir.sort((x, y) => (ister(y) > 0) - (ister(x) > 0) || puan(y) - puan(x))[0];
+    const alinir = iyi.filter(m => M.yaziciFiyat(S, m.id) <= S.kasa - 1000), puan = m => yerK > 1 || a ? is_(m) / M.yaziciFiyat(S, m.id) : is_(m) * (M.yaziciFiyat(S, m.id) <= S.kasa * .6 ? 2 : 1), alir = alinir.sort((x, y) => (ister(y) > 0) - (ister(x) > 0) || puan(y) - puan(x))[0];
     if (alir) { const c = yazici(S, alir.id); return { ...c, y: `Bu paraya ${ad(alir)} derim. ` + c.y, git: ['Makineyi göster', 'yaziciya-bak', alir.id] }; }
     const h = iyi.sort((x, y) => x.fiyat - y.fiyat)[0], v = yaziciFirsat(S, h), f = M.yaziciFiyat(S, h.id);
     if (f <= S.kasa - 1000) return { ...yazici(S, h.id), y: `Bu paraya ${ad(h)} derim. ` + yazici(S, h.id).y, git: ['Makineyi göster', 'yaziciya-bak', h.id] };   // indirimle parası yetti

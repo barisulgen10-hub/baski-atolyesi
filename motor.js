@@ -86,6 +86,7 @@
   const ALAN = [
     { ad: 'Küçük oda', yer: 2, bedel: 0, kira: 60 }, { ad: 'Geniş oda', yer: 4, bedel: 10000, kira: 120 },
     { ad: '2. atölye', yer: 8, bedel: 40000, kira: 300 }, { ad: '3. atölye', yer: 12, bedel: 90000, kira: 550 },
+    { ad: '4. atölye', yer: 16, bedel: 160000, kira: 800 },
   ];
   const MAGAZA = { bedel: 250000, makine: 10 }, magazaBedel = S => Math.round(MAGAZA.bedel * zorlukAyar(S).mag / 1000) * 1000 - (S.indirim || 0);
   const SORUNLAR = {
@@ -178,14 +179,14 @@
   }
   function cagriAc(S, kabul) { const c = S.cagri; if (!c) return null; S.cagri = null; if (kabul) { c.o.son += S.t - c.t; S.sip.unshift(c.o); } return c.o; }
   // Yazıcının ortalama çektiği güç (kW): kapalı kasa ve sıcak malzeme daha çok yer. OFIS_KWH: ışık, çaycı, bilgisayar (haftalık)
-  const guc = (y, o) => (MODELLER[y.m].kasa === 'acik' ? .1 : .14) * (o.tur === 'PLA' || o.tur === 'TPU' ? 1 : 1.6), OFIS_KWH = [20, 32, 70, 105];
+  const guc = (y, o) => (MODELLER[y.m].kasa === 'acik' ? .1 : .14) * (o.tur === 'PLA' || o.tur === 'TPU' ? 1 : 1.6), OFIS_KWH = [20, 32, 70, 105, 140];
   /* Defter: haftalık, aylık ve toplam. gelir/filament/cop/elektrik/kira/bakim kârı belirler; yatirim ve alis sadece kasayı etkiler. */
   const bosDefter = () => ({ gelir: 0, filament: 0, cop: 0, elektrik: 0, kira: 0, maas: 0, bakim: 0, yatirim: 0, alis: 0, kredi: 0, faiz: 0, is: 0, adet: 0, gram: 0, gec: 0, bozulan: 0, copGram: 0, kwh: 0, calis: 0, yer: 0 });
   const isle = (S, k, v) => { for (const d of ['hafta', 'ay', 'top']) S[d][k] += v; };
   const net = d => d.gelir - d.filament - d.cop - d.elektrik - d.kira - (d.maas || 0) - d.bakim - (d.faiz || 0);   // kredinin kendisi gelir gider değildir, yalnız faizi masraftır
   const filBedel = (S, is) => is.o.gram * filFiyat(S, is.fil) / 1000;
   /* Ekip: herkes tek kişiyle başlar. İşe alınan her çalışan sırayla 4 makineye bakar: sorunu düzeltir, boşalana sıradaki siparişi koyar, tablayı çabuk değiştirdiği için iş %20 erken biter. */
-  const EKIP = { bedel: 2000, yer: [2, 2, 3, 4], makine: 4, sure: .6, hiz: .2 };
+  const EKIP = { bedel: 2000, yer: [2, 2, 3, 4, 4], makine: 4, sure: .6, hiz: .2 };
   const isci = S => S.isci;
   /* İşe alınan herkesin bir görevi vardır, oyuncu seçer (S.kisi[i].vazife). Makineye birden çok kişi bakabilir, ötekiler tek kişiliktir. */
   const VAZIFE = {

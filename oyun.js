@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '28.11.24.5', TARIH = '30 Aralık 2026, 15:50';   // surumle.sh yazar
+  const SURUM = '28.11.24.6', TARIH = '30 Aralık 2026, 16:02';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -187,12 +187,12 @@
     $('b-ipucu').hidden = !!rehber || !ayar.ipacik; $('b-ipucu').classList.toggle('yeni', !ayar.ipucu);
     { const b = $('b-elmas'); b.hidden = !!S.deneme || !!rehber && !rehber.tek; koy(b, TAS + sayi(E.n)); b.setAttribute('aria-label', `Elmas: ${E.n}`); b.classList.toggle('yeni', !E.gordu); }
     { const b = $('b-faruk'); b.hidden = !farukVar() || !!rehber && !rehber.tek; if (!b.hidden) { koy(b, farukYuz('')); b.classList.toggle('yeni', S.faruk.gor !== Faruk.hafta(S)); } }
-    $('gorunum').hidden = S.alan < 2; $('oyun').classList.toggle('genis', S.alan >= 2); koy($('gorunum'), ['tum', 0, 1, 2].slice(0, S.alan + 1).map(v => `<button type="button" data-is="gor" data-v="${v}" aria-pressed="${v === gor}">${v === 'tum' ? '<span>Tümü</span>' : `${v + 1}<span>. atölye</span>`}</button>`).join(''));
+    $('gorunum').hidden = S.alan < 2; $('oyun').classList.toggle('genis', S.alan >= 2); koy($('gorunum'), ['tum', 0, 1, 2, 3].slice(0, S.alan + 1).map(v => `<button type="button" data-is="gor" data-v="${v}" aria-pressed="${v === gor}">${v === 'tum' ? '<span>Tümü</span>' : `${v + 1}<span>. atölye</span>`}</button>`).join(''));
   }
   // Makine işaretleri: kum saati çalışıyor, kesik daire boş, yeşil tik bitti, ünlem sorun
   const ISARET = { calisiyor: '<path d="M5 3h10M5 17h10M6 3c0 4 8 5 8 7s-8 3-8 7M14 3c0 4-8 5-8 7s8 3 8 7"/>', bos: '<circle cx="10" cy="10" r="6.5" stroke-dasharray="3.4 3.4"/>', bitti: '<path d="M4 10.5l4 4 8-9"/>', sorun: '<path d="M10 4v7M10 15.5v.1"/>', kapali: '<path d="M10 3v7M6 5.5a6.4 6.4 0 1 0 8 0"/>' };
   let bosYer = null;   // oyuncunun dokunduğu boş yer: aldığı makine oraya konur
-  const baskaYer = no => gor !== 'tum' && S.alan >= 2 && gor !== (no < 4 ? 0 : no < 8 ? 1 : 2);
+  const baskaYer = no => gor !== 'tum' && S.alan >= 2 && gor !== no >> 2;
   function etiketler() {
     const az = S.yaz.length <= 4 || gor !== 'tum', h = M.yerlestir(S).map((y, i) => {
       const no = y.no, o = sahne.yer(no); if (baskaYer(no)) return '';
@@ -1017,7 +1017,7 @@
   /* Ana menünün arkasında kendi kendine çalışan bir atölye durur */
   let vit = null;
   function vitrinCiz(dt) {
-    if (!vit) { const s = Z.tamamla(H.tamamla(U.tamamla(M.tamamla(M.yeni())))), o = s.sip[0]; s.alan = 3; s.t = 34; s.hiz = 1; s.sip = []; s.yaz = [9, 12, 15, 21, 15, 12, 4, 18, 9, 12].map((m, i) => ({ ...M.yazici(m), is: { o, hiz: 'normal', fil: 'esun', sure: 10, kalan: 1 + i * .9, sorun: null, sorunda: null, bozda: null, bozuk: false } })); M.tamamla(s); vit = { s, c: new Cizim.Sahne($('kapak')) }; vit.c.menude = true; }
+    if (!vit) { const s = Z.tamamla(H.tamamla(U.tamamla(M.tamamla(M.yeni())))), o = s.sip[0]; s.alan = 4; s.t = 34; s.hiz = 1; s.sip = []; s.yaz = [9, 12, 15, 21, 15, 12, 4, 18, 9, 12, 15, 4, 12, 21, 9, 15].map((m, i) => ({ ...M.yazici(m), is: { o, hiz: 'normal', fil: 'esun', sure: 10, kalan: 1 + i * .57, sorun: null, sorunda: null, bozda: null, bozuk: false } })); M.tamamla(s); vit = { s, c: new Cizim.Sahne($('kapak')) }; vit.c.menude = true; }
     for (const y of vit.s.yaz) if ((y.is.kalan -= dt * .5) <= 0) y.is.kalan = 10; vit.c.ciz(vit.s, 'tum', dt);
   }
   function tur(z) {

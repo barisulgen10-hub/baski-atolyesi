@@ -57,14 +57,14 @@ function oyna(tohum, tarz) {
     const FAR = +process.argv[10] || 0;   // 10. değer: 1 yazıcı almadan önce Faruk'un indirimini sorar, 2 yazıcıyı ve büyümeyi tamamen Faruk'a bırakır
     if (FAR === 2) {
       const m = S.yaz.length < M.MAGAZA.makine && F.sor(S, 'makine'), y = F.sor(S, 'yer');
-      if (m && m.k === 'al' && !M.satinAl(S, m.git[2])) not(`${S.yaz.length}. yazıcı`); else if (S.alan < 3 && y.k === 'al' && !M.buyut(S)) not(M.ALAN[S.alan].ad);
+      if (m && m.k === 'al' && !M.satinAl(S, m.git[2])) not(`${S.yaz.length}. yazıcı`); else if (S.alan < M.ALAN.length - 1 && y.k === 'al' && !M.buyut(S)) not(M.ALAN[S.alan].ad);
       if (S.yaz.length >= M.MAGAZA.makine && !Z.say(S) && S.kasa >= M.magazaBedel(S) + 2000 && !Z.ac(S, 0, 'anahtarlik')) { not('mağaza'); if (!ZINCIR) break; } if (M.gun(S) === 31) not('30 gün'); continue;
     }
     if (FAR && S.yaz.length < M.MAGAZA.makine) F.sor(S, 'yazici', ALIS[S.yaz.length - 1]);
     if (+process.argv[12] && S.yaz.length > 1) { const c = F.sor(S, 'donanim'); if (c.k === 'al') { const k = Object.keys(M.DONANIM).find(k => c.y.includes(M.DONANIM[k].ad)); if (!M.donanimAl(S, k)) not('ekipman ' + Object.keys(S.donanim).length); } }   // 12. değer: 1 ise Faruk al deyince ekipman alır
     const n = S.yaz.length, bekle = n < M.MAGAZA.makine && n < M.ALAN[S.alan].yer; if (+process.argv[5] && n >= M.EKIP.makine * M.isci(S) - 1 && S.kasa > 6000 && M.isci(S) < M.EKIP.yer[S.alan]) { if (!M.iseAl(S, H.aday(S)) && process.argv[13]) M.vazifeVer(S, M.isci(S) - 1, process.argv[13]); }   // 13. değer: işe alınanın görevi
     if (n >= M.MAGAZA.makine && !Z.say(S) && S.kasa >= M.magazaBedel(S) + 2000 && !Z.ac(S, 0, 'anahtarlik')) { not('mağaza'); if (!ZINCIR) break; }  // mağaza
-    if (n >= M.ALAN[S.alan].yer) { if (S.alan < 3 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }
+    if (n >= M.ALAN[S.alan].yer) { if (S.alan < M.ALAN.length - 1 && S.kasa >= M.ALAN[S.alan + 1].bedel + 2000) { M.buyut(S); not(M.ALAN[S.alan].ad); } }
     else if (n < M.MAGAZA.makine && S.kasa >= M.yaziciFiyat(S, ALIS[n - 1]) + 1500) { M.satinAl(S, ALIS[n - 1]); not(`${n + 1}. yazıcı`); }
     if (M.gun(S) === 31) not('30 gün');
   }
@@ -78,5 +78,5 @@ for (const tarz of process.argv[3] ? [process.argv[3]] : ['yavas', 'normal', 'hi
   if (krediSay) console.log('   kredi', krediSay, JSON.stringify(krediOl));
   console.log('   haftada elmas', ['erken', 'zor', 'seri', 'gorev', 'ilk'].map(k => k + ' ' + (R.reduce((s, r) => s + (r.elK[k] || 0) / r.hafSay, 0) / N).toFixed(1)).join(', '));
   { const o = k => ort(R.map(r => r.say[k])); console.log(`   sözleşme alınan ${o('soz')}, biten ${o('sozB')}, yetişmeyen ${o('sozK')}; sökme primi gelirin %${(100 * ort(R.map(r => r.say.sok / r.gel))).toFixed(1)}; mağaza olayı ${o('olay')}, müdür çözdü ${o('cozdu')}; günlük net ${JSON.stringify(R[0].say.net)}`); }
-  for (const k of ['2. yazıcı', 'Geniş oda', '4. yazıcı', '30 gün', '2. atölye', '8. yazıcı', '3. atölye', '10. yazıcı', 'mağaza', '2. mağaza', '3. mağaza', '4. mağaza', '5. mağaza', '6. mağaza', '7. mağaza', '8. mağaza', '9. mağaza', '10. mağaza', 'sıra 3', 'sıra 2', 'sıra 1', 'arge1', 'ürün 1', 'ürün 3', 'ürün 5', 'kalite 2', 'kalite 4', 'kalite 6', 'kalite 8', 'kalite 10', ...[1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 25].map(i => 'adım ' + i)]) { const v = R.map(r => r.iz[k]).filter(Boolean); if (v.length) console.log('  ', k.padEnd(10), 'gün', ort(v.map(x => x[0])), 'sipariş', ort(v.map(x => x[1])), 'dakika', ort(v.map(x => x[2]))); }
+  for (const k of ['2. yazıcı', 'Geniş oda', '4. yazıcı', '30 gün', '2. atölye', '8. yazıcı', '3. atölye', '10. yazıcı', '4. atölye', 'mağaza', '2. mağaza', '3. mağaza', '4. mağaza', '5. mağaza', '6. mağaza', '7. mağaza', '8. mağaza', '9. mağaza', '10. mağaza', 'sıra 3', 'sıra 2', 'sıra 1', 'arge1', 'ürün 1', 'ürün 3', 'ürün 5', 'kalite 2', 'kalite 4', 'kalite 6', 'kalite 8', 'kalite 10', ...[1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 25].map(i => 'adım ' + i)]) { const v = R.map(r => r.iz[k]).filter(Boolean); if (v.length) console.log('  ', k.padEnd(10), 'gün', ort(v.map(x => x[0])), 'sipariş', ort(v.map(x => x[1])), 'dakika', ort(v.map(x => x[2]))); }
 }
