@@ -98,11 +98,13 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 @media(max-height:640px){#liste{padding-bottom:76px}}
 #ust dt,#ust dd,#menuic small{white-space:nowrap}#ust dl div{flex:none}#menuic>button{width:min(100%,304px);gap:10px;white-space:nowrap}#liste .ipucu{font-size:15px}
 @media(max-width:400px){#ust{padding-inline:16px}#ust dl{gap:8px}}@media(max-width:375px){#ust dt{font-size:12px}#ust dd{font-size:16px}}
-/* Buton seti: beyaz çerçeve, koyu halka, üstte parlama; basınca ve kapalıyken gölge tersine döner */
+/* Buton seti: beyaz çerçeve, koyu halka, üstte parlama; basınca turuncu yanar, kapalı anahtar açık gri durur */
 #telefon{--set:linear-gradient(#41597A,#2D4351);--hal:#1B2C39;--isik:#5C86A6;--norm:inset 0 0 0 3px var(--hal),inset 0 5px 0 2px var(--isik),inset 0 -5px 0 2px var(--hal),0 3px 0 rgba(14,24,40,.38);--bas2:inset 0 0 0 3px var(--hal),inset 0 -5px 0 2px var(--isik),inset 0 6px 0 2px var(--hal),0 1px 0 rgba(14,24,40,.38)}
 #telefon#telefon :is(.dugme,#menuic>button,#uyari button,#hizlar button,#kart header button,.secim button[aria-pressed=true],#gorunum button[aria-pressed=true],#sekmeler button[aria-current=true]){position:relative;border:2px solid #fff;background:var(--set) padding-box;color:#fff;box-shadow:var(--norm);text-shadow:0 1px 0 var(--hal);transform:none}
-#telefon#telefon :is(.dugme,#menuic>button,#uyari button,#hizlar button,#kart header button):active:not([disabled]),#telefon#telefon :is(.dugme,#menuic>button)[aria-checked=false]{background:linear-gradient(#2D4351,#3A5470) padding-box;box-shadow:var(--bas2);transform:translateY(2px)}
-#telefon#telefon [aria-checked=false] .ik{opacity:.55}
+#telefon#telefon :is(.dugme,#menuic>button)[aria-checked=false]{--norm:inset 0 0 0 2px #A9B7C8,0 3px 0 rgba(14,24,40,.2);background:#E3EAF2 padding-box;color:#33475F;text-shadow:none}
+#telefon#telefon :is(.dugme,#menuic>button,#uyari button,#hizlar button,#kart header button,.sesayar button):is(.basildi,:active):not([disabled]){--norm:inset 0 0 0 3px #B06A12,inset 0 5px 0 2px #FFDDA3,0 1px 0 rgba(14,24,40,.38);background:#F0A233 padding-box;color:#16243A;text-shadow:none;transform:scale(.97)}
+#telefon#telefon [aria-checked=false] .ik{opacity:.6}
+#telefon#telefon .salter{justify-content:flex-start;text-align:left}.salter span{flex:1;min-width:0;line-height:1.2}.salter i{flex:none;position:relative;width:46px;height:28px;border-radius:14px;background:#F0A233;box-shadow:inset 0 0 0 2px rgba(14,24,40,.25)}.salter i::after{content:'';position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(14,24,40,.4)}.salter[aria-checked=false] i{background:#8593A5}.salter[aria-checked=false] i::after{right:auto;left:3px}
 #telefon#telefon :is(.dugme,#menuic>button)[disabled]{background:#64727F padding-box;box-shadow:inset 0 0 0 3px #515E69;border-color:#E6ECF3;opacity:1}
 #telefon .dugme{min-height:52px;gap:10px;padding:8px 22px}#telefon .fil .dugme{min-height:46px;padding:6px 12px}
 #telefon #uyari button{min-height:50px;padding:6px 20px}
@@ -146,7 +148,7 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 @keyframes isaret{50%{outline-color:#FBE3C0}}@keyframes salla{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}#rehber.salla{animation:salla .16s 2}
 /* Müziğin kendi tuşu */
 #telefon .sesayar{padding-left:6px;gap:10px}.sesayar button{position:relative;flex:none;display:grid;place-items:center;width:42px;height:42px;border:2px solid #fff;border-radius:50%;background:var(--set) padding-box;box-shadow:var(--norm);color:#fff}
-.sesayar button::before{content:'';position:absolute;inset:-4px}.sesayar button[aria-checked=false]{background:linear-gradient(#2D4351,#3A5470) padding-box;box-shadow:var(--bas2)}.sesayar button[aria-checked=false] .ik{opacity:.45}.sesayar.kapali>*{opacity:.5}
+.sesayar button::before{content:'';position:absolute;inset:-4px}.sesayar button[aria-checked=false]{background:#E3EAF2 padding-box;box-shadow:inset 0 0 0 2px #A9B7C8}.sesayar.kapali>*{opacity:.5}
 #kart .sesayar .ik,#kart .sesayar .ik path{fill:url(#ikonboya)}
 /* Gece */
 #oyun,#sahne{background:var(--gri)}.aksam #liste>.ipucu{color:var(--koyu)}#liste>h2,#liste>.ipucu{transition:color .6s}.karanlik #liste>h2{color:#EEF2F6}.karanlik #liste>.ipucu{color:#C3D0DF}.karanlik .satir:not(.marka,.simdi){background:#E6ECF3}
@@ -170,7 +172,7 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 #kasa,#puan{transform-origin:left center;display:inline-block}
 #dukkan{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;background:linear-gradient(#1B3A61,#2F6FB5 62%,#5E95CF);color:#fff;text-align:center}#dukkan[hidden]{display:none}#dukkan canvas{flex:1;width:100%;min-height:0}
 #dukkan h2{margin:52px 16px 0;font-size:30px;line-height:1.15;opacity:0;transform:scale(.7)}#dukkan h2.ac{opacity:1;transform:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s}#dukkan p{margin:0 0 26px;font-size:14px;color:#E3EDF8}
-.anahtar{display:flex;align-items:center;gap:7px;min-height:44px;margin-left:auto;padding:0 8px;font-size:14px;font-weight:600;color:#4A5B70}.anahtar i{position:relative;width:44px;height:26px;border-radius:13px;background:#2F6FB5}.anahtar i::after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(14,24,40,.4)}
+.anahtar{display:flex;align-items:center;gap:7px;min-height:44px;margin-left:auto;padding:0 8px;font-size:14px;font-weight:600;color:#4A5B70}.anahtar i{position:relative;width:44px;height:26px;border-radius:13px;background:#F0A233;box-shadow:inset 0 0 0 2px rgba(14,24,40,.25)}.anahtar i::after{content:'';position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(14,24,40,.4)}
 .kisialt{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 8px!important}.cikart{min-height:44px;padding:0 6px;color:#A33B16;font-size:14px;font-weight:600}.aday{margin:8px 0 10px;padding:12px;border-radius:18px;background:#E6EEF7}.aday h3{margin:0;font-size:18px}.aday .konusan p{margin:0!important}
 .aday .konusan{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 /* Karakter ve atölye süsleme */
@@ -191,7 +193,7 @@ input{border:0;border-radius:14px;background:#E6ECF3;font-size:17px;font-weight:
 #kart.orta:not(.odul){height:316px}#kart.orta .dugme{flex:none;margin:0}
 .anahtar[aria-checked=false] i{background:#8593A5}.anahtar[aria-checked=false] i::after{right:auto;left:3px}
 #menu:has(.iplist) #kapak{display:none}#menuic:has(.iplist){flex:1;min-height:0;margin-top:14px;align-items:center}.iplist{flex:1;min-height:0;width:min(100%,320px);overflow-y:auto;border-radius:22px;background:#fff;color:#16243A;-webkit-overflow-scrolling:touch}
-.iplist>*{display:flex;flex-direction:column;width:100%;margin:0;padding:11px 14px;border-bottom:1px solid #D9E1EA;text-align:left;font-size:14px;line-height:1.35;font-weight:400;color:#46566B}.iplist>:last-child{border:0}.iplist .anahtar{flex-direction:row;gap:12px}.iplist .anahtar span{flex:1}.iplist .anahtar i{flex:none}.iplist b{display:block;font-size:16px;font-weight:600;color:#16243A}
+.iplist>*{display:flex;flex-direction:column;width:100%;margin:0;padding:11px 14px;border-bottom:1px solid #D9E1EA;text-align:left;font-size:14px;line-height:1.35;font-weight:400;color:#46566B}.iplist>:last-child{border:0}.iplist .anahtar{flex-direction:row;gap:12px}.iplist .anahtar span{flex:1}.iplist .anahtar em{flex:none;display:grid;justify-items:center;gap:3px;width:52px;font-style:normal;font-weight:600;color:#33475F}.iplist b{display:block;font-size:16px;font-weight:600;color:#16243A}
 /* Elmas */
 .tas{width:19px;height:19px;flex:none;vertical-align:-3px}
 #telefon#telefon #hizlar #b-elmas{width:auto;min-width:46px;padding:0 13px 0 10px;border-radius:999px;display:flex;align-items:center;gap:5px;position:relative}#telefon#telefon #hizlar #b-elmas[hidden]{display:none}#b-elmas.yeni::after{content:'';position:absolute;top:-1px;right:-1px;width:12px;height:12px;border-radius:50%;background:#F0A233;border:2px solid #fff}
