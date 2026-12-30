@@ -2,12 +2,12 @@
    Her cevap: { k: 'al' | 'bekle' | 'alma' | '', y: ne der, git: [tuş yazısı, dokunuş, değer, ek veri] }. Ekrandan bağımsızdır. */
 (function (kok) {
   'use strict';
-  const node = typeof module !== 'undefined' && module.exports, M = node ? require('./motor.js') : kok.Motor;
+  const node = typeof module !== 'undefined' && module.exports, M = node ? require('./motor.js') : kok.Motor, U = node ? require('./urun.js') : kok.Urun;
   const YER = ['Toptancı Sami', 'Makineci Nuri', 'Depocu Levent', 'Çarşıdaki Sevim Abla', 'Eski patronum Orhan'];
   const KARAR = { al: 'Al derim', bekle: 'Bekle derim', alma: 'Alma derim', yap: 'Böyle yap' };
   const sayi = n => Math.round(n).toLocaleString('tr-TR'), tl = n => sayi(n) + ' TL', kg = g => (Math.ceil(g / 100) / 10).toFixed(1).replace('.', ',').replace(',0', '') + ' kg';
   const hafta = S => Math.floor((M.gun(S) - 1) / 7), haftaSonu = S => (hafta(S) + 1) * 7 * 24, kalanGun = S => (haftaSonu(S) - S.t) / 24;
-  const RAF = M.MODELLER.filter(m => !m.gizli), ad = m => m.ad, MAAS = S => M.maasi(S) * M.isci(S);
+  const RAF = M.MODELLER.filter(m => !m.gizli), ad = m => m.ad, MAAS = S => M.maasToplam(S);
   /* Haftalık zar: aynı hafta içinde aynı soruya aynı cevap gelir, ne kadar sorulsa değişmez */
   const zar = (S, a) => { let h = S.faruk.toh + hafta(S) * 7919 + a * 104729 | 0; h = Math.imul(h ^ h >>> 15, 0x9E3779B1); h = Math.imul(h ^ h >>> 13, 0x85EBCA6B); return ((h ^ h >>> 16) >>> 0) % 1000; };
 
@@ -30,7 +30,7 @@
     const e = m.buyuk && m.renkli ? 'Tablası büyük, çok renkli de basar; kask gelse geri çevirmezsin.' : m.buyuk ? 'Tablası büyük, kask bile basar ama tek renktir.' : m.renkli ? 'Çok renkli işi de basar.' : 'Yalnız tek renk basar, renkli sipariş gelirse bakakalırsın.';
     return h + ' ' + e + (m.hata <= 2 ? ' Kolay kolay da hata yapmaz.' : m.hata >= 7 ? ' Bir de nazlıdır, arada bozar.' : '');
   }
-  const firsatSoz = (v, n) => ` Bu arada ${v.yer} bunu %${v.y} ucuza veriyor, ${tl(n)}. Pazar gecesine kadar tutar, selamımı söyle.`;
+  const firsatSoz = (v, n) => v.y >= 50 ? ` Üstelik ${v.yer} bunun ikinci elini satıyor, ${tl(n)}. Az kullanılmış, yarı fiyatından ucuz. Kaçırma, kanka.` : ` Bu arada ${v.yer} bunu %${v.y} ucuza veriyor, ${tl(n)}. Pazar gecesine kadar tutar, selamımı söyle.`;
   function yazici(S, id) {
     const m = M.MODELLER[id], iyi = daha(m), yer = S.yaz.length < M.ALAN[S.alan].yer, b = bos(S);
     if (iyi) { const v = yaziciFirsat(S, iyi); return { k: 'alma', y: `Kanka, bunu alma. ${ad(iyi)} hem ${tl(m.fiyat - iyi.fiyat)} daha ucuz hem bundan aşağı kalmaz.` + (v ? ` Üstelik ${v.yer} onu %${v.y} indirimle veriyor.` : ''), git: [`${ad(iyi)} nasıl?`, 'yaziciya-bak', iyi.id] }; }
@@ -59,7 +59,7 @@
   /* ---- Filament ---- */
   /* Sınıfa göre en çok bırakan: müşteri, sınıfının sınırına kadar öder */
   /* Faruk pahalı makara önermez: parasını hak eden, en çok 900 TL'lik ve sorun çıkarmayanlar. ABS ve TPU'da ucuzu yok. */
-  const UST = 900, uygunFiyatli = tur => { const L = Object.keys(M.FILAMENT).filter(f => M.FILAMENT[f].tur === tur), u = L.filter(f => M.FILAMENT[f].fiyat <= UST && M.FILAMENT[f].bonus >= -1); return u.length ? u : L; };
+  const UST = 900, uygunFiyatli = tur => { const L = Object.keys(M.FILAMENT).filter(f => M.FILAMENT[f].tur === tur && !M.FILAMENT[f].eski), u = L.filter(f => M.FILAMENT[f].fiyat <= UST && M.FILAMENT[f].bonus >= -1); return u.length ? u : L; };
   const enIyiFil = (tur, sinif) => uygunFiyatli(tur).sort((a, b) => deger(b, sinif) - deger(a, sinif))[0];
   const deger = (f, s) => { const F = M.FILAMENT[f]; return M.birim({ tur: F.tur, sinif: s }, f) * 1000 - F.fiyat + F.bonus * 25; };
   function filament(S, tur) {
@@ -156,9 +156,9 @@
   function gidis(S) {
     const d = S.rapor?.hafta, n = d ? M.net(d) : null, oran = M.teslimOrani(S), eksik = M.MAGAZA.makine - S.yaz.length, para = M.magazaBedel(S) - S.kasa, b = bos(S);
     if (S.magaza) return { k: '', y: 'Mağazan var artık, kanka. Ben hâlâ tezgâhın altındaki kutuları ayıklıyorum. Helal olsun.' };
-    const hedef = eksik <= 0 && para <= 0 ? 'Mağaza için her şeyin tamam, ne bekliyorsun?' : `Mağazaya ${[eksik > 0 && eksik + ' makine', para > 0 && tl(para)].filter(Boolean).join(' ve ')} kaldı.`;
+    const birinci = S.raf.sira === 1, hedef = eksik <= 0 && para <= 0 ? !birinci ? `Paran da makinen de tamam ama semtte ${S.raf.sira}. sıradasın. Birinci olunca mağazayı açarsın.` : 'Mağaza için her şeyin tamam, ne bekliyorsun?' : `Mağazaya ${[eksik > 0 && eksik + ' makine', para > 0 && tl(para)].filter(Boolean).join(' ve ')} kaldı.`;
     const dert = eksik <= 0 && para <= 0 ? '' : oran < .75 ? `Derdin geç teslim: son işlerin %${Math.round((1 - oran) * 100)} kadarı gecikmiş. Sırayı kısa tut.` : S.kasa < MAAS(S) && kalanGun(S) < 3 ? `Hafta sonu ${tl(MAAS(S))} maaş var, kasana dikkat et.` : b > 1 && S.sip.length ? `${b} makinen boş, listede de iş var. Doldur şunları.` : S.yaz.some(y => y.saat > M.bakimSaat(S)) ? 'Bir makinen bakım istiyor. Üşenme, 300 lira için baskı yakma.' : n != null && n < 0 ? `Geçen hafta ${tl(-n)} zarar yazmışsın. Çok bozulduysa hızı düşür.` : n != null ? `Geçen hafta net ${tl(n)} yapmışsın, fena değil.` : 'Daha yolun başındasın, acele etme.';
-    return { k: '', y: `${hedef} ${dert}`.trim(), git: eksik <= 0 && para <= 0 ? ['Mağazaya bakayım', 'ipsek', 'buyume'] : null };
+    return { k: '', y: `${hedef} ${dert}`.trim(), git: eksik <= 0 && para <= 0 && !birinci ? ['Pazara bak', 'urunac', 'pazar'] : eksik <= 0 && para <= 0 ? ['Mağazaya bakayım', 'ipsek', 'buyume'] : null };
   }
   /* E: elmas hesabı, G: kalıcı güçlendirmeler (Elmas.GUC) */
   function elmas(S, E, G) {
@@ -176,9 +176,28 @@
     'Tablayı silmeden baskı başlatan adamla dost olunmaz. Sen siliyorsun, değil mi?', 'Bir ara kahvaltılık bastım: tabak, bardak, yumurtalık. Yumurtayı da basacaktım, olmadı.', 'Kargocu beni her sabah “Yine mi sen?” diye karşılıyor. Adamla kardeş olduk.', 'Mağazanı açarsan tabelanı ben basarım, kanka. Para mara istemem.',
   ];
   const sohbet = S => ({ k: '', y: LAF[S.faruk.laf++ % LAF.length] });
-  const KONU = [['makine', 'Yazıcı alayım mı?'], ['filament', 'Filament alayım mı?'], ['hangi', 'Hangi işi basayım?'], ['yer', 'Yerimi büyüteyim mi?'], ['calisan', 'Çalışan alayım mı?'], ['donanim', 'Ne ekipman alayım?'], ['kredi', 'Kredi çekeyim mi?'], ['elmas', 'Elmasla ne alayım?'], ['sus', 'Süs eşyası alayım mı?'], ['gidis', 'Nasıl gidiyorum?'], ['sohbet', 'Ne var ne yok?']];
+  /* Kendi ürünü: etikete ne yazsın. Tahmin müşterinin gözüyle yapılır, çok pahalı ya da çok ucuz demez */
+  function urunfiyat(S, p) {
+    const f = U.enFiyat(S, p), T = U.TUR[p.t], ad = T.ad.toLocaleLowerCase('tr'), kar = x => (x - U.maliyet(p.t)) * U.gunluk(S, p, x, true), fark = kar(f) - kar(p.fiyat), ind = U.satan(S, p.t).find(i => S.raf.rakip[i].ind?.t === p.t && S.t < S.raf.rakip[i].ind.son), ek = ind != null ? ` ${U.RAKIP[ind].ad} indirimde, uzun sürmez.` : '';
+    if (fark < Math.max(5, kar(f) * .04)) return { k: '', f: p.fiyat, y: `${tl(p.fiyat)} tam yerinde, kanka. Elleme.${ek}` };
+    return { k: 'yap', f, y: (f > p.fiyat ? `Çok ucuza veriyorsun, kanka. Bu ${ad} ${tl(f)} eder.` : `Biraz pahalı kalmış, ${ad} rafta bekler. ${tl(f)} yap, daha çok satılır.`) + ` Günde ${tl(fark)} fark eder.${ek}` };
+  }
+  /* Ürünler, Ar-Ge ve rakipler için tek soru: şimdi neye para vereyim? */
+  function urun(S) {
+    const R = S.raf, git = b => ['Göster', 'urunac', b]; if (!U.acikMi(S)) return { k: 'bekle', y: `Önce ${U.AC} sipariş teslim et, kanka. Elin alışsın, sonra kendi ürününü satarsın.` };
+    if (!R.L.length) return { k: 'yap', y: 'Rafın bomboş, kanka! Bir ürün seç, koy. Sen siparişle uğraşırken o kendi satılır.', git: git('raf') };
+    const sik = R.L.find(p => U.eski(S, p) > .1 || p.belli && p.tut < 1); if (sik && S.kasa > U.yenileBedel(S) * 3) return { k: 'yap', y: `${U.TUR[sik.t].ad} artık satmıyor, kanka. Modeli yenile, şansın baştan denenir.`, git: ['Ürüne bak', 'urun', sik.id] };
+    if (R.L.length < U.yer(S) && U.acik(S).length) return { k: 'yap', y: `Rafında boş yer var. ${U.TUR[U.acik(S).pop()].ad} koy, iki ayrı müşteriye satarsın.`, git: git('raf') };
+    const kotu = R.L.map(p => ({ p, c: urunfiyat(S, p) })).find(x => x.c.k); if (kotu) return { ...kotu.c, git: ['Fiyatına bak', 'urun', kotu.p.id] };
+    if (R.is) return { k: 'bekle', y: `${U.AR[R.is.d].ad} araştırman sürüyor. Bitsin, sonrakini konuşuruz.` };
+    const D = Object.keys(U.AR).filter(d => R.ar[d] < U.AR[d].enCok); if (!D.length) return { k: '', y: 'Ar-Ge’de yapılacak iş kalmadı, kanka. Bana da öğret.' };
+    const d = R.L.length >= U.yer(S) && D.length > 1 ? D.filter(d => d !== 'model').sort((a, b) => U.arTL(S, a) - U.arTL(S, b))[0] : D.includes('model') ? 'model' : D.sort((a, b) => U.arTL(S, a) - U.arTL(S, b))[0], b = U.arTL(S, d);
+    if (S.kasa < b * 2.5) return { k: 'bekle', y: `Sıradaki araştırman “${U.AR[d].ad}” olsun ama ${tl(b)} istiyor. Kasanda ${tl(b * 2.5)} birikince başla, dara düşme.` };
+    return { k: 'al', y: `“${U.AR[d].ad}” araştırmasını başlat, ${tl(b)}. ${d === 'model' ? 'Yeni ürün, yeni müşteri demek.' : d === 'kalite' ? 'Güzel ürün pahalıya gider.' : d === 'marka' ? 'Seni tanıyan çoğalsın.' : 'Makineler daha çabuk boşalır.'}`, git: git('arge') };
+  }
+  const KONU = [['urun', 'Ürünüm nasıl gidiyor?'], ['makine', 'Yazıcı alayım mı?'], ['filament', 'Filament alayım mı?'], ['hangi', 'Hangi işi basayım?'], ['yer', 'Yerimi büyüteyim mi?'], ['calisan', 'Çalışan alayım mı?'], ['donanim', 'Ne ekipman alayım?'], ['kredi', 'Kredi çekeyim mi?'], ['elmas', 'Elmasla ne alayım?'], ['sus', 'Süs eşyası alayım mı?'], ['gidis', 'Nasıl gidiyorum?'], ['sohbet', 'Ne var ne yok?']];
   const selam = S => { const s = M.saat(S), a = S.ben?.ad && S.ben.ad !== 'Patron' ? S.ben.ad : 'kanka'; return s >= 21 || s < 6 ? `Bu saatte ayakta mısın, ${a}? Ben de makine bekliyorum. Söyle.` : s < 12 ? `Günaydın, ${a}! Çay yeni demlendi. Ne soracaksın?` : `Hoş geldin, ${a}. Otur şöyle, dökül bakalım.`; };
-  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, yazici, siparis, elmas, kredi, donanim, vazife }[konu](S, a, b); }
+  function sor(S, konu, a, b) { return { makine, filament, hangi, yer, calisan, gidis, sus, sohbet, urun, urunfiyat, yazici, siparis, elmas, kredi, donanim, vazife }[konu](S, a, b); }
 
   const api = { KARAR, KONU, selam, sor, yaziciFirsat, filFirsat, enIyiFil, daha, hafta };
   if (node) module.exports = api; else kok.Faruk = api;

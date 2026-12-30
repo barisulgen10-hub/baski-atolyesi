@@ -387,9 +387,22 @@
       const k = Math.min((this.w - 72) / ((sag - sol) * C), (this.h - bos - dip) / (alt - ust), 46);
       this.g = new Iso(this.c, this.w / 2 - (sag + sol) / 2 * C * k, bos + (this.h - bos - dip - (alt - ust) * k) / 2 - ust * k, k);
     }
+    /* Kendi ürünlerinin satış tezgâhı: kapının yanında, kaldırımda. Stok azaldıkça seyrelir, bitince ürün soluklaşır. */
+    tezgahYeri(S) { return [this.kapiYeri(S)[0] + .32, .12, S.alan ? 2.3 : 1.3]; }
+    rafYer(S) { const [x, y, d] = this.tezgahYeri(S); return this.g.p(x + .3, y + d / 2, 1.2); }
+    tezgah(g, S) {
+      const U = window.Urun, L = S.raf ? S.raf.L : []; if (!L.length) return; const [x, y, d] = this.tezgahYeri(S), ad = U.asama(S), kat2 = L.length > (S.alan ? 4 : 2), sira = kat2 ? Math.ceil(L.length / 2) : L.length, ah = ['#E9C48F', '#D3A469', '#B98A52'], be = ['#FFFFFF', '#D9E2EC', '#C5D1DE'];
+      golge(g, x, y, .95, d, .6, 0, [x - .2, y - .2, x + 3, y + d + 1.5]);
+      g.box(x, y, 0, .44, d, kat2 ? 1.12 : .98, be); g.box(x, y, kat2 ? 1.12 : .98, .44, d, .06, ah); g.box(x + .44, y, 0, .44, d, .56, be); g.box(x + .44, y, .56, .46, d, .06, ah);
+      g.poly([[x + .885, y, .5], [x + .885, y + d, .5], [x + .885, y + d, .34], [x + .885, y, .34]], '#F0A233');
+      const koy = (p, X, Y, Z, b) => { const im = this.urunResim(p.t, p.r, ad); if (!im) return; const kac = p.stok ? Math.min(2, Math.ceil(p.stok / U.TUR[p.t].sigar)) : 0, boy = b * g.k; g.c.globalAlpha = kac ? 1 : .25; for (let q = Math.max(1, kac) - 1; q >= 0; q--) { const [u, v] = g.p(X - q * .1, Y + q * .12, Z); g.c.drawImage(im, u - boy / 2, v - boy * .92, boy, boy); } g.c.globalAlpha = 1; };
+      const b = Math.min(1.1, d / sira * 1.35);
+      if (kat2) L.slice(0, sira).forEach((p, i) => koy(p, x + .24, y + (i + .5) * d / sira, 1.18, b)); L.slice(kat2 ? sira : 0).forEach((p, i, A) => koy(p, x + (kat2 ? .7 : .24), y + (i + .5) * d / A.length, kat2 ? .62 : 1.04, b));
+    }
+    urunResim(t, r, z) { const k = t + r + z, D = this.resimler = this.resimler || {}; if (!D[k]) { const im = D[k] = new Image(); im.onload = () => { im.tamam = 1; this.resimS = (this.resimS || 0) + 1; }; im.src = window.UrunResim.adres(t, window.Urun.RENK[r][1], z); } return D[k].tamam ? D[k] : null; }
     durum(y) { const i = y && y.is; return !y ? '-' : y.m + ':' + (i ? i.o.id + (i.bozuk ? 'x' : i.sorun ? '!' : Math.floor((1 - i.kalan / i.sure) * 16)) : 'b'); }
     ciz(S, gor, dt) {
-      this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya).filter(e => var_(S, e)), Object.keys(S.donanim || {})].join();
+      this.boyut(); if (!this.w) return; this.kamera(S, gor); const { ox, oy, k } = this.g, an = [S.alan, gor, ox, oy, k, ...Object.keys(K.ODA).map(a => S[a]), Object.keys(S.esya).filter(e => var_(S, e)), Object.keys(S.donanim || {}), S.raf ? window.Urun.asama(S) + S.raf.L.map(p => p.t + p.r + Math.min(3, Math.ceil(p.stok / window.Urun.TUR[p.t].sigar))).join() : '', this.resimS || 0].join();
       this.kat.forEach((L, n) => {
         const imza = an + S.yaz.map((y, i) => kat(i) === n ? this.durum(y) + (this.yeni[i] ? 'y' : '') : '').join('|') + S.yaz.length; if (imza === L.imza) return; L.imza = imza;
         L.x.setTransform(this.d, 0, 0, this.d, 0, 0); L.x.clearRect(0, 0, this.w, this.h); this.katman(new Iso(L.x, ox, oy, k), S, n);
@@ -533,6 +546,7 @@
         const s = [0, 0, w, d]; duvarGolge(g, 0, 0, w, d, true); golge(g, .4, .2, 4.95, 1.75, .87, 0, s); golge(g, 5.75, .1, 1.75, .65, .95, 0, s); golge(g, .15, 2.75, .75, .75, .8, 0, s);
         cay(g, E.kahve); donanim(g, S.donanim || {}); masa(g, .4, .2, S.masa); koli(g, .15, 2.75); if (S.donanim?.paket) rulo(g, 1.12, 2.86);
         if (a >= 2) { golge(g, W1 - .05, 0, .1, 1.9, .55, 0, s); golge(g, x2 + .4, .2, 4.95, 1.75, .87, 0, s); golge(g, W1 + .2, 2.75, .75, .75, .8, 0, s); g.box(W1 - .05, 0, 0, .1, 1.9, .55, bolme); masa(g, x2 + .4, .2, S.masa); koli(g, W1 + .2, 2.75); }
+        if (!g.arsaYok) this.tezgah(g, S);
       }
       if (n === 1) {
         const s = [0, 0, a >= 2 ? W1 + W2 : W1, a ? D2 : D1]; if (S.kmodel !== 4) golge(g, 5.7, a ? 5.6 : 2.72, 1.85, .98, .75, 0, s); if (a) golge(g, .4, 5, 4.95, 1.75, .87, 0, s); if (a >= 2) golge(g, x2 + .4, 5, 4.95, 1.75, .87, 0, s);

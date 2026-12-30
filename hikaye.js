@@ -55,7 +55,7 @@
       [x.b[0], S => is(S, k + '1', x.kod, { adet: x.adet, kisi: ad, soz: x.soz }), x.b[1], 'Sipariş listene eklendi.']] },
     { id: k + '2', kim: k, kos: S => oldu(S, k + '1'), y: S => x.y2[secti(S, k + '1', 0) ? 0 : 1], sec: [
       [x.t[0], S => { const n = secti(S, k + '1', 0) ? 3 : 2; ['anahtarlik', 'katlac', 'cakmak'].slice(0, n).forEach(kod => S.sip.push(M.ozel(S, kod, { kisi: x.yeni[0], soz: x.yeni[1] }))); puan(S, n === 3 ? .15 : .05); }, x.t[1], 'Yeni siparişler listende, puanın arttı.']] },
-    { id: k + '3', kim: k, kos: S => S.yaz.length >= 7, y: () => x.y3, sec: [[x.u[0], S => { S.indirim = 10000; }, x.u[1], 'İlk mağazanın bedeli 10.000 TL düştü.']] },
+    { id: k + '3', kim: k, kos: S => S.yaz.length >= 7, y: () => x.y3, sec: [[x.u[0], S => { S.indirim = 50000; }, x.u[1], 'İlk mağazanın bedeli 50.000 TL düştü.']] },
   ]; };
   /* Esnaf: parça ister, parasını sonra vermek ister */
   const esnaf = (k, x) => { const ad = KISI[k].ad; return [
@@ -119,7 +119,7 @@
       ['Lafı mı olur, basarım', S => is(S, 'faruk2', 'cakmak', { kisi: 'Faruk', soz: 'Rengi fark etmez, yeter ki çıksın.' }), 'Adamsın! Bunu unutmam, kanka.', 'Sipariş listene eklendi.'],
       ['Şu an çok doluyum', () => { }, 'Olsun, kanka, sıkma canını. Küçük Nazmi’yi uyandırmayı denerim.', 'Bir şey değişmedi.']] },
     { id: 'faruk3', kim: 'faruk', kos: S => oldu(S, 'faruk2'), y: () => 'Müşteri kılıflara bayıldı, ben de rezil olmaktan kurtuldum. Bütün toptancılara seni kardeşim diye tanıttım. Artık bana ne veriyorlarsa sana da o.', sec: [
-      ['Sağ ol, kardeşim', S => { S.faruk.dost = 1; S.faruk.yaz = {}; S.faruk.fil = {}; }, 'Ne demek! Hadi, işinin başına. Vızıltı kesilmesin.', 'Faruk’un bulduğu indirimler kalıcı olarak arttı.']] },
+      ['Sağ ol, kardeşim', S => { S.faruk.dost = 1; for (const m in S.faruk.yaz) if (S.faruk.yaz[m].y < 50) delete S.faruk.yaz[m]; S.faruk.fil = {}; }, 'Ne demek! Hadi, işinin başına. Vızıltı kesilmesin.', 'Faruk’un bulduğu indirimler kalıcı olarak arttı.']] },
     /* Girişimci kredisi: 2. haftada bankadan teklif gelir; kabul etmeyen sonra Atölyem sayfasından çeker */
     { id: 'kredi1', kim: 'banka', hemen: true, kos: S => M.krediAcik(S) && !S.kredi.borc && !S.kredi.biten, y: S => { const k = M.krediTeklif(S), n = x => x.toLocaleString('tr-TR'); return `Merhaba, bankadan geliyorum. Genç girişimcilere kredimiz var: ${n(k.tl)} TL veriyoruz, ${k.hafta} hafta boyunca haftada ${n(k.taksit)} TL geri ödüyorsunuz. Düzgün öderseniz sonraki kredi daha büyük olur.`; }, sec: [
       ['Bir düşüneyim', () => { }, 'Tabii, acele etmeyin. Borç, planı olana iyi gelir. Kapımız açık.', 'Kredi Atölyem sayfasında duruyor. İstersen önce Faruk’a sor.'],
@@ -158,7 +158,7 @@
       ['Gel, beraber çalışalım', S => { S.serkan = 'Serkan'; }, 'Pişman etmem. Yarın sabah dokuzda oradayım.', 'Serkan ekibe katıldı. Bütün baskıların başarısı kalıcı olarak 2 puan arttı.'],
       ['P1S’i 16.500 TL’ye alırım', S => { M.ode(S, -16500, 'yatirim'); S.yaz.push(M.yazici(M.MODELLER.findIndex(m => m.ad === 'P1S Combo'))); }, 'İyi makinedir. Bana iyi gelmedi ama sana gelir.', 'P1S Combo atölyene kuruldu.', S => S.kasa >= 16500 && S.yaz.length < M.ALAN[S.alan].yer]] },
     { id: 'nermin3', kim: 'nermin', kos: S => S.yaz.length >= 7, y: () => 'Köşedeki manav boşalıyor, evladım. Sahibi benim eski komşum, konuştum, sana ucuza bırakacak. O dükkân sana çok yakışır.', sec: [
-      ['Hakkını ödeyemem', S => { S.indirim = 10000; }, 'Açılışta çaylar benden, baştan söyleyeyim.', 'İlk mağazanın bedeli 10.000 TL düştü.']] },
+      ['Hakkını ödeyemem', S => { S.indirim = 50000; }, 'Açılışta çaylar benden, baştan söyleyeyim.', 'İlk mağazanın bedeli 50.000 TL düştü.']] },
     ...komsu('dursun', { y: 'Altmış yıllık duvar saatimin iki dişlisi kırıldı. Götürdüğüm yerde “At gitsin, yenisini al!” dediler. O saat hanımın çeyizinden kaldı, atılır mı hiç? Şu iki dişliyi basabilir misin?', kod: 'parca', adet: 2, soz: 'Saat yine çalsın, başka bir şey istemem.',
       a: ['Senden para almam, dede', -1, 'Olmaz öyle şey! Peki, o zaman kol saatini ben tamir ederim.'], b: ['Basarım, ölçüyü ver', 'Ölçü burada, kurşun kalemle çizdim. Milimi milimine.'],
       y2: ['Saat çalıştı! Dün gece on ikide bütün apartmanı ayağa kaldırdı. Kahvede bedava yaptığını anlattım, üç kişi birden sıraya girdi.', 'Saat çalıştı! Dün gece on ikide bütün apartmanı ayağa kaldırdı. Kahveden iki arkadaş da bir şeyler istiyor.'], t: ['Eline sağlık, dede', 'Benim değil, senin eline sağlık. Saat on iki olunca beni hatırla.'], yeni: ['Kahveden biri', 'Dursun Usta’nın selamı var.'],
