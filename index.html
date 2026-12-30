@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Baskı Atölyesi</title>
-<meta name="claude:search" content="Baskı Atölyesi, telefonda dikey ya da yatay oynanan bir 3D yazıcı işletme simülasyonu. Oyuncu siparişleri yazıcılara dağıtır, hız ve filament seçer, baskı sorunlarını düzeltir, yeni yazıcı ve oda alıp ilk mağazasını açar. Mavi, gri ve turuncu izometrik çizim. 3D printer tycoon, business simulation game.">
+<meta name="claude:search" content="Baskı Atölyesi, telefonda yatay oynanan bir 3D yazıcı işletme simülasyonu. Oyuncu siparişleri yazıcılara dağıtır, hız ve filament seçer, baskı sorunlarını düzeltir, yeni yazıcı ve oda alıp ilk mağazasını açar. Mavi, gri ve turuncu izometrik çizim. 3D printer tycoon, business simulation game.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap">
 <meta name="robots" content="noindex,nofollow">
@@ -12,12 +12,14 @@
 <meta name="apple-mobile-web-app-title" content="Baskı Atölyesi">
 <link rel="apple-touch-icon" href="ikon.png">
 <link rel="icon" href="ikon.png">
-<link rel="stylesheet" href="stil.css?v=202612301454">
+<link rel="stylesheet" href="stil.css?v=202612301524">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="ikonboya" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="20"><stop offset=".52" stop-color="#fff"/><stop offset=".52" stop-color="#D3D8DD"/></linearGradient></svg>
-<section id="acilis" style="position:fixed;inset:0;z-index:99;background:#FFB914"></section>
-<script src="gamba.js?v=202612301454"></script>
+<div id="cerceve">
+<section id="acilis" style="position:absolute;inset:0;z-index:99;background:#FFB914"></section>
+<script src="yon.js?v=202612301524"></script>
+<script src="gamba.js?v=202612301524"></script>
 <main id="telefon">
   <section id="oyun" hidden>
     <header id="ust">
@@ -27,35 +29,37 @@
     <div id="sahne"><canvas id="tuval" role="img" aria-label="Atölyen: yazıcılar, koltuk, çay makinesi ve ekibin"></canvas><div id="etiketler"></div>
       <div id="hizlar"><button id="b-menu" type="button" aria-label="Oyun menüsü"><svg class="ik" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.3h14v3.6H3zM3 8.2h14v3.6H3zM3 13.1h14v3.6H3z"/></svg></button><button id="b-ipucu" type="button" data-is="ipucu" aria-label="İpuçları"><svg class="ik" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5a6.2 6.2 0 0 0-3.4 11.4V14.5h6.8v-1.6A6.2 6.2 0 0 0 10 1.5zM7 15.7h6v1.3H7zM8 18h4v1H8z"/></svg></button><button id="b-elmas" type="button" data-is="elmas"></button><span></span><button id="b-dur" type="button" aria-label="Duraklat"></button><button id="b-hiz" type="button"></button></div>
       <button id="b-faruk" type="button" data-is="faruk" aria-label="Faruk’a danış" hidden></button>
-      <button id="b-sok" type="button" data-is="sok" hidden></button>
       <div id="gorunum" role="group" aria-label="Görünüm" hidden></div>
-      <div id="haber" role="status" aria-live="polite"></div>
     </div>
     <div id="uyari"></div>
-    <section id="liste" tabindex="-1"></section>
+    <section id="panel" aria-labelledby="panelad" hidden><header><h2 id="panelad"></h2><button type="button" data-is="panelkapat" aria-label="Kapat"></button></header><div id="liste" tabindex="-1"></div></section>
+    <div id="cip"></div>
     <nav id="sekmeler" aria-label="Bölümler"></nav>
+    <button id="b-sok" type="button" data-is="sok" hidden></button>
   </section>
-  <section id="menu"><canvas id="kapak" role="img" aria-label="3D yazıcı küçük bir mağaza basıyor"></canvas><h1>Baskı <br>Atölyesi</h1><div id="menuic"></div></section>
+  <section id="menu"><canvas id="kapak" role="img" aria-label="Yazıcıların çalıştığı bir atölye"></canvas><h1>Baskı Atölyesi</h1><div id="menuic"></div></section>
   <div id="perde" hidden></div>
   <section id="kart" role="dialog" aria-modal="true" aria-labelledby="kartbaslik" tabindex="-1" hidden></section>
   <section id="rehber" role="region" aria-label="Rehber" aria-live="polite" hidden></section>
+  <div id="haber" role="status" aria-live="polite"></div>
   <div id="efekt" aria-hidden="true"></div>
   <section id="dukkan" hidden><h2>İlk mağazan açıldı!</h2><canvas role="img" aria-label="Mağazan açılıyor"></canvas><p>Geçmek için dokun</p></section>
   <button id="atla" type="button" data-is="r-gec" hidden>Tanıtımı atla</button>
 </main>
+</div>
 <style id="rehberstil"></style>
-<script src="motor.js?v=202612301454"></script>
-<script src="urun.js?v=202612301454"></script>
-<script src="urunresim.js?v=202612301454"></script>
-<script src="zincir.js?v=202612301454"></script>
-<script src="kadro.js?v=202612301454"></script>
-<script src="hikaye.js?v=202612301454"></script>
-<script src="sehir.js?v=202612301454"></script>
-<script src="cizim.js?v=202612301454"></script>
-<script src="elmas.js?v=202612301454"></script>
-<script src="efekt.js?v=202612301454"></script>
-<script src="muzik.js?v=202612301454"></script>
-<script src="faruk.js?v=202612301454"></script>
-<script src="oyun.js?v=202612301454"></script>
+<script src="motor.js?v=202612301524"></script>
+<script src="urun.js?v=202612301524"></script>
+<script src="urunresim.js?v=202612301524"></script>
+<script src="zincir.js?v=202612301524"></script>
+<script src="kadro.js?v=202612301524"></script>
+<script src="hikaye.js?v=202612301524"></script>
+<script src="sehir.js?v=202612301524"></script>
+<script src="cizim.js?v=202612301524"></script>
+<script src="elmas.js?v=202612301524"></script>
+<script src="efekt.js?v=202612301524"></script>
+<script src="muzik.js?v=202612301524"></script>
+<script src="faruk.js?v=202612301524"></script>
+<script src="oyun.js?v=202612301524"></script>
 </body>
 </html>

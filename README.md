@@ -1,6 +1,6 @@
 # Baskı Atölyesi
 
-Telefonda dikey ya da yatay oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html` dosyasını açmak yeterli.
+Telefonda hep yatay oynanan 3D yazıcı işletme oyunu. Kurulum istemez, `index.html` dosyasını açmak yeterli.
 
 - `motor.js`: oyunun hesapları (sipariş, fiyat, başarı ihtimali, haftalık rapor)
 - `urun.js`: oyuncunun kendi ürünleri, Ar-Ge, rakipler ve adım adım hedefler
@@ -15,5 +15,7 @@ Telefonda dikey ya da yatay oynanan 3D yazıcı işletme oyunu. Kurulum istemez,
 - `test/`: denemeler (`node test/ekran.js <klasör>`, `node test/bulut.js`, `node test/denge.js`, `node test/muzik.js`)
 
 Kayıt, oynanan telefonun tarayıcısında durur.
+
+`yon.js`: Oyunu hep yatay tutar; telefon dikken çerçeveyi çevirir. Ekran ölçüsü ve dokunuş yeri hep `Yon.kutu` ve `Yon.nokta` ile alınır.
 
 `gamba.js`: Gamba Game Studios açılış ekranı. Oyundan bağımsızdır, başka oyuna aynen kopyalanır; nasıl kullanılacağı dosyanın başında yazar.

@@ -376,7 +376,7 @@
     /* Buradan sonraki i'ler makinenin listedeki sırası değil, masadaki yeridir (y.no) */
     geldi(i) { if (!window.Efekt?.az) this.yeni[i] = { t: performance.now() }; }
     boyut() {
-      const r = this.tuval.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+      const r = window.Yon.kutu(this.tuval), d = Math.min(2, window.devicePixelRatio || 1);
       if (this.w === r.width && this.h === r.height && this.d === d) return; this.w = r.width; this.h = r.height; this.d = d;
       { const c = this.sehirKat.c, s = this.sd = Math.min(d, 1.4); c.width = Math.round(r.width * s); c.height = Math.round(r.height * s); }   // arka plan biraz daha yumuşak ve hafif
       for (const c of [this.tuval, this.golgeKat.c, ...this.kat.map(k => k.c)]) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); } this.kat.forEach(k => k.imza = ''); this.golgeKat.imza = '';
@@ -384,8 +384,8 @@
     kamera(S, gor) {   // gor: 'tum' veya ofis sırası
       let [x0, y0, x1, y1] = [0, 0, W1, D2];
       if (S.alan >= 2) { if (gor === 'tum') [x1, y1] = [W1 + W2, D2 * 2]; else if (gor === 1) [x0, x1] = [W1, W1 + W2]; else if (gor === 2) [x0, y0, x1, y1] = [W1, D2, W1 + W2, D2 * 2]; }
-      const sol = gor === 'tum' && S.alan >= 2 ? -D2 : x0 - y1, sag = x1 - y0, ust = (x0 + y0) / 2 - (y0 ? 2.4 : H), alt = (x1 + y1) / 2 + .2, bos = 48, dip = S.alan >= 2 ? 56 : 14;
-      const k = Math.min((this.w - 72) / ((sag - sol) * C), (this.h - bos - dip) / (alt - ust), 46);
+      const sol = gor === 'tum' && S.alan >= 2 ? -D2 : x0 - y1, sag = x1 - y0, ust = (x0 + y0) / 2 - (y0 ? 2.4 : H), alt = (x1 + y1) / 2 + (S.alan === 1 && !this.menude ? 1 : .2), bos = this.menude ? 0 : S.alan < 2 ? 80 : 64, dip = this.menude ? 0 : 74;
+      const k = this.menude ? Math.max(this.w / ((sag - sol) * C), this.h / (alt - ust)) * 1.02 : Math.min((this.w - 72) / ((sag - sol) * C), (this.h - bos - dip) / (alt - ust), 46);
       this.g = new Iso(this.c, this.w / 2 - (sag + sol) / 2 * C * k, bos + (this.h - bos - dip - (alt - ust) * k) / 2 - ust * k, k);
     }
     /* Kendi ürünlerinin satış tezgâhı: kapının yanında, kaldırımda. Stok azaldıkça seyrelir, bitince ürün soluklaşır. */
@@ -628,7 +628,7 @@
 
   /* Ana menüdeki büyük yazıcı: ilk mağazayı basıyor. p: baskı ilerlemesi */
   function kapak(tuval, p) {
-    const r = tuval.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; tuval.width = r.width * d; tuval.height = r.height * d;
+    const r = window.Yon.kutu(tuval), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; tuval.width = r.width * d; tuval.height = r.height * d;
     const c = tuval.getContext('2d'); c.scale(d, d); const k = Math.min(r.width / 3.9, r.height / 4.3), g = new Iso(c, r.width / 2, r.height * .56, k), b = (a, q, e, w, f, h, col) => g.box(a, q, e, w, f, h, col);
     b(-.35, -.35, -.3, 2.2, 2.2, .3, ['#2A6099', '#1B4577', '#163A66']); b(0, 0, 0, 1.5, 1.5, .2, GR); b(.06, .28, .2, .12, .16, 1.5, DK); g.makara(.95, .22, 2.02, .27, .16, AM); b(.06, .26, 1.62, 1.38, .2, .12, GR); b(1.32, .28, .2, .12, .16, 1.5, DK);
     const h = .06 + .5 * p; b(.18, .32, .62 + h, 1.14, .1, .1, GR); b(.2, .42, .24, 1.1, 1, .06, DK);

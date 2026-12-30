@@ -59,7 +59,7 @@
     const el = document.getElementById('dukkan'), t = el.querySelector('canvas'), b = el.querySelector('h2'); let t0 = 0, son = false, kesti = false; b.className = ''; el.hidden = false;
     const kapat = () => { if (son) return; son = true; el.onclick = null; el.hidden = true; bitti(); }; el.onclick = kapat;
     const kare = a => {
-      if (son) return; t0 = t0 || a; const z = a - t0, r = t.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d); if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
+      if (son) return; t0 = t0 || a; const z = a - t0, r = window.Yon.kutu(t), d = Math.min(2, devicePixelRatio || 1), W = Math.round(r.width * d), H = Math.round(r.height * d); if (t.width !== W || t.height !== H) { t.width = W; t.height = H; }
       const c = t.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, r.width, r.height); dukkan(c, r.width, r.height, z, adlar, tabela);
       if (z > KES && !kesti) { kesti = true; b.className = 'ac'; ses(); konfeti(r.width * .25, r.height * .55, 40); konfeti(r.width * .75, r.height * .55, 40); }
       if (z > SURE) return kapat(); requestAnimationFrame(kare);
