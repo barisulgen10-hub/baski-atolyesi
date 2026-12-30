@@ -24,7 +24,7 @@
   /* ---- Yazıcı ---- */
   const kapsar = (a, b) => a.fiyat < b.fiyat && a.hata <= b.hata && a.sure <= b.sure && a.renkli >= b.renkli && a.buyuk >= b.buyuk;
   const daha = m => RAF.filter(a => kapsar(a, m)).sort((a, b) => a.sure - b.sure || a.fiyat - b.fiyat)[0];
-  const bos = S => S.yaz.filter(y => !y.is).length, basilamaz = (S, m) => S.sip.filter(o => !S.yaz.some(y => M.yapabilir(o, y)) && (!m || M.yapabilir(o, { m: m.id })));
+  const bos = S => S.yaz.filter(y => !y.is && !y.kapali).length, basilamaz = (S, m) => S.sip.filter(o => !S.yaz.some(y => M.yapabilir(o, y)) && (!m || M.yapabilir(o, { m: m.id })));
   function huy(m) {   // makinenin huyu, oyundaki değerlerinden
     const h = m.sure <= .6 ? `Uçak gibi: A1 Combo 10 saatte ne basıyorsa bu ${Math.round(10 * m.sure / .95)} saatte bitirir.` : m.sure <= .75 ? 'Çok hızlı makinedir, siparişi bekletmez.' : m.sure <= .85 ? 'A1 Combo’dan hızlıdır, eli de düzgündür.' : m.sure <= .95 ? 'Ne çok hızlı ne yavaş, işini görür.' : 'Yavaştır ama ucuzdur, idare eder.';
     const e = m.buyuk && m.renkli ? 'Tablası büyük, çok renkli de basar; kask gelse geri çevirmezsin.' : m.buyuk ? 'Tablası büyük, kask bile basar ama tek renktir.' : m.renkli ? 'Çok renkli işi de basar.' : 'Yalnız tek renk basar, renkli sipariş gelirse bakakalırsın.';
@@ -122,7 +122,7 @@
     const bosta = v => { const g = M.gorevli(S, v); return !g || g === +i; }, ad = S.calisan[i], mk = M.makineci(S) - (M.vazife(S, +i) === 'makine' ? 1 : 0), kalan = S.yaz.length - mk * M.EKIP.makine;
     if (kalan >= 3) return { k: 'yap', y: `${ad} makinelere baksın, kanka. ${kalan} makineye bakan yok, orada hem sorun çözer hem işi hızlandırır.` };
     if (bosta('siparis') && !S.vekil.acik) return { k: 'yap', y: `${ad} siparişleri alsın. Sen başka şeyle uğraşırken makineler boş kalmaz, kanka.` };
-    if (bosta('malzeme')) return { k: 'yap', y: `${ad} malzemeye baksın. Filament hiç bitmez, bakım da aksamaz.` };
+    if (bosta('malzeme')) return { k: 'yap', y: `${ad} malzemeye baksın. Filament hiç bitmez, baskılar da daha sağlam çıkar.` };
     if (bosta('paket')) return { k: 'yap', y: `${ad} paketlesin. Bahşiş gelir, puanın da yükselir.` };
     return { k: 'yap', y: `${ad} makinelere baksın, kanka. Öteki işlerin hepsinde biri var.` };
   }
@@ -157,7 +157,7 @@
     const d = S.rapor?.hafta, n = d ? M.net(d) : null, oran = M.teslimOrani(S), eksik = M.MAGAZA.makine - S.yaz.length, para = M.magazaBedel(S) - S.kasa, b = bos(S);
     if (S.magaza) return { k: '', y: 'Mağazan var artık, kanka. Ben hâlâ tezgâhın altındaki kutuları ayıklıyorum. Helal olsun.' };
     const birinci = S.raf.sira === 1, hedef = eksik <= 0 && para <= 0 ? !birinci ? `Paran da makinen de tamam ama semtte ${S.raf.sira}. sıradasın. Birinci olunca mağazayı açarsın.` : 'Mağaza için her şeyin tamam, ne bekliyorsun?' : `Mağazaya ${[eksik > 0 && eksik + ' makine', para > 0 && tl(para)].filter(Boolean).join(' ve ')} kaldı.`;
-    const dert = eksik <= 0 && para <= 0 ? '' : oran < .75 ? `Derdin geç teslim: son işlerin %${Math.round((1 - oran) * 100)} kadarı gecikmiş. Sırayı kısa tut.` : S.kasa < MAAS(S) && kalanGun(S) < 3 ? `Hafta sonu ${tl(MAAS(S))} maaş var, kasana dikkat et.` : b > 1 && S.sip.length ? `${b} makinen boş, listede de iş var. Doldur şunları.` : S.yaz.some(y => y.saat > M.bakimSaat(S)) ? 'Bir makinen bakım istiyor. Üşenme, 300 lira için baskı yakma.' : n != null && n < 0 ? `Geçen hafta ${tl(-n)} zarar yazmışsın. Çok bozulduysa hızı düşür.` : n != null ? `Geçen hafta net ${tl(n)} yapmışsın, fena değil.` : 'Daha yolun başındasın, acele etme.';
+    const dert = eksik <= 0 && para <= 0 ? '' : oran < .75 ? `Derdin geç teslim: son işlerin %${Math.round((1 - oran) * 100)} kadarı gecikmiş. Sırayı kısa tut.` : S.kasa < MAAS(S) && kalanGun(S) < 3 ? `Hafta sonu ${tl(MAAS(S))} maaş var, kasana dikkat et.` : b > 1 && S.sip.length ? `${b} makinen boş, listede de iş var. Doldur şunları.` : S.yaz.some((y, i) => y.saat > M.bakimSaat(S) && M.bakimci(S, i) < 0) ? 'Bir makinen bakım istiyor. Üşenme, 300 lira için baskı yakma.' : n != null && n < 0 ? `Geçen hafta ${tl(-n)} zarar yazmışsın. Çok bozulduysa hızı düşür.` : n != null ? `Geçen hafta net ${tl(n)} yapmışsın, fena değil.` : 'Daha yolun başındasın, acele etme.';
     return { k: '', y: `${hedef} ${dert}`.trim(), git: eksik <= 0 && para <= 0 && !birinci ? ['Pazara bak', 'urunac', 'pazar'] : eksik <= 0 && para <= 0 ? ['Mağazaya bakayım', 'ipsek', 'buyume'] : null };
   }
   /* E: elmas hesabı, G: kalıcı güçlendirmeler (Elmas.GUC) */

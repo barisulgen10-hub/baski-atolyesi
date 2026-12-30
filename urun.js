@@ -90,14 +90,14 @@
   /* Bir tabla ürün basar. yi verilmezse en erken bitirecek makine seçilir. */
   function bas(S, id, yi) {
     const p = bul(S, id); if (!p) return 'Yok'; const o = isYap(S, p), f = plaSec(S, o.gram); if (!f) return 'PLA filament yetmiyor';
-    if (yi == null) { let en = 1e9; S.yaz.forEach((y, i) => { if (y.is && (y.is.bozuk || y.sira.length >= M.siraYer(S))) return; const c = M.hesap(S, o, y, 'normal', f), b = c.bekle + c.sure; if (b < en) { en = b; yi = i; } }); if (yi == null) return 'Bütün sıralar dolu'; }
+    if (yi == null) { let en = 1e9; S.yaz.forEach((y, i) => { if (y.kapali || y.is && (y.is.bozuk || y.sira.length >= M.siraYer(S))) return; const c = M.hesap(S, o, y, 'normal', f), b = c.bekle + c.sure; if (b < en) { en = b; yi = i; } }); if (yi == null) return 'Bütün sıralar dolu'; }
     S.sip.push(o); const h = M.basla(S, o.id, yi, 'normal', f); if (h) S.sip.pop(); return h || { yi, o };
   }
   /* Boş makine rafı doldurur, en çok biten üründen başlar. Boş makine yoksa süren siparişin arkasına girer; siparişlerle bir o bir bu gider. */
   function otoBas(S) {
     const L = S.raf.L.filter(p => p.oto).map(p => ({ p, d: (p.stok + uretimde(S, p.id)) / Math.max(TUR[p.t].sigar * .9, gunluk(S, p) * 2.5) })).filter(x => x.d < 1).sort((a, b) => a.d - b.d); if (!L.length) return null;
-    let yi = S.yaz.findIndex(y => !y.is && !y.sira.length && (y.rafBos || 0) >= .8), ara = false;
-    if (yi < 0 && L[0].d < .5) { let en = 1e9; S.yaz.forEach((y, i) => { if (y.is && !y.is.bozuk && !y.is.o.urun && y.sira.length < M.siraYer(S) && !y.sira.some(q => q.o.urun) && y.is.kalan < en) { en = y.is.kalan; yi = i; ara = true; } }); }
+    let yi = S.yaz.findIndex(y => !y.is && !y.kapali && !y.sira.length && (y.rafBos || 0) >= .8), ara = false;
+    if (yi < 0 && L[0].d < .5) { let en = 1e9; S.yaz.forEach((y, i) => { if (y.is && !y.kapali && !y.is.bozuk && !y.is.o.urun && y.sira.length < M.siraYer(S) && !y.sira.some(q => q.o.urun) && y.is.kalan < en) { en = y.is.kalan; yi = i; ara = true; } }); }
     if (yi < 0) return null; S.yaz[yi].rafBos = 0;
     const r = bas(S, L[0].p.id, yi); if (typeof r === 'object' && ara) { const q = S.yaz[yi].sira; q.unshift(q.pop()); return null; } if (typeof r === 'object') return { tip: 'rafbas', yi, o: r.o };
     if (/filament/.test(r) && S.t - (S.filT ?? -99) > 30) { S.filT = S.t; return { tip: 'filyok', kim: 0, tur: 'PLA' }; } return null;
