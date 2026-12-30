@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '7.0', TARIH = '30 Aralık 2026, 10:43';   // surumle.sh yazar
+  const SURUM = '7.1', TARIH = '30 Aralık 2026, 11:19';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -347,7 +347,7 @@
     ['Elmas', 'İyi oyna, elmas kazan', () => 'Erken teslim, zor iş ve haftanın görevi elmas verir. Elmasla işi hemen bitirir, atölyeni güçlendirirsin.', ['Elmaslara bak', 'elmas']],
     ['Faruk', 'Almadan önce Faruk’a sor', () => 'Neyi alıp neyi almayacağını söyler, ucuzunu da bilir.', ['Faruk’a sor', 'faruk']],
     ['Kredi', 'Krediyle erken büyürsün', () => 'Atölyem sayfasından çekersin. Taksit pazar gecesi kesilir, paranı ona göre ayır.', ['Krediye bak', 'kredi']],
-    ['Turbo', 'Basılı tut, zaman uçsun', () => 'Atölyeye basılı tuttuğun sürece oyun 4x akar, parmağını kaldırınca durur. Kullanmadığın süre cebinde kalır, 6 saatte bir 1 dakika eklenir.'],
+    ['Turbo', 'Basılı tut, zaman uçsun', () => 'Atölyeye basılı tuttuğun sürece oyun 4x akar, parmağını kaldırınca durur. Her gün 4 dakikan var. Kullanmadığın ertesi güne kalmaz.'],
     ['Kapalıyken', 'Oyunu kapatsan da kazanırsın', () => `Ekibin sen yokken en fazla ${S ? M.kapaliSaat(S) : M.KAPALI.enCok} saat küçük işler basar. Gece 12’den sonra nöbet verirsen daha çok kazanırsın.`],
   ];
   const ipTus = t => !t ? '' : typeof t === 'string' ? `<button type="button" class="dugme" data-is="oneri" data-v="${t}" role="switch" aria-checked="${ayar.oneri[t]}">${ayar.oneri[t] ? ik('tamam') : ''}${ONERI[t][+ayar.oneri[t]]}</button>` : `<button type="button" class="dugme" data-is="${t[1]}" data-v="${t[2] || ''}">${t[0]}</button>`;
@@ -673,7 +673,7 @@
     ['gece', { acik: '#ust', hedef: '#saat', y: () => `<b>Gece de sipariş gelir.</b> Makine boşsa ${esc(S.calisan[0])} kendisi koyar.` }, () => S.geceOto && M.gece(S)], ['atolyem', 13, () => S.bitenIs >= 5], ['arsa', 14, () => S.yaz.length >= M.ALAN[S.alan].yer && document.querySelector('#etiketler .arsa span')],
     ['faruk', { acik: '#sahne', hedef: '#b-faruk', y: () => '<b>Faruk hep burada.</b> Bir şey almadan önce yüzüne dokun, sor. Ucuzunu da bilir.' }, () => farukVar() && !$('b-faruk').hidden],
     ['elmas', { acik: '#sahne', hedef: '#b-elmas', y: () => '<b>Elmasların burada.</b> İyi iş çıkardıkça gelir, dokununca nasıl kazanıp harcayacağını görürsün.' }, () => E.n > 0 && S.bitenIs >= 3],
-    ['turbo', { acik: '#sahne', hedef: '#b-hiz', y: () => '<b>Turbo hazır.</b> Atölyeye basılı tut, bastığın sürece oyun 4x aksın. Alttaki süre cebindeki turbon.' }, () => S.bitenIs >= 5 && turboDolum() > 0],
+    ['turbo', { acik: '#sahne', hedef: '#b-hiz', y: () => '<b>Turbo hazır.</b> Atölyeye basılı tut, bastığın sürece oyun 4x aksın. Alttaki süre bugünkü turbon, her gün 4 dakika.' }, () => S.bitenIs >= 5 && turboDolum() > 0],
     ['vekil', { acik: '#liste', hedef: '#liste .vekil', y: () => `<b>Artık siparişleri ${esc(S.calisan[0])} alıyor.</b> Buraya dokunup hangisinden başlayacağını seçebilir ya da kapatabilirsin.` }, () => S.vekil.acik && sekme === 'siparis' && document.querySelector('#liste .vekil')],
   ];
   let yeriS = 0;
@@ -816,14 +816,14 @@
     else if (e.tip === 'promo') { SES.zafer(); haber('Artık markalar da sipariş verecek', 1); } else if (e.tip === 'rapor') { const kr = e.rapor.kredi?.tip; if (kr === 'haciz') { sahne.bitti = {}; sahne.yeni = {}; if (['makine', 'siparis'].includes(kart?.t)) kartKapat(); } if (kr === 'kacti' || kr === 'haciz') { SES.sorun(); titre([60, 50, 60]); } else SES.zafer(); kaydet(); const ay = e.rapor.ay ? 1 : 0; if (kart) bekRapor = ay; else kartAc({ t: 'rapor', ay }); } else if (e.tip === 'yardim') haber('Komşu esnaf 1 kg filament verdi', 1);
   }
   const cizHepsi = () => { ust(); koy($('liste'), LISTE[sekme]()); uyariCubugu(); if (sahne.w) etiketler(); };
-  /* Turbo: atölyeye basılı tutulduğu sürece oyun 4x akar, parmak kalkınca durur. Kalan süre cepte (telefonda) durur; gerçek zamanda 6 saatte bir 1 dakika eklenir. */
-  const TURBO = { enCok: 240, ek: 60, saat: 6, bas: 220, kat: 4 }, turbo = ayar.turbo = (z => typeof z?.kal === 'number' ? z : { kal: z ? Math.min(240, (z.n ?? 4) * 60 + (z.sn || 0)) : 240, t: z?.t || Date.now() })(ayar.turbo);
+  /* Turbo: atölyeye basılı tutulduğu sürece oyun 4x akar, parmak kalkınca durur. Her gerçek gün 4 dakika (4 tane 1 dakikalık) verilir; gün içinde kalan cepte durur, gece yarısı kullanılmayan silinir ve yeniden 4 dakika olur. */
+  const TURBO = { gunluk: 240, bas: 220, kat: 4 }, bugun = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, turbo = ayar.turbo = { kal: ayar.turbo?.kal ?? TURBO.gunluk, gun: ayar.turbo?.gun };
   let turboTut = false;
-  function turboDolum() { const z = Date.now(), b = TURBO.saat * 36e5; if (turbo.kal >= TURBO.enCok || z < turbo.t) turbo.t = z; else { const k = Math.floor((z - turbo.t) / b); if (k > 0) { turbo.kal = Math.min(TURBO.enCok, turbo.kal + k * TURBO.ek); turbo.t += k * b; yaz('ayar', ayar); } } return turbo.kal; }
+  function turboDolum() { const g = bugun(); if (turbo.gun !== g) { turbo.gun = g; turbo.kal = TURBO.gunluk; yaz('ayar', ayar); } return turbo.kal; }
   const turboAcik = () => turboTut && turbo.kal > 0 && !rehber, dkSn = n => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
   function turboBas() {
     if (turboDolum() > 0) { turboTut = true; titre(30); SES.yeni(); return ust(); }
-    const dk = Math.ceil((turbo.t + TURBO.saat * 36e5 - Date.now()) / 6e4); haber(`Turbon bitti, 1 dakikası ${dk >= 60 ? Math.floor(dk / 60) + ' saat ' : ''}${dk % 60 ? dk % 60 + ' dakika ' : ''}sonra gelir`);
+    haber('Bugünkü turbon bitti, yarın 4 dakika daha gelir');
   }
   function turboBirak() { if (!turboTut) return; turboTut = false; yaz('ayar', ayar); if (S) ust(); }
   {
@@ -852,7 +852,7 @@
         else if (S.gordu && (yeriS += dt) > 9) yeriGelince();
       }
       const isler = (!kart || !rehber && AKAR[kart.t]) && !durdu && !toren && (!rehber || !!rehber.L[rehber.n].akar); S.elde = kart?.t === 'siparis' ? kart.id : null; if (isler) ilerle(dt * (rehber ? rehber.L[rehber.n].akar : M.TEMPO));
-      { const ac_ = !!isler && turboAcik(); sahne.turbo = ac_; $('sahne').classList.toggle('turbo', ac_); if (ac_) { if (turbo.kal >= TURBO.enCok) turbo.t = Date.now(); if ((turbo.kal -= dt) <= 0) { turbo.kal = 0; $('sahne').querySelector('.halka')?.remove(); turboBirak(); haber('Turbon bitti, 6 saate 1 dakika daha gelir'); } } else if (turboTut && !isler) turboBirak(); }
+      { const ac_ = !!isler && turboAcik(); sahne.turbo = ac_; $('sahne').classList.toggle('turbo', ac_); if (ac_) { if ((turbo.kal -= dt) <= 0) { turbo.kal = 0; $('sahne').querySelector('.halka')?.remove(); turboBirak(); haber('Bugünkü turbon bitti, yarın 4 dakika daha gelir'); } } else if (turboTut && !isler) turboBirak(); }
       if (satTL && (satS += dt) > 1.1) { const n = satTL; satTL = satS = 0; const [x, y] = sahne.rafYer(S), t = yeri($('sahne')); paraUcur({ x: Math.max(80, Math.min(t.W - 80, t.x + x)), y: Math.max(t.y + 30, t.y + y) }, n); }
       if (isler && !kart) for (const y of S.yaz) if (y.is?.sorSn > 0) y.is.sorSn -= dt;
       if (S.cagri && isler && (zilS += dt) > 1.6) { zilS = 0; SES.zil(); }
