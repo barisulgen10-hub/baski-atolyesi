@@ -24,14 +24,15 @@
     satranc: (R, z) => { const kare = (n => { let h = ''; for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2) h += y(`M${12 + i * 76 / n + j * 0} ${70 + j * 9}h${76 / n}v9h-${76 / n}z`, R.d); return h; })(8), at = 'M28 68h20l-2-9c5-7 6-20-2-28l-7-6-1 6c-7 3-12 10-13 16l6 4 8-4c0 6-7 9-8 14z', sah = 'M58 68h24l-3-8c-3-6-3-12-3-20h4l2-8H58l2 8h4c0 8 0 14-3 20z'; return [r(10, 68, 80, 22, R.n, 3) + y(at, R.n),
       (z > 0 ? kare : '') + y(sah, z > 0 ? ton(R.n, acikMi(R.n) ? -.55 : .72) : R.d) + (z > 1 ? c(34, 40, 2.2, '#16243A') + k('M70 32V19M65.500 24h9', z > 3 ? R.g : R.s, 4) + r(10, 88, 80, 4, R.s, 2) : k('M70 32v-8', R.d, 4)) + (z > 2 ? k('M44 34c4 7 4 15 1 23', R.a, 2.5) + k('M61 60h18M64 44h12', R.d, 2) : '') + (z > 3 ? r(10, 88, 80, 4, R.g, 2) + k('M29 64h18M59 64.500h22', R.g, 2.5) : '')]; },
   };
-  let no = 0;
   function UrunResim(tur, renk, z = 0) {
-    const R = { n: z ? renk : ton(renk, -.06), a: ton(renk, .42), d: ton(renk, -.24), s: acikMi(renk) ? '#2F6FB5' : '#FFE3A3', g: '#D9A32C' }, [govde, ust] = CIZ[tur](R, z), id = 'u' + ++no;
+    const R = { n: z ? renk : ton(renk, -.06), a: ton(renk, .42), d: ton(renk, -.24), s: acikMi(renk) ? '#2F6FB5' : '#FFE3A3', g: '#D9A32C' }, [govde, ust] = CIZ[tur](R, z), id = 'u' + tur + z;   // aynı ürün hep aynı yazıyı verir: resim boşuna baştan yüklenmesin
+   
     let h = `<clipPath id="${id}">${govde}</clipPath>` + govde + ust;
     if (!z) { let d = ''; for (let q = 8; q < 96; q += 5) d += `M0 ${q}q25 ${q % 2 ? 2 : -2} 50 0t50 0`; h += `<g clip-path="url(#${id})">${k(d, ton(renk, -.34), 1.6)}</g>`; }   // acemi işi: katman izleri belli
     if (z > 2) h += k('M84 12v10M79 17h10', '#fff', 3) + k('M84 12v10M79 17h10', z > 3 ? R.g : '#9CC2E8', 2);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100" aria-hidden="true">${h}</svg>`;
   }
-  UrunResim.adres = (...a) => 'data:image/svg+xml,' + encodeURIComponent(UrunResim(...a));
+  const sakla = {};
+  UrunResim.adres = (...a) => sakla[a] = sakla[a] || 'data:image/svg+xml,' + encodeURIComponent(UrunResim(...a));
   window.UrunResim = UrunResim;
 })();

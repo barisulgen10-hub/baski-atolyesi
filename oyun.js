@@ -12,7 +12,7 @@
   const isAdi = o => o.adet > 1 ? `${o.adet} adet ${kucuk(o.ad)}` : buyuk(o.ad);
   const kimden = o => o.marka || o.kisi;   // siparişi veren marka ya da hikayedeki kişi
   const kurus = n => n.toFixed(2).replace('.', ',') + ' TL';
-  const SURUM = '7.1', TARIH = '30 Aralık 2026, 11:19';   // surumle.sh yazar
+  const SURUM = '7.2', TARIH = '30 Aralık 2026, 11:32';   // surumle.sh yazar
   // Buton simgeleri: dolgulu, üstü beyaz altı gri
   const disli = () => { let d = ''; for (let i = 0; i < 32; i++) { const r = i % 4 < 2 ? 9 : 6.6, a = (i + .5) * Math.PI / 16; d += (i ? 'L' : 'M') + (10 + r * Math.sin(a)).toFixed(1) + ' ' + (10 - r * Math.cos(a)).toFixed(1); } return d + 'zM10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'; };
   const IKON = {
@@ -136,7 +136,32 @@
   const elTus = (yazi, n, is, v = '', ek = '') => `<button type="button" class="dugme ikinci eltus" data-is="${is}" data-v="${v}" ${E.n < n || ek ? 'disabled' : ''}>${yazi}<b>${TAS}${n}</b></button>`;
   const tlVar = () => S.kasa < 1000 && S.elTL !== Math.floor(S.t / 168), giyVar = i => i < K.GIYACIK || E.giy.includes(i) || (ayar.giz || []).some(z => K.SURPRIZ[z].giy === i);
   const elBagla = () => { S.guc = S.deneme ? {} : E.guc; for (const e in E.esya) if (!S.deneme) S.esya[e] = true; for (const z of ayar.giz || []) if (!S.deneme && K.SURPRIZ[z].esya) S.esya[z] = true; };
-  const koy = (el, h) => { if (el._h !== h) { el._h = h; el.innerHTML = h; } };
+  /* Ekrana yazma: bölümü baştan kurmaz, yalnız değişen yerleri değiştirir. Böylece resimler sönüp yanmaz, basılan tuş elinin altından kaçmaz.
+     Yüklenmiş resimler saklanır; sayfa değişince aynı resim yeniden yüklenmeden geri konur. */
+  const resimler = new Map(), anahtar = e => e.nodeType !== 1 ? '' : e.id || (e.dataset?.is ? [e.dataset.is, e.dataset.v, e.dataset.a].join() : '');
+  const resimSakla = i => { const s = i.getAttribute('src'); if (s && i.complete && i.naturalWidth) { resimler.delete(s); resimler.set(s, i); if (resimler.size > 260) resimler.delete(resimler.keys().next().value); } };
+  const nitelik = (a, b) => { for (const { name: n, value: v } of [...b.attributes]) if (a.getAttribute(n) !== v) a.setAttribute(n, v); for (const { name: n } of [...a.attributes]) if (!b.hasAttribute(n)) a.removeAttribute(n); };
+  function resimKoy(kok) { for (const i of kok.matches?.('img') ? [kok] : kok.querySelectorAll?.('img') || []) { const e = resimler.get(i.getAttribute('src')); if (e && e !== i && !e.isConnected) { resimler.delete(i.getAttribute('src')); nitelik(e, i); i.replaceWith(e); } } }
+  const onYukle = L => { for (const s of L) if (!resimler.has(s)) { const i = new Image(); i.onload = () => resimSakla(i); i.src = s; } };   // birazdan görünecek resimler önceden hazırlanır
+  function uydur(a, b) {
+    let x = a.firstChild;
+    for (let y = b.firstChild, sonra; y; y = sonra) {
+      sonra = y.nextSibling; const ky = anahtar(y);
+      if (x && ky && anahtar(x) !== ky) { let z = x.nextSibling; while (z && anahtar(z) !== ky) z = z.nextSibling; if (z) while (x !== z) { const s = x.nextSibling; x.querySelectorAll?.('img').forEach(resimSakla); x.remove(); x = s; } }
+      const ayni = x && x.nodeName === y.nodeName && (x.nodeType !== 1 || anahtar(x) === ky && (x.nodeName !== 'IMG' || x.getAttribute('src') === y.getAttribute('src')));
+      if (!ayni) { const kalir = x && x.nodeType === 1 && anahtar(x) && [...b.childNodes].some(q => anahtar(q) === anahtar(x)), s = x && x.nextSibling, yeni = y; const kap = document.createDocumentFragment(); kap.append(yeni); resimKoy(kap); if (x && !kalir) { (x.nodeName === 'IMG' ? [x] : x.querySelectorAll?.('img') || []).forEach(resimSakla); x.replaceWith(kap); x = s; } else a.insertBefore(kap, x); continue; }
+      if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; }
+      else { nitelik(x, y); if (x.nodeName === 'INPUT' && x !== document.activeElement && x.value !== y.value) x.value = y.value; uydur(x, y); }
+      x = x.nextSibling;
+    }
+    while (x) { const s = x.nextSibling; (x.nodeName === 'IMG' ? [x] : x.querySelectorAll?.('img') || []).forEach(resimSakla); x.remove(); x = s; }
+  }
+  /* k: gösterilen sayfanın adı. Aynı sayfaysa yalnız fark yazılır, başka sayfaysa bölüm baştan kurulur. */
+  const koy = (el, h, k = '') => {
+    if (el._h === h && el._k === k) return; const t = document.createElement('template'); t.innerHTML = h;
+    if (el._h != null && el._k === k) uydur(el, t.content); else { el.querySelectorAll('img').forEach(resimSakla); el.textContent = ''; resimKoy(t.content); el.append(t.content); }
+    el._h = h; el._k = k;
+  };
 
   /* ---- Sabit ekran parçaları ---- */
   const SEKME = [['siparis', 'Siparişler', 'M5 3h10v14H5zM8 7h4M8 11h4'], ['urun', 'Ürünler', 'M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7'], ['yazici', 'Yazıcılar', 'M4 3h12v14H4zM4 7h12M10 7v3M7 14h6'], ['filament', 'Filament', 'M10 3a7 7 0 1 0 .01 0M10 8a2 2 0 1 0 .01 0'], ['buyume', 'Atölyem', 'M3 17V9l5-4 4 4v8zM12 11h5v6h-5']];
@@ -229,6 +254,7 @@
     return `<button type="button" class="adim${h ? ' hazir' : ''}" data-is="${h ? 'adimal' : 'adimgit'}" data-v="${a.git}"><i>${h ? `<svg viewBox="0 0 24 24"><path d="M5 12.500l5 5 9-11"/></svg>` : S.raf.adim + 1}</i><span><small>${h ? 'Tamam, ödülünü al' : 'Sıradaki hedef'}</small><b>${kilit ? `Önce ${U.AC} sipariş teslim et` : a.y}</b>${n ? `<u><s style="width:${Math.min(100, Math.round(n[0] / n[1] * 100))}%"></s></u>` : ''}</span><em>+${tl(a.tl)}</em></button>`;
   }
   const modaYaz = () => { const m = S.raf.moda, ad = t => U.TUR[t].ad; return `<div class="moda">${resimU(m.sicak[0], m.renk, 3)}<p><b>Bu hafta moda:</b> ${ad(m.sicak[0])}, ${kucuk(ad(m.sicak[1]))} ve ${kucuk(U.RENK[m.renk][0])} <i style="background:${U.RENK[m.renk][1]}"></i><br>${ad(m.soguk)} az satar.</p></div>`; };
+  const urunHazirla = () => { const p = S.raf.L[0], t = p?.t || 'anahtarlik', r = p?.r || 0; onYukle([0, 1, 2, 3, 4].map(z => UR.adres(t, U.RENK[r][1], z))); };
   const TUTRENK = ['kotu', 'orta', 'iyi', 'cok'];
   function urunKart(p) {
     const T = U.TUR[p.t], n = U.uretimde(S, p.id), g = U.gunluk(S, p), yok = !U.plaSec(S, T.tane * T.sigar), es = U.eski(S, p) > .1;
@@ -615,12 +641,12 @@
       + `<p class="soz">${yorum(d, r)}</p><button type="button" class="dugme" data-is="kapat">${ik('oynat')}Devam et</button>`;
   };
   let odak = null;
-  function kartAc(k) { dekorGeri(); odak = document.activeElement; kart = k; kartCiz(); $('kart').scrollTop = 0; const sr = $('kart').querySelector('.kay'), se = sr?.querySelector('[aria-pressed=true]'); if (se) sr.scrollLeft = se.offsetLeft - (sr.clientWidth - se.offsetWidth) / 2; $('kart').focus({ preventScroll: true }); }
+  function kartAc(k) { dekorGeri(); odak = document.activeElement; kart = k; kartCiz(); if (k.t === 'urun' || k.t === 'yeniurun') onYukle((k.t === 'urun' ? [U.bul(S, k.i)?.t] : U.acik(S)).filter(Boolean).flatMap(t => U.RENK.map(r => UR.adres(t, r[1], U.asama(S))))); $('kart').scrollTop = 0; const sr = $('kart').querySelector('.kay'), se = sr?.querySelector('[aria-pressed=true]'); if (se) sr.scrollLeft = se.offsetLeft - (sr.clientWidth - se.offsetWidth) / 2; $('kart').focus({ preventScroll: true }); }
   /* Pencere yalnız çarpısıyla kapanır; dışına dokununca çarpı kendini gösterir */
   const CARPI = '<button type="button" class="carpi" data-is="kapat" aria-label="Kapat">' + X + '</button>';
   function carpiGoster() { const x = $('kart').querySelector('[aria-label^="Kapat"],[aria-label="Reklamı kapat"]'); if (x && !x.getAnimations?.().some(a => a.id === 'carpi')) { const a = x.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: 240, iterations: 2 }); if (a) a.id = 'carpi'; } }
   function kartKapat() { if (['paket', 'reklam', 'kazanc'].includes(kart?.t)) return kartAc({ t: 'elmas', s: kart.t === 'reklam' ? 'kazan' : 'market' }); if (kart?.t === 'kimsin') return kimTamam(); if (dekorGeri()) haber('Almadığın süsler geri alındı'); if (kart?.t === 'atolyekur') { benSakla(); return kartAc({ t: 'giris' }); } if (kart?.t === 'susle') { benOku(); benSakla(); } const g = kart?.t === 'giris'; kart = null; kartCiz(); if (g) return rehberBasla(); odak?.isConnected && odak.focus({ preventScroll: true }); }
-  function kartCiz() { sahne.aksam = !!kart?.aks;   /* ışık rengi seçilirken atölye akşam gibi görünür */ const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'donanim', 'vazife', 'kimsin', 'atolyekur', 'urun', 'yeniurun'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); $('kart').classList.toggle('orta', ['ipucu', 'odul', 'reklam', 'gelisti'].includes(kart?.t)); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', ['odul', 'gelisti'].includes(kart?.t)); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
+  function kartCiz() { sahne.aksam = !!kart?.aks;   /* ışık rengi seçilirken atölye akşam gibi görünür */ const h = kart ? KART[kart.t](kart) : ''; if (kart && !h) kart = null; $('kart').hidden = $('perde').hidden = !h; const x = [...$('kart').querySelectorAll('.kay')].map(e => e.scrollLeft); koy($('kart'), h, kart ? kart.t : ''); { onizle(); const kucuk = ['siparis', 'buyut', 'susle', 'donanim', 'vazife', 'kimsin', 'atolyekur', 'urun', 'yeniurun'].includes(kart?.t); $('kart').classList.toggle('mini', kucuk); $('kart').classList.toggle('orta', ['ipucu', 'odul', 'reklam', 'gelisti'].includes(kart?.t)); $('kart').classList.toggle('reklam', kart?.t === 'reklam'); $('kart').classList.toggle('odul', ['odul', 'gelisti'].includes(kart?.t)); $('perde').classList.toggle('ince', kucuk); } $('kart').querySelectorAll('.kay').forEach((e, i) => { if (x[i]) e.scrollLeft = x[i]; }); }
 
   /* ---- Ana menü ---- */
   const ozet = k => k ? `${M.gun(k)}. gün, ${tl(k.kasa)}` : 'Boş';
@@ -635,7 +661,7 @@
       kayit: () => b('Devam et', 'm-ac', ozet(kayit.devam), 'ilk', 'data-v="devam"' + (kayit.devam ? '' : ' disabled')) + b('Yedek oyunu aç', 'm-ac', ozet(kayit.yedek), '', 'data-v="yedek"' + (kayit.yedek ? '' : ' disabled')) + geri,
       ayar: () => b('Oyun sesi', 'm-ses', ayar.ses ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ses}"`) + b('Buton sesi', 'm-tus', ayar.tus ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.tus}"`) + muzikSatir('') + b('İpucu tuşu', 'm-ipucu', ayar.ipacik ? 'Açık' : 'Kapalı', '', `role="switch" aria-checked="${ayar.ipacik}"`) + b('Zorluk', 'm-zorluk', M.ZORLUK[ayar.zorluk].ad) + p(zorlukYazi(ayar.zorluk) + ' Yeni oyunda geçerli olur.') + geri + `<p id="surum">Sürüm ${SURUM}<br>${TARIH}</p>`, katki: () => `<h2 style="font-size:38px;white-space:nowrap">Barış ve Claude</h2>` + geri,
     };
-    koy($('menuic'), E[menuSayfa]());
+    koy($('menuic'), E[menuSayfa](), menuSayfa);
   }
   const sonraki = z => { const k = Object.keys(M.ZORLUK); return k[(k.indexOf(z) + 1) % k.length]; };
   const zorlukYazi = z => { const a = M.ZORLUK[z]; return `${tl(a.kasa)} ile başlarsın, maaş kişi başı haftada ${tl(a.maas)}.` + ({ kolay: ' Az sorun çıkar, süreler uzundur.', orta: ' Sorunlar ve süreler dengelidir.', zor: ' Daha çok sorun çıkar, süreler kısadır.' })[z]; };
@@ -732,7 +758,7 @@
     tus: () => { ayar.tus = !ayar.tus; yaz('ayar', ayar); kart && kartCiz(); }, zorluk: () => { S.zorluk = sonraki(S.zorluk); kaydet(); kartCiz(); },
     ses: () => { ayar.ses = !ayar.ses; muzikAyarla(); kart && kartCiz(); },
     muzikac: () => { ayar.muzikAcik = !(ayar.muzikAcik && ayar.muzik); if (!ayar.muzik) ayar.muzik = 30; muzikAyarla(); menuAcik ? menuCiz() : kartCiz(); }, yedekle: () => { kaydet('yedek'); kartKapat(); haber('Yedeğe kaydedildi', 1); }, anamenu: () => { kaydet(); S = null; kart = null; kartCiz(); menuAcik = true; $('menu').hidden = false; $('oyun').hidden = true; sayfa('ana'); kapakBoy = ''; },
-    kapat: kartKapat, sekme: v => { sekme = v; $('liste').scrollTop = 0; }, gor: v => { gor = v === 'tum' ? v : +v; }, yazsekme: v => { yazSekme = v; }, marka: v => { marka = v; },
+    kapat: kartKapat, sekme: v => { sekme = v; if (v === 'urun') urunHazirla(); $('liste').scrollTop = 0; }, gor: v => { gor = v === 'tum' ? v : +v; }, yazsekme: v => { yazSekme = v; }, marka: v => { marka = v; },
     ayrinti: () => { kart.ac = !kart.ac; kartCiz(); $('kart').scrollTop = 0; },
     siparis: v => { const o = S.sip.find(x => x.id === +v); o && kartAc({ t: 'siparis', id: o.id, y: enIyi(o), h: ayar.oneri.yavas && o.zor >= 16 ? 'yavas' : 'normal', f: M.varsayilanFil(S, o) }); }, k: (v, d) => { kart[d.a] = d.a === 'y' ? +v : v; kartCiz(); },
     basla: () => { const o = S.sip.find(x => x.id === kart.id), y = kart.y, a = orta($('kart').querySelector('h2')); if (!hata(M.basla(S, kart.id, kart.y, kart.h, kart.f))) { FX.gonder(a, makineYeri(y), buyuk(o.ad)); kartKapat(); } }, albasla: (v, d) => { if (!hata(M.filamentAl(S, kart.f, +d.n))) IS.basla(); },
@@ -780,7 +806,7 @@
     rapor: () => kartAc({ t: 'rapor' }), raporsec: v => { kart.ay = +v; kartCiz(); },
     cagri: () => kartAc({ t: 'cagri' }), 'cagri-al': () => { const o = M.cagriAc(S, true); SES.para(); kartKapat(); sekme = 'siparis'; haber(`${o.marka} siparişi listede`, 1); }, 'cagri-red': () => { M.cagriAc(S, false); kartKapat(); },
     /* Kendi ürünlerin */
-    urunac: v => { if (kart) kartKapat(); sekme = 'urun'; urunSekme = v || 'raf'; $('liste').scrollTop = 0; }, urunsek: v => { urunSekme = v; $('liste').scrollTop = 0; },
+    urunac: v => { urunHazirla(); if (kart) kartKapat(); sekme = 'urun'; urunSekme = v || 'raf'; $('liste').scrollTop = 0; }, urunsek: v => { urunSekme = v; $('liste').scrollTop = 0; },
     adimgit: v => { const g = { yazici: () => IS.yazal(), donanim: () => IS.donanim(), calisan: () => IS.calisan(), arge: () => IS.urunac('arge'), pazar: () => IS.urunac('pazar'), urun: () => IS.urunac('raf') }[v]; if (g) g(); else { sekme = v; $('liste').scrollTop = 0; } },
     adimal: () => { const a = orta(document.querySelector('.adim') || $('liste')), n = U.adimAl(S); if (!n) return; SES.para(); titre(40); paraUcur(a, n); FX.konfeti(a.x, a.y, 20); kaydet(); },
     yeniurun: () => kartAc({ t: 'yeniurun', v: U.acik(S)[U.acik(S).length - 1], r: S.raf.moda.renk }), yusec: (v, d) => { kart[d.a] = d.a === 'r' ? +v : v; kartCiz(); },
@@ -815,7 +841,7 @@
     else if (e.tip === 'yeni') { SES.yeni(); if (sekme === 'siparis' && !rehber) { cizHepsi(); FX.gir([...document.querySelectorAll('#liste [data-is=siparis]')].pop()); } } else if (e.tip === 'cagri') { SES.zil(); titre([200, 120, 200]); } else if (e.tip === 'kacti') haber(`${e.marka} aradı, açmadın`);
     else if (e.tip === 'promo') { SES.zafer(); haber('Artık markalar da sipariş verecek', 1); } else if (e.tip === 'rapor') { const kr = e.rapor.kredi?.tip; if (kr === 'haciz') { sahne.bitti = {}; sahne.yeni = {}; if (['makine', 'siparis'].includes(kart?.t)) kartKapat(); } if (kr === 'kacti' || kr === 'haciz') { SES.sorun(); titre([60, 50, 60]); } else SES.zafer(); kaydet(); const ay = e.rapor.ay ? 1 : 0; if (kart) bekRapor = ay; else kartAc({ t: 'rapor', ay }); } else if (e.tip === 'yardim') haber('Komşu esnaf 1 kg filament verdi', 1);
   }
-  const cizHepsi = () => { ust(); koy($('liste'), LISTE[sekme]()); uyariCubugu(); if (sahne.w) etiketler(); };
+  const cizHepsi = () => { ust(); koy($('liste'), LISTE[sekme](), sekme + (sekme === 'urun' ? urunSekme : '')); uyariCubugu(); if (sahne.w) etiketler(); };
   /* Turbo: atölyeye basılı tutulduğu sürece oyun 4x akar, parmak kalkınca durur. Her gerçek gün 4 dakika (4 tane 1 dakikalık) verilir; gün içinde kalan cepte durur, gece yarısı kullanılmayan silinir ve yeniden 4 dakika olur. */
   const TURBO = { gunluk: 240, bas: 220, kat: 4 }, bugun = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, turbo = ayar.turbo = { kal: ayar.turbo?.kal ?? TURBO.gunluk, gun: ayar.turbo?.gun };
   let turboTut = false;
