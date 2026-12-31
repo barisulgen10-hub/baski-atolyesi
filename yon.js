@@ -14,6 +14,16 @@
     o = deneme || (d || h > 520 ? 1 : Math.max(.8, Math.min(.9, h / 400))); kok.style.setProperty('--o', o);
   };
   bak(); dik.addEventListener('change', bak); addEventListener('resize', bak); addEventListener('orientationchange', bak); addEventListener('focusout', () => setTimeout(bak, 300));
+  /* Oyunun dış kutuları hiç kaymaz. iPhone klavye açılınca ya da bir pencere yandan girerken onları kaydırıp öyle bırakabiliyor: anında yerine döner. */
+  const SABIT = '#cerceve,#telefon,#oyun,#menu,#sahne,#panel,#yuva';
+  function yerine() {
+    for (const e of document.querySelectorAll(SABIT)) if (e.scrollLeft || e.scrollTop) e.scrollLeft = e.scrollTop = 0;
+    if (!yaziyor()) for (const e of [document.body, document.scrollingElement]) if (e && (e.scrollLeft || e.scrollTop)) e.scrollLeft = e.scrollTop = 0;
+    if (!yaziyor() && (scrollX || scrollY)) scrollTo(0, 0);
+  }
+  addEventListener('scroll', e => { if (e.target === document || e.target.matches?.(SABIT + ',body')) yerine(); }, true);
+  const topla = () => { for (const s of [0, 120, 400, 900]) setTimeout(() => { bak(); yerine(); }, s); };   // klavye ve Safari çubukları yerine otururken
+  for (const o of ['focusout', 'pageshow', 'orientationchange']) addEventListener(o, topla); document.addEventListener('visibilitychange', topla); window.visualViewport?.addEventListener('resize', topla);
   const yan = () => kok.classList.contains('donuk');
   const tersMi = () => kok.classList.contains('ters');
   /* Öğenin çerçeve içindeki yeri. z: eski Safari'nin küçültülmüş kutular için düzeltmesi */

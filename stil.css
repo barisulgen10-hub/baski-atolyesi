@@ -406,3 +406,10 @@ html.ters #cerceve{transform:translateY(100vh) rotate(-90deg);transform:translat
 #yuva.tam #kart#kart .kimlik>div{grid-column:2;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:0 12px;align-items:end;margin-bottom:9px}#yuva.tam #kart#kart#kart .kimlik>div>.secim{order:2;grid-column:auto;margin:0}#yuva.tam #kart#kart#kart .kimlik>div>label{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;align-items:start;gap:0;font-size:14.5px;white-space:nowrap}#yuva.tam #kart#kart#kart .kimlik label input{width:100%;min-height:44px;margin-top:4px;font-size:17px}
 #yuva.oda #kart>.dugme[data-is=kapat]{position:sticky;bottom:0;z-index:2}#yuva.tam #kart#kart>[data-is=kimtamam]{grid-column:1;grid-row:2/span 40;align-self:end;position:sticky;bottom:0;z-index:2;margin:0!important}
 #oyun:has(~#yuva.oda) :is(#hizlar,#gorunum,#b-faruk,#etiketler){visibility:hidden}
+/* ===== Sade ekran: yazılar küçük, sütun dar, üstte tek satır; dış kutular kaydırılamaz ===== */
+#cerceve,#telefon,#yuva.sutun,#yuva.sutun:is(.tam,.oda){overflow:hidden;overflow:clip}
+#ust,#uyari,#kart{zoom:.76}#oyun.panelli #liste,#oyun #liste,#cip{zoom:.76}#hizlar,#sekmeler,#gorunum,#b-faruk,#haber,#b-sok{zoom:.8}
+#telefon{--kol:clamp(286px,36.5cqw,352px);--ustyuk:46px}#oyun.panelli~#haber#haber{right:clamp(330px,41%,430px)}
+#oyun #ust #hedef#hedef{display:none}#oyun.panelli #ust{padding:7px 20px 6px;align-content:center}
+#telefon#telefon #gorunum button{width:40px;height:40px;min-height:40px;border-color:rgba(255,255,255,.7);background:rgba(22,36,58,.42)}
+#b-ipucu.yeni::after,#b-elmas.yeni::after{display:none!important}#sekmeler button.yeni::after,#oyun.panelli #sekmeler button.yeni::after{width:8px;height:8px}

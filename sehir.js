@@ -5,7 +5,7 @@
   const YOL = 3.2, UZAK = 34, KOYU = .84;   // yolun eni, yolların uzunluğu, gece karanlığı
   const RENK = [['#F6F8FA', '#DCE3EB', '#BCC7D3'], ['#6FA3DB', '#3F7DC0', '#2F639D'], ['#4A5E78', '#34465D', '#263548'], ['#C6D0DB', '#A8B5C4', '#8C9BAD'], ['#F6BE62', '#EBA23A', '#C9811F'], ['#D98A72', '#C06B52', '#9F523C']];
   const BINA = [['#DCE4ED', '#C3CEDB', '#AAB8C8'], ['#D2DDEA', '#B5C5D8', '#9BAEC5'], ['#E6E2DA', '#D2CBBF', '#B9B0A2'], ['#C9D5E3', '#A9BACE', '#8FA3BB']], CATI = ['#C98F6B', '#A9745A', '#8E5F4A'];
-  const ARALIK = [24, 42];   // aynı şeritteki iki aracın arası: cadde sakin, ağırlık yayalarda
+  const ARALIK = [34, 58];   // aynı şeritteki iki aracın arası: cadde sakin, ağırlık yayalarda
   const YAYA = ['#2F6FB5', '#F0A233', '#4A5E78', '#8DB6E0', '#B4634C', '#4F8C74', '#7A3E63', '#E6EBF1'], SAC = ['#3B2A22', '#16243A', '#8C5A2B', '#B9BEC6', '#5B3A22'];
   const rast = (a, b) => a + Math.random() * (b - a);
   const tuval = () => { const c = document.createElement('canvas'); return { c, x: c.getContext('2d') }; };
@@ -50,7 +50,7 @@
         }
         while (L.v.length && L.v[0].s > L.son) { L.v.shift(); const n = this.araba(0), e = L.v[L.v.length - 1]; n.s = Math.min(L.bas, (e ? e.s : 0) - rast(...ARALIK)); n.gizli = Math.random() > yogun; L.v.push(n); }
       }
-      this.kalabalik = saat < 6 ? .22 : saat < 8 || saat >= 22 ? .5 : 1;
+      this.kalabalik = saat < 6 ? .12 : saat < 8 || saat >= 22 ? .25 : .5;
       for (const y of this.yaya) {
         const s = (y.s + y.v * y.yon * dt + y.boy) % y.boy; y.bekler = false;
         if (y.gec) { const a = this.yolda(y, y.s), b = this.yolda(y, s); if (b && !a && !this.gecilir(b)) { y.bekler = true; continue; } }
@@ -137,7 +137,7 @@
       uzak.sort((p, q) => p.z - q.z); for (const y of this.yaya) { if (y.sira > (this.kalabalik ?? 1)) continue; const [x, Y2] = this.yeri(y); yakin.push({ yaya: y, x, y: Y2, z: x + Y2 }); } yakin.sort((p, q) => p.z - q.z);
       kat('zemin'); for (const o of uzak) this.arac(g, o.e, o.x, o.y, o.a, d); kat('bina'); for (const o of yakin) o.yaya ? this.yayaCiz(g, o) : this.arac(g, o.e, o.x, o.y, o.a, d); kat('on');
       for (const [x, y, eks] of [[O[2] + .35, O[3] + .35, 'x'], [this.I[2] - .35, O[3] + .35, 'y'], [O[0] - .35, O[3] + .35, 'y'], [O[2] + .35, O[1] - .35, 'x']]) { const [u, v] = g.p(x, y, 1.9); g.cizgi([[x, y, 0], [x, y, 1.9]], '#5B6C82', Math.max(1, g.k * .07)); g.c.fillStyle = '#2C3A4D'; const r = Math.max(2, g.k * .15); c.fillRect(u - r * 1.3, v - r * 2.6, r * 2.6, r * 5.2); const f = this.yesil(eks); daire(c, u, v + (f ? 1 : -1) * r * 1.2, r * .85, f ? '#5CC48C' : '#E2694C'); }
-      if (ka < 1) { c.fillStyle = `rgba(221,228,236,${.16 * (1 - ka)})`; c.fillRect(0, 0, w, h); }   // hafif pus: atölye öne çıksın
+      if (ka < 1) { c.fillStyle = `rgba(221,228,236,${.34 * (1 - ka)})`; c.fillRect(0, 0, w, h); }   // hafif pus: atölye öne çıksın
       if (ka > 0) {
         c.fillStyle = `rgba(11,19,34,${KOYU * ka})`; c.fillRect(0, 0, w, h); c.globalAlpha = ka; kat('isik'); const far = ({ e, x, y, a }) => {
           const X = e === 'x', n = a.yon, b = a.boy / 2, P = (i, j, z) => X ? [x + n * i, y + j, z] : [x + j, y + n * i, z]; { const p0 = g.p(...P(b, 0, 0)), p1 = g.p(...P(b + 2.2, 0, 0)), h = c.createLinearGradient(p0[0], p0[1], p1[0], p1[1]); h.addColorStop(0, 'rgba(255,226,160,.34)'); h.addColorStop(1, 'rgba(255,226,160,0)'); c.fillStyle = h; g.yol([P(b, -.4, 0), P(b + 2.2, -.75, 0), P(b + 2.2, .75, 0), P(b, .4, 0)]); c.closePath(); c.fill(); }

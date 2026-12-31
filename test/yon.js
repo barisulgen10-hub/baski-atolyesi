@@ -21,7 +21,13 @@ srv.listen(0, async () => {
     await cevir(0); assert.deepEqual(await hal(), [true, false, true]); assert.deepEqual(await kose('#b-menu'), ['sağ', 'üst', true, true, true]); await cek('y-sol-dik');
     await cevir(270); assert.deepEqual(await hal(), [false, false, true]); await cek('y-sag-yatik'); await cevir(0); assert.deepEqual(await hal(), [true, true, true]); assert.deepEqual(await kose('#b-menu'), ['sol', 'alt', true, true, true]); await cek('y-sag-dik');
     await p.locator('#sekmeler [data-v=filament]').tap(); await bek(400); assert(await p.locator('#panel').isVisible()); await cek('y-sag-dik-panel');
-    await cevir(90); await cevir(0); assert.deepEqual(await hal(), [true, false, true]); assert.deepEqual(hata, []); console.log('yön: bütün adımlar geçti');
+    await cevir(90); await cevir(0); assert.deepEqual(await hal(), [true, false, true]); assert.deepEqual(hata, []); /* Dış kutular kaydırılamaz: iPhone klavye ya da giren pencere yüzünden oyunu kaymış bırakamaz */
+  for (const [w, h] of [[896, 414], [414, 896]]) {
+    const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), q = await c.newPage(); await q.goto(`http://localhost:${srv.address().port}/`); await q.tap('#acilis'); await q.waitForSelector('#acilis', { state: 'hidden' }); await q.tap('[data-is=m-basla]'); await q.tap('[data-is=m-anladim]');
+    const it = () => q.evaluate(async () => { const L = ['html', 'body', '#cerceve', '#telefon', '#oyun', '#sahne', '#panel', '#yuva'].map(x => document.querySelector(x)); for (const e of L) { e.scrollLeft = 60; e.scrollTop = 60; } await new Promise(r => setTimeout(r, 60)); return L.reduce((t, e) => t + e.scrollLeft + e.scrollTop, 0); });
+    assert.equal(await it(), 0, w + ' isim ekranında kayıyor'); await q.tap('[data-is=kimtamam]'); assert.equal(await it(), 0, w + ' pencere girerken kayıyor'); await c.close();
+  }
+  console.log('yön: bütün adımlar geçti');
   } catch (e) { kod = 1; console.log('yön KALDI:', e.message.slice(0, 600)); }
   await b.close(); srv.close(); process.exit(kod);
 });
